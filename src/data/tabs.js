@@ -1,4 +1,4 @@
-import { House, Trash2, Gift, MapPin, CalendarDays, CalendarCheck, Flag, BookOpen } from 'lucide-react'
+import { House, Trash2, Gift, MapPin, CalendarDays, CalendarCheck, Flag, BookOpen, Landmark } from 'lucide-react'
 
 // The tabs. The first five show on the phone bottom bar; the rest go under "More".
 export const TABS = [
@@ -10,4 +10,5 @@ export const TABS = [
   { id: 'events', label: 'Events',   Icon: CalendarCheck },
   { id: 'report', label: 'Report',   Icon: Flag },
   { id: 'learn',  label: 'Learn',    Icon: BookOpen },
+  { id: 'boards', label: 'Officials', Icon: Landmark },
 ]

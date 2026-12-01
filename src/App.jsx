@@ -68,10 +68,6 @@ export default function App() {
         {tab === 'boards' && <Boards />}
       </main>
 
-      <footer className="foot">
-        <button onClick={() => go('boards')}>For community boards &amp; officials</button>
-      </footer>
-
       {voice && <VoicePanel onClose={() => setVoice(false)} onOpenItem={openItem} />}
       {tab !== 'home' && !voice && <Sorty onClick={() => setVoice(true)} />}
     </>

@@ -21,7 +21,28 @@ const TILES = [
   ['report', 'Report a problem', 'Overflow, dumping, missed pickup.',       Flag,         '#B26A00'],
   ['learn',  'Learn',            'Quick guides and a sorting game.',        BookOpen,     '#0E8F8F'],
 ]
-const BINS = ['org', 'mgp', 'pap', 'ecy', 'don', 'safe']
+// The curbside bins outside NYC residential buildings (colors come from streams.js).
+const BINS = [
+  ['org',   'Brown bin',        'Food scraps & yard waste'],
+  ['mgp',   'Blue bin',         'Metal, glass, plastic & cartons'],
+  ['pap',   'Green bin',        'Paper & cardboard'],
+  ['trash', 'Black or gray bin', 'Regular trash'],
+]
+
+// A simple wheelie bin drawing, filled with the bin's color.
+function BinIcon({ color }) {
+  return (
+    <svg viewBox="0 0 64 72" width="56" height="63" aria-hidden="true">
+      <rect x="6" y="8" width="52" height="10" rx="3" fill={color} />
+      <rect x="6" y="8" width="52" height="10" rx="3" fill="#000" opacity=".25" />
+      <rect x="26" y="3" width="12" height="6" rx="2" fill={color} />
+      <path d="M10 18 H54 L50 62 H14 Z" fill={color} />
+      <path d="M22 26 V54 M32 26 V54 M42 26 V54" stroke="#fff" strokeOpacity=".35" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="18" cy="64" r="5" fill="#2b2b2b" stroke="#fff" strokeOpacity=".5" />
+      <circle cx="46" cy="64" r="5" fill="#2b2b2b" stroke="#fff" strokeOpacity=".5" />
+    </svg>
+  )
+}
 
 export default function Home({ onMap, onItem, onTab, onSorty }) {
   const [q, setQ] = useState('')
@@ -123,9 +144,22 @@ export default function Home({ onMap, onItem, onTab, onSorty }) {
       </section>
 
       <h2 className="h2">The bins, in color</h2>
-      <div className="legend">
-        {BINS.map(k => <span key={k} className="lg"><i style={{ background: STREAMS[k].color }} />{STREAMS[k].name}</span>)}
-      </div>
+      <section className="bin-legend" aria-label="Bin color legend">
+        <p className="bin-legend-note">
+          <span className="tag">Legend</span>
+          {/* TODO: replace [FILL LATER] with who residents should contact. */}
+          These are the different bins outside residential buildings in NYC. If your building does not have one of these bins, please contact [FILL LATER].
+        </p>
+        <ul className="bins">
+          {BINS.map(([k, label, what]) => (
+            <li key={k}>
+              <BinIcon color={STREAMS[k].color} />
+              <b>{label}</b>
+              <span>{what}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   )
 }

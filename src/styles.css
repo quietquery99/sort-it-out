@@ -135,9 +135,16 @@ main { max-width: 1120px; margin: 0 auto; padding: 18px 20px 130px; }
 .tile span { color: var(--muted); font-size: 14px; }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 520px) { .tiles { grid-template-columns: 1fr; } }
-.legend { display: flex; flex-wrap: wrap; gap: 8px; }
-.lg { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 14px; }
-.lg i { width: 12px; height: 12px; border-radius: 50%; }
+/* Bin legend: informational only, so no hover, borders or pointer on the items. */
+.bin-legend { padding: 20px; border: 1px dashed var(--line); border-radius: 22px; }
+.bin-legend-note { margin: 0 0 18px; color: var(--muted); font-size: 15px; max-width: 760px; }
+.bin-legend-note .tag { margin-right: 8px; vertical-align: 1px; }
+.bins { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.bins li { display: grid; justify-items: center; gap: 4px; text-align: center; cursor: default; }
+.bins li svg { margin-bottom: 6px; }
+.bins b { font-size: 16px; }
+.bins span { color: var(--muted); font-size: 14px; }
+@media (max-width: 700px) { .bins { grid-template-columns: repeat(2, 1fr); } }
 
 /* ============ Sorty floating helper (other tabs) ============ */
 .sorty { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -277,8 +284,6 @@ main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; 
 .rbtn.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .draft { margin: 16px 0; padding: 14px 16px; background: var(--card); border: 1px dashed var(--line); border-radius: 14px; white-space: pre-wrap; font: 14px/1.5 var(--font-body); }
 /* ============ Footer ============ */
-.foot { max-width: 1120px; margin: 0 auto; padding: 0 20px 130px; text-align: center; }
-.foot button { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 14px; }
 
 /* ============ Sorty floating button + voice panel ============ */
 .sorty-btn { position: relative; }
@@ -322,7 +327,7 @@ main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; 
 
 /* ============ Printing ============ */
 @media print {
-  .topbar, .tabs-mobile, .more-sheet, .sorty, .vp, .foot, .noprint, .page-h, main > section > p { display: none !important; }
+  .topbar, .tabs-mobile, .more-sheet, .sorty, .vp, .noprint, .page-h, main > section > p { display: none !important; }
   body { background: #fff; }
   main { padding: 0; }
   .doc { border: 0; padding: 0; }
