@@ -87,7 +87,10 @@ export default function Learn() {
   return (
     <section>
       <h1 className="page-h">Learn</h1>
-      <p className="muted">Short guides, a quick game, and what’s going on in your district.</p>
+      <p className="muted">What’s going on in your district, a quick game, and short guides.</p>
+
+      <h2 className="h2">Your district in three numbers</h2>
+      <District />
 
       <h2 className="h2">Quick Disposal Check</h2>
       <div style={{ maxWidth: 560 }}><Quiz /></div>
@@ -98,9 +101,6 @@ export default function Learn() {
           <details key={title}><summary>{title}</summary><p>{body}</p></details>
         ))}
       </div>
-
-      <h2 className="h2">Your district in three numbers</h2>
-      <District />
     </section>
   )
 }

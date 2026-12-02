@@ -12,6 +12,7 @@ import Report from './components/Report'
 import Learn from './components/Learn'
 import Boards from './components/Boards'
 import Guide from './components/Guide'
+import Lookup from './components/Lookup'
 import Events from './components/Events'
 import Sorty from './components/Sorty'
 import VoicePanel from './components/VoicePanel'
@@ -27,6 +28,7 @@ const updateItemUrl = id => {
 export default function App() {
   const [tab, setTab] = useState(() => itemsById.has(itemFromUrl()) ? 'sort' : 'home')
   const [query, setQuery] = useState('')         // search typed on Home
+  const [lookupId, setLookupId] = useState(null) // item picked from search suggestions or the pop-up
   const [mapLayer, setMapLayer] = useState(null) // layer chosen from another tab
   const [openId, setOpenId] = useState(itemFromUrl)
   const [voice, setVoice] = useState(false)      // is Sorty's panel open?
@@ -43,20 +45,21 @@ export default function App() {
 
   const top = () => window.scrollTo(0, 0)
   const go = id => { updateItemUrl(null); setQuery(''); setMapLayer(null); setOpenId(null); setTab(id); top() }
-  const search = q => { updateItemUrl(null); setQuery(q); setOpenId(null); setTab('sort'); top() }
   const openMap = layer => { updateItemUrl(null); setMapLayer(layer); setTab('map'); top() }
   const openItem = id => { updateItemUrl(itemsById.has(id) ? id : null); setOpenId(id); setQuery(''); setTab('sort'); top() }
+  const lookup = (q, id = null) => { updateItemUrl(null); setQuery(q); setLookupId(id); setTab('lookup'); top() }
   const openGuide = id => { updateItemUrl(null); setGuideId(id); setTab('guide'); top() }
 
   return (
     <>
-      {/* A guide page belongs to Disposal, so keep that tab highlighted while it's open. */}
-      <Nav tab={tab === 'guide' ? 'sort' : tab} onTab={go} theme={theme} onToggleTheme={toggleTheme} />
+      {/* Guide and lookup pages belong to Disposal, so keep that tab highlighted while it's open. */}
+      <Nav tab={tab === 'guide' || tab === 'lookup' ? 'sort' : tab} onTab={go} theme={theme} onToggleTheme={toggleTheme} />
       <main>
-        {tab === 'home' && <Home onSearch={search} onMap={openMap} onItem={openItem} onTab={go} onSorty={() => setVoice(true)} />}
+        {tab === 'home' && <Home onLookup={lookup} onTab={go} onSorty={() => setVoice(true)} />}
         {tab === 'sort' && (!openId || itemsById.has(openId)
           ? <DisposalCatalog key={query + (openId || '')} initial={query} initialId={openId} onMap={openMap} onItemUrl={updateItemUrl} onGuide={openGuide} />
           : <Disposal key={query + (openId || '')} initial={query} initialId={openId} onTab={go} onMap={openMap} onGuide={openGuide} />)}
+        {tab === 'lookup' && <Lookup key={query + (lookupId || '')} query={query} itemId={lookupId} onSearch={lookup} onBack={() => go('home')} onMap={openMap} onItem={openItem} />}
         {tab === 'guide' && <Guide id={guideId} onBack={() => openItem(guideId)} onMap={openMap} />}
         {tab === 'donate' && <Donate onMap={openMap} />}
         {tab === 'map' && <MapView key={JSON.stringify(mapLayer)} presetLayer={typeof mapLayer === 'string' ? mapLayer : null}

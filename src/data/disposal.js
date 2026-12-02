@@ -103,3 +103,22 @@ export function matchingFacilities(itemId, ruleId) {
   }
   return [...sites.values()]
 }
+
+// Autocomplete: items whose name or other names contain what was typed, best matches first.
+export function suggestItems(items, query, limit = 6) {
+  const text = normalize(query)
+  if (text.length < 2) return []
+  const scored = []
+  for (const item of items) {
+    const names = [item.name, ...(item.aliases || [])].map(normalize)
+    let best = Infinity
+    names.forEach((name, i) => {
+      const alias = i > 0 ? 1 : 0
+      if (name.startsWith(text)) best = Math.min(best, 0 + alias)
+      else if ((' ' + name).includes(' ' + text)) best = Math.min(best, 2 + alias)
+      else if (name.includes(text)) best = Math.min(best, 4 + alias)
+    })
+    if (best < Infinity) scored.push([best, item])
+  }
+  return scored.sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, limit).map(([, item]) => item)
+}

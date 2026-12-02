@@ -1,25 +1,23 @@
-import { useMemo, useRef, useState } from 'react'
-import { Search, Trash2, Gift, MapPin, CalendarDays, Flag, BookOpen, Mic } from 'lucide-react'
+import { Trash2, Gift, MapPin, CalendarDays, Flag, BookOpen, Mic } from 'lucide-react'
 import Scene from './Scene'
+import ItemSearch from './ItemSearch'
 import { SortyArt } from './Sorty'
-import { publicSearchItems } from '../data/publicElectronics'
-import { donationLocations } from '../data/donationLocations'
-import { SITES } from '../data/sites'
-import { LAYERS } from '../data/layers'
 import { STREAMS } from '../data/streams'
-import { catalog, guideItems, journeyMatches, officialGuide } from '../data/disposal'
-import JourneyOptions from './JourneyOptions'
+import { catalog, guideItems } from '../data/disposal'
 
 const IDEAS = ['Old fridge', 'Lithium battery', 'Greasy pizza box', 'Mattress', 'Paint']
 
+// Item count rounded down to the nearest 50, e.g. 297 → "250+". Updates itself as items are added.
+const itemCount = guideItems.length >= 50 ? `${Math.floor(guideItems.length / 50) * 50}+` : guideItems.length
+
 // "Everything in one place": one tile per tab.
 const TILES = [
-  ['sort',   'Disposal guide',   `Disposal steps for ${guideItems.length} items.`, Trash2,       '#1E6BD6'],
-  ['donate', 'Donate',           'Can I donate it, and where?',             Gift,         '#C42675'],
-  ['map',    'Map',              'Drop-offs, compost, e-waste, repair.',    MapPin,       '#7B3FE4'],
+  ['sort',   'Disposal guide',   `Disposal steps for ${itemCount} items.`, Trash2,       '#1E6BD6'],
+  ['donate', 'Donate',           'Where can I donate it?',                  Gift,         '#C42675'],
+  ['map',    'Map',              'Drop-off Locations: compost, e-waste, repair, etc.',    MapPin,       '#7B3FE4'],
   ['pickup', 'Pickup days',      'Your days, with reminders.',              CalendarDays, '#23904F'],
   ['report', 'Report a problem', 'Overflow, dumping, missed pickup.',       Flag,         '#B26A00'],
-  ['learn',  'Learn',            'Quick guides and a sorting game.',        BookOpen,     '#0E8F8F'],
+  ['learn',  'Learn',            'How much trash does your neighborhood produce?',        BookOpen,     '#0E8F8F'],
 ]
 // The curbside bins outside NYC residential buildings (colors come from streams.js).
 const BINS = [
@@ -44,58 +42,21 @@ function BinIcon({ color }) {
   )
 }
 
-export default function Home({ onMap, onItem, onTab, onSorty }) {
-  const [q, setQ] = useState('')
-  const [chosen, setChosen] = useState(null)
-  const result = useRef(null)
-  const [lookup, setLookup] = useState(null)
-  const pending = useRef(null)
+export default function Home({ onLookup, onTab, onSorty }) {
   const journey = catalog.items.length > 0
-  const matches = useMemo(() => journeyMatches(q, journey ? catalog.items : publicSearchItems), [q, journey])
-  const answer = lookup?.query === q ? lookup : null
-  const item = chosen || matches.item || answer?.item
-  const donation = item?.id === 'furniture' ? 'Household goods' : null
-  const listing = item && !item.rules && item.layer && (donation ? donationLocations(donation)[0] : SITES.find(site => !site.sample && site.layers.includes(item.layer)))
-  const focusResult = () => requestAnimationFrame(() => result.current?.focus())
-  const search = async value => {
-    if (!value.trim()) return
-    setQ(value)
-    setChosen(null)
-    focusResult()
-    pending.current?.abort()
-    setLookup(null)
-    const direct = journeyMatches(value, journey ? catalog.items : publicSearchItems)
-    if (direct.options.length || value.trim().length < 2) return
-    const controller = new AbortController()
-    pending.current = controller
-    setLookup({ query: value, loading: true })
-    try {
-      const response = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: value, catalog: 'guide' }), signal: controller.signal })
-      if (!response.ok) throw new Error('Lookup unavailable')
-      const { id } = await response.json()
-      const match = (journey ? catalog.items : publicSearchItems).find(entry => entry.id === id)
-      if (!controller.signal.aborted) setLookup({ query: value, item: match })
-    } catch {
-      if (!controller.signal.aborted) setLookup({ query: value, unavailable: true })
-    }
-  }
 
   return (
     <>
+      {/* Search on the left, the shortcut tiles on the right (stacked on phones). */}
+      <div className="home-top">
       <section className="hero">
         <Scene />
         <div className="hero-in">
           <p className="eyebrow">NYC residential waste, sorted</p>
           <h1>What are you getting rid of?</h1>
           <p className="sub">Find disposal rules and places that accept your item.</p>
-          <form className="search" onSubmit={e => { e.preventDefault(); search(q) }}>
-            <Search size={20} aria-hidden="true" />
-            <input value={q} onChange={e => { pending.current?.abort(); setLookup(null); setQ(e.target.value); setChosen(null) }} placeholder="Ask about an item, e.g. where can I take my old laptop?" aria-label="Describe the item" />
-            <button type="submit">Find out</button>
-          </form>
-          <div className="ideas">
-            {(journey ? ['Laptop', 'Coffee cup', 'Batteries', 'Mattress', 'Pizza box'] : IDEAS).map(x => <button key={x} className="chip" onClick={() => search(x)}>{x}</button>)}
-          </div>
+          <ItemSearch placeholder="What do you want to throw out?" onResult={onLookup}
+            ideas={journey ? ['Laptop', 'Coffee cup', 'Batteries', 'Mattress', 'Pizza box'] : IDEAS} />
         </div>
 
         <div className="perch">
@@ -104,34 +65,7 @@ export default function Home({ onMap, onItem, onTab, onSorty }) {
           <div className="ledge" />
         </div>
       </section>
-      {q.trim().length >= 2 && <section className="journey-result" aria-label="Your waste journey" tabIndex={-1} ref={result}>
-        {item && !item.rules ? <>
-          <h2>{item.name}</h2>
-          <p>{item.cat} · {STREAMS[item.stream].name}</p>
-          <details key={item.id} className="disposal-rule"><summary><b>{STREAMS[item.stream].name}</b><small className="journey-description">{item.steps[0]}</small></summary>
-          <ol>{item.steps.map(step => <li key={step}>{step}</li>)}</ol>
-          {listing && <div className="journey-place"><small>{LAYERS[item.layer]?.name} directory · Confirm item acceptance before visiting.</small>
-            <strong>{listing.name}</strong><span>{[listing.address, listing.borough].filter(Boolean).join(', ')}</span>
-            {listing.hours && <span>Hours: {listing.hours}</span>}
-            <button className="btn" onClick={() => onMap(donation ? { donation } : item.layer)}>Browse locations</button>
-          </div>}
-          <a href={item.source || officialGuide} target="_blank" rel="noreferrer">View DSNY guide</a></details>
-        </> : item ? <>
-          <h2>{item.name}</h2>
-          <p className="muted">{item.category} · {item.subcategory}{item.material && ' · ' + item.material}</p>
-          <JourneyOptions key={item.id} item={item} onMap={onMap} />
-          {item.rules.some(rule => rule.method === "Donate" && rule.status !== "prohibited") && <p className="small"><a href="https://www.nyc.gov/assets/donate/site/home" target="_blank" rel="noreferrer">Search donateNYC for reuse or repair services</a> · Confirm the item and service with the organization.</p>}
-          <button className="btn" onClick={() => onItem(item.id)}>Open full disposal guide</button>
-        </> : matches.options.length ? <>
-          <h2>Which item do you have?</h2>
-          <div className="cats disposal-filters journey-options">{matches.options.map(option =>
-            <button className="chip" key={option.id} onClick={() => { setQ(option.name); setChosen(option); focusResult() }}>{option.name}</button>)}</div>
-        </> : <p role="status">{answer?.loading ? 'Looking for guidance…' : <>
-          {answer ? (answer.unavailable ? 'Item lookup is unavailable.' : 'No matching guide was found for this description.') : 'Press Find out to search by description.'}
-          {' '}<a href={officialGuide} target="_blank" rel="noreferrer">Look up an item with DSNY</a>.
-        </>}</p>}
-      </section>}
-
+      <div className="home-side">
       <h2 className="h2">Everything in one place</h2>
       <section className="tiles">
         {TILES.map(([id, title, desc, Icon, color]) => (
@@ -142,8 +76,10 @@ export default function Home({ onMap, onItem, onTab, onSorty }) {
           </button>
         ))}
       </section>
+      </div>
+      </div>
 
-      <h2 className="h2">The bins, in color</h2>
+      <h2 className="h2">Your bins, in color.</h2>
       <section className="bin-legend" aria-label="Bin color legend">
         <p className="bin-legend-note">
           <span className="tag">Legend</span>

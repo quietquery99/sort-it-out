@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
-import { Search, MapPin, Navigation, LocateFixed, LayoutGrid, Shirt, Armchair, BookOpen, Monitor, Blocks, Guitar, Wrench, Apple, HeartHandshake } from 'lucide-react'
+import { Search, MapPin, Navigation, LocateFixed, LayoutGrid, SlidersHorizontal, Check, Shirt, Armchair, BookOpen, Monitor, Blocks, Guitar, Wrench, Apple, HeartHandshake } from 'lucide-react'
 import { DONATE, donationCategories, donationSources, matchesDonation } from '../data/donate'
 import { catalog } from '../data/disposal'
 import { donationLocations } from '../data/donationLocations'
 import { distMiles, directionsUrl, locate } from '../lib/geo'
+import BackToTop from './BackToTop'
 
 const categories = {
   All: [LayoutGrid, 'currentColor'],
@@ -27,18 +28,24 @@ const conditions = {
   not_standard: 'Outside ordinary thrift-store donation.',
 }
 
-function DonationCard({ item, onChoose }) {
-  const [Icon, color] = categories[item.site_category]
+function cardNotes(item) {
   const details = ruleDetails.get(item.source_rule_id)
-  const count = directoryCounts.get(item.slug)
   const condition = details?.Conditions || item.source_rule_condition || conditions[item.eligibility_display_key]
   const restriction = details?.Restrictions || (item.eligibility_display_key === 'category_example'
     ? 'Item-specific acceptance is unverified.' : item.caution)
+  return { condition, restriction }
+}
+
+function DonationCard({ item, onChoose }) {
+  const [Icon, color] = categories[item.site_category]
+  const count = directoryCounts.get(item.slug)
+  const { condition, restriction } = cardNotes(item)
   return <article className="icard donation-item" style={{ '--c': color }}>
     <span className="disposal-card-icon"><Icon size={19} aria-hidden="true" /></span>
     <b>{item.name}</b>
-    <dl><div><dt>Condition</dt><dd>{condition}</dd></div>
-      <div><dt>Restriction</dt><dd>{restriction}</dd></div></dl>
+    {/* Long notes are cut to two lines here; the full text shows after "Browse directory". */}
+    <dl><div><dt>Condition</dt><dd title={condition}>{condition}</dd></div>
+      <div><dt>Restriction</dt><dd title={restriction}>{restriction}</dd></div></dl>
     <span className="stream"><MapPin size={14} aria-hidden="true" />{count} directory {count === 1 ? 'location' : 'locations'}</span>
     <button className="btn" onClick={() => onChoose(item)}>Browse directory</button>
   </article>
@@ -77,24 +84,38 @@ export default function Donate({ onMap }) {
         <Search size={20} aria-hidden="true" />
         <input value={q} onChange={e => { setQ(e.target.value); setSelected(null) }} placeholder="Try a couch, books, or canned food" aria-label="Search donation items" />
       </div>
-      <div className="filter-caption"><strong>Donation category</strong></div>
-      <div className="cats disposal-filters" role="group" aria-label="Donation category">
-        {['All', ...donationCategories].map(name => {
-          const [Icon, color] = categories[name]
-          const active = name === section
-          return <button key={name} className={'chip' + (active ? ' on' : '')} aria-pressed={active} onClick={() => { setSection(name); setSelected(null) }}>
-            <Icon size={16} className="filter-icon" color={active ? 'currentColor' : color} aria-hidden="true" />{name}
-          </button>
-        })}
+      <div className="filter-panel">
+        <div className="filter-caption">
+          <strong><SlidersHorizontal size={17} className="filter-icon" aria-hidden="true" />Filter by category</strong>
+          <span>Tap a category to show only those items.</span>
+        </div>
+        <div className="cats disposal-filters filter-toggles" role="group" aria-label="Filter by donation category">
+          {['All', ...donationCategories].map(name => {
+            const [Icon, color] = categories[name]
+            const active = name === section
+            return <button key={name} className={'chip' + (active ? ' on' : '')} aria-pressed={active} onClick={() => { setSection(name); setSelected(null) }}>
+              {active ? <Check size={16} className="filter-icon" aria-hidden="true" /> : <Icon size={16} className="filter-icon" color={color} aria-hidden="true" />}{name}
+            </button>
+          })}
+        </div>
+        <p className="filter-status" role="status">
+          Showing {list.length} {list.length === 1 ? 'item' : 'items'}{section !== 'All' && <> in <b>{section}</b></>}
+          {section !== 'All' && <button className="linkish" onClick={() => { setSection('All'); setSelected(null) }}>Clear filter</button>}
+        </p>
       </div>
       <div className="dgrid donation-grid">
         {list.map(item => <DonationCard key={item.slug} item={item} onChoose={choose} />)}
       </div>
+      <BackToTop />
       {!list.length && <p className="muted">Nothing matches. Policies differ by organization, so call ahead for unusual items.</p>}
 
       {selected && <section>
       <h2 className="h2" tabIndex={-1} ref={results}>Donation guidance · {selected.name}</h2>
-      {selected.source_rule_condition && <p>{selected.source_rule_condition}</p>}
+      <dl className="donation-notes">
+        <div><dt>Condition</dt><dd>{cardNotes(selected).condition}</dd></div>
+        <div><dt>Restriction</dt><dd>{cardNotes(selected).restriction}</dd></div>
+      </dl>
+      {selected.source_rule_condition && selected.source_rule_condition !== cardNotes(selected).condition && <p>{selected.source_rule_condition}</p>}
       {selected.eligibility_display_key !== 'not_standard' && <p>{selected.preparation_tip}</p>}
       {(['special_review', 'special_program', 'not_standard'].includes(selected.eligibility_display_key) || selected.slug === 'mattress') && <p>{selected.caution}</p>}
       <p className="muted">{places.length ? `${places.length} directory listings mention this donation category. Confirm your specific item and its condition with the organization.` : 'No item-specific receiving location is confirmed in this directory.'}</p>
