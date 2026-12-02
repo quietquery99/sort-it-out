@@ -1,0 +1,95 @@
+// Items and search names added by hand, on top of the generated disposal.published.json.
+// They live here so re-running scripts/build-disposal.py does not erase them.
+// Source: DSNY "Metal, Glass, Plastic & Cartons" page (plastic items that can / can't be recycled).
+//
+// To add an item: copy one below, give it a new unique id, and use the helper that fits:
+//   trash(...)  -> goes in regular trash, NOT the blue recycling bin
+//   recycle(...) -> goes in the blue bin (metal, glass, plastic & cartons)
+
+const DSNY_MGP = ['https://www.nyc.gov/site/dsny/collection/get-rid-of/metal-glass-plastic-cartons.page', 'Plastic']
+const DSNY_TRASH = ['https://www.nyc.gov/site/dsny/collection/residents/trash.page', 'What is Trash']
+const DSNY_SAFE = ['https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page', 'SAFE Disposal Events']
+const reviewed = '2026-12-02'
+
+const rule = (id, method, status, details, sources) => ({ id, method, status, details, sources, reviewed })
+
+// Regular trash; explicitly not curbside recycling.
+const trash = (id, name, aliases, preparation, extra = []) => ({
+  id, name, aliases, category: 'Other waste', subcategory: 'Other household items',
+  rules: [
+    rule(`${id}-trash`, 'Regular Trash', 'permitted', preparation ? { Preparation: preparation } : {}, [DSNY_TRASH]),
+    ...extra,
+    rule(`${id}-mgp`, 'MGP Recycling', 'prohibited', { Restrictions: 'Not accepted in curbside recycling' }, [DSNY_MGP]),
+  ],
+})
+
+// Blue bin (metal, glass, plastic & cartons).
+const recycle = (id, name, aliases, preparation) => ({
+  id, name, aliases, category: 'Recyclables', subcategory: 'Metal, glass, plastic and cartons',
+  rules: [rule(`${id}-mgp`, 'MGP Recycling', 'permitted', preparation ? { Preparation: preparation } : {}, [DSNY_MGP])],
+})
+
+export const MANUAL_ITEMS = [
+  // ---- Plastic items that can't be recycled
+  trash('manual-binder', '3-ring binder', ['binder', 'ring binder', 'three ring binder'],
+    'If you can separate them, the metal rings can go in the blue recycling bin. The plastic binder goes in the trash.'),
+  trash('manual-shower-curtain', 'Shower curtain', ['shower liner', 'shower curtain liner']),
+  trash('manual-plastic-film', 'Plastic wrap and film', ['plastic wrap', 'plastic film', 'cling wrap', 'saran wrap', 'shrink wrap', 'wrapper', 'plastic wrapper']),
+  trash('manual-dvd', 'DVD or Blu-ray disc', ['DVD', 'DVDs', 'Blu-ray', 'disc', 'video game disc'],
+    'Working discs can be donated or resold instead.'),
+  trash('manual-floppy', 'Floppy disk', ['computer disk', 'diskette', 'disk', 'zip disk']),
+  trash('manual-vinyl', 'Vinyl record', ['record', 'records', 'LP', 'vinyl'],
+    'Playable records can be donated or resold instead.'),
+  trash('manual-chemical-container', 'Container that held dangerous chemicals', ['chemical container', 'corrosive container', 'bleach container', 'pesticide container', 'drain cleaner bottle'],
+    'Only put it in the trash when it is completely empty. If chemicals are left inside, bring it to a SAFE Disposal Event.',
+    [rule('manual-chemical-container-safe', 'SAFE Disposal Event', 'conditional', { Conditions: 'Container still has chemicals inside' }, [DSNY_SAFE])]),
+  trash('manual-lighter', 'Lighter', ['lighters', 'bic lighter', 'cigarette lighter', 'disposable lighter', 'pocket lighter'],
+    'Make sure it is completely empty of fuel. Lighters are a fire hazard in recycling trucks.',
+    [rule('manual-lighter-safe', 'SAFE Disposal Event', 'conditional', { Conditions: 'Lighter still has fuel in it' }, [DSNY_SAFE])]),
+  trash('manual-pen', 'Pen', ['pens', 'ballpoint pen', 'gel pen', 'highlighter']),
+  trash('manual-pvc-pipe', 'PVC pipe', ['pvc', 'plastic pipe', 'pvc pipes'],
+    'Cut pipes so they are no longer than 4 feet.'),
+  trash('manual-six-pack-rings', 'Six-pack rings', ['soda rings', 'beer rings', 'can rings', 'six pack rings', 'plastic rings from cans'],
+    'Snip each ring before throwing them away so they cannot trap wildlife.'),
+  trash('manual-foam', 'Foam (Styrofoam) items', ['styrofoam', 'foam', 'foam cup', 'foam egg carton', 'foam tray', 'packing peanuts', 'foam packing peanuts', 'polystyrene', 'foam takeout container', 'foam sporting equipment']),
+  trash('manual-umbrella', 'Umbrella', ['umbrellas', 'broken umbrella']),
+
+  // ---- Plastic items that can be recycled
+  recycle('manual-plastic-appliance', 'Small plastic appliance (non-electronic)', ['plastic appliance', 'plastic fan', 'plastic coffee maker'],
+    'Electronics such as computers, TVs, printers and phones cannot go in recycling. Use e-waste recycling for those.'),
+  recycle('manual-plastic-furniture', 'Plastic furniture', ['plastic chair', 'lawn chair', 'plastic table', 'patio furniture', 'bulk plastic'],
+    'Large rigid plastic items can be set out next to your recycling bin.'),
+  recycle('manual-plastic-pail', 'Plastic pail', ['pail', 'plastic pail']),
+  recycle('manual-satellite-dish', 'Satellite dish', ['satellite dishes', 'dish antenna']),
+  recycle('manual-nonfood-container', 'Rigid plastic non-food container', ['shampoo bottle', 'detergent bottle', 'soap bottle', 'lotion bottle', 'cleaning spray bottle', 'non-food container'],
+    'Empty it out first.'),
+]
+
+// Extra search names for items that already exist in the generated data (matched by item name).
+export const EXTRA_ALIASES = {
+  'Sports ball': ['basketball', 'soccer ball', 'football', 'yoga ball', 'exercise ball', 'ball', 'balls', 'volleyball', 'tennis ball'],
+  'Fruit pouch': ['juice pouch', 'baby food pouch', 'squeeze pouch', 'yogurt pouch', 'food pouch', 'drink pouch'],
+  'Toothpaste tube': ['lotion tube', 'cosmetics tube', 'squeeze tube', 'tube', 'tubes'],
+  'CD': ['compact disc', 'CDs', 'music cd'],
+  'Cassette tape': ['cassette', 'cassettes'],
+  'VHS tape': ['VHS', 'videotape', 'video tape'],
+  Luggage: ['suitcase', 'suitcases'],
+  Marker: ['markers', 'sharpie'],
+  'Juice box': ['drink box', 'juice carton'],
+  'Rigid plastic food container': ['tupperware', 'yogurt container', 'deli container', 'hummus container', 'takeout container', 'dairy tub', 'cookie tray', 'plastic container'],
+  'Clamshell package': ['blister pack', 'blisterpak', 'acetate box', 'plastic packaging'],
+  'Rigid plastic lid': ['plastic cap', 'bottle cap', 'plastic lid'],
+  'Plastic toy': ['large plastic toy'],
+  'Plastic plate': ['plates'],
+  'Plastic hanger': ['hanger', 'hangers'],
+  'Landline telephone': ['telephone', 'home phone', 'cordless phone'],
+}
+
+// The generated items plus the ones above (used by the site and by the AI lookup).
+export function withManualItems(items) {
+  const names = new Set(items.map(item => item.name.toLowerCase()))
+  const extended = items.map(item => EXTRA_ALIASES[item.name]
+    ? { ...item, aliases: [...new Set([...item.aliases, ...EXTRA_ALIASES[item.name]])] }
+    : item)
+  return [...extended, ...MANUAL_ITEMS.filter(item => !names.has(item.name.toLowerCase()))]
+}

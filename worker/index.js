@@ -1,7 +1,10 @@
-import { items as publishedGuideItems } from '../src/data/disposal.published.json'
+import { items as generatedGuideItems } from '../src/data/disposal.published.json'
+import { withManualItems } from '../src/data/manual-items.js'
 import { DISTRICTS, COMPLAINT_TYPES } from '../src/data/districts.js'
 import { ITEMS } from '../src/data/items.js'
 import { STREAMS } from '../src/data/streams.js'
+
+const publishedGuideItems = withManualItems(generatedGuideItems)
 
 const MODEL = '@cf/meta/llama-3.1-8b-instruct'
 const LANGS = { English: 'en', Spanish: 'es', Chinese: 'zh', Russian: 'ru', Bengali: 'bn', 'Haitian Creole': 'ht', Yiddish: 'yi' }

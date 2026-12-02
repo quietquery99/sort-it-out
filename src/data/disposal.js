@@ -1,10 +1,13 @@
 import { publicSearchItems, publicElectronicsSites } from './publicElectronics'
 import published from './disposal.published.json'
+import { withManualItems } from './manual-items'
 
 const preview = import.meta.env?.MODE === 'guide-preview'
 const previewFiles = import.meta.glob('./disposal.preview.json', { eager: true, import: 'default' })
-export const catalog = (preview && previewFiles['./disposal.preview.json']) || published
-export const guidePreview = preview && catalog !== published
+const baseCatalog = (preview && previewFiles['./disposal.preview.json']) || published
+// Add the hand-written items and search names from manual-items.js.
+export const catalog = { ...baseCatalog, items: withManualItems(baseCatalog.items) }
+export const guidePreview = preview && baseCatalog !== published
 // Use the same guide UI for reviewed KB exports and the existing public rule book.
 const publicGroups = [
   ['Electronics', 'Computers and accessories', ['laptop', 'cables']],
