@@ -1,0 +1,54 @@
+/* Paste at the end of src/styles.css to restore the receipt printer. */
+
+/* ============ Receipt printer (Learn → Your district) ============ */
+.district-receipt { display: flex; justify-content: center; margin-top: 18px; }
+.rp { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 380px; }
+.rp-machine { position: relative; z-index: 2; width: 100%; padding: 12px 12px 32px; border-radius: 24px; background: #3a3f4b; border: 1px solid #23262e;
+  box-shadow: 0 20px 36px -20px rgba(0,0,0,.55), 0 6px 14px -8px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.5); }
+.rp-screen { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-radius: 12px; background: #15171c; color: #c9ced8; box-shadow: inset 0 0 24px 4px rgba(0,0,0,.5); font-size: 13px; font-weight: 500; }
+.rp-icon { display: grid; place-items: center; width: 20px; height: 20px; flex: none; color: #8a91a0; }
+.rp-done { color: #3ccf7e; animation: rp-pop .16s cubic-bezier(.23,1,.32,1); }
+.rp-spin { animation: rp-spin 1s linear infinite; }
+.rp-status { animation: rp-fade .18s cubic-bezier(.23,1,.32,1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-slot { position: absolute; left: 24px; right: 24px; bottom: 12px; height: 8px; border-radius: 4px; background: #0d0e11; box-shadow: inset 0 2px 3px #000; }
+.rp-output { position: relative; z-index: 3; margin-top: -16px; width: calc(80% + 3rem); max-width: 100%; padding: 0 24px; overflow: hidden; }
+.rp-shadow { position: absolute; left: 24px; right: 24px; top: -4px; z-index: 2; height: 8px; background: rgba(0,0,0,.6); filter: blur(6px); }
+.rp-paper { position: relative; min-height: 320px; padding: 28px 22px 32px; background: #fbf8f1; color: #1d1f24;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.45;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), 98.75% 100%, 97.5% calc(100% - 4px), 96.25% 100%, 95% calc(100% - 4px), 93.75% 100%, 92.5% calc(100% - 4px), 91.25% 100%, 90% calc(100% - 4px), 88.75% 100%, 87.5% calc(100% - 4px), 86.25% 100%, 85% calc(100% - 4px), 83.75% 100%, 82.5% calc(100% - 4px), 81.25% 100%, 80% calc(100% - 4px), 78.75% 100%, 77.5% calc(100% - 4px), 76.25% 100%, 75% calc(100% - 4px), 73.75% 100%, 72.5% calc(100% - 4px), 71.25% 100%, 70% calc(100% - 4px), 68.75% 100%, 67.5% calc(100% - 4px), 66.25% 100%, 65% calc(100% - 4px), 63.75% 100%, 62.5% calc(100% - 4px), 61.25% 100%, 60% calc(100% - 4px), 58.75% 100%, 57.5% calc(100% - 4px), 56.25% 100%, 55% calc(100% - 4px), 53.75% 100%, 52.5% calc(100% - 4px), 51.25% 100%, 50% calc(100% - 4px), 48.75% 100%, 47.5% calc(100% - 4px), 46.25% 100%, 45% calc(100% - 4px), 43.75% 100%, 42.5% calc(100% - 4px), 41.25% 100%, 40% calc(100% - 4px), 38.75% 100%, 37.5% calc(100% - 4px), 36.25% 100%, 35% calc(100% - 4px), 33.75% 100%, 32.5% calc(100% - 4px), 31.25% 100%, 30% calc(100% - 4px), 28.75% 100%, 27.5% calc(100% - 4px), 26.25% 100%, 25% calc(100% - 4px), 23.75% 100%, 22.5% calc(100% - 4px), 21.25% 100%, 20% calc(100% - 4px), 18.75% 100%, 17.5% calc(100% - 4px), 16.25% 100%, 15% calc(100% - 4px), 13.75% 100%, 12.5% calc(100% - 4px), 11.25% 100%, 10% calc(100% - 4px), 8.75% 100%, 7.5% calc(100% - 4px), 6.25% 100%, 5% calc(100% - 4px), 3.75% 100%, 2.5% calc(100% - 4px), 1.25% 100%, 0% calc(100% - 4px)); transform: translateY(calc(-100% + 2px)); opacity: 0; }
+.rp[data-stage='printing'] .rp-paper { opacity: 1; animation: rp-feed 1.75s linear forwards; }
+.rp[data-stage='complete'] .rp-paper { opacity: 1; transform: translateY(0); }
+.rp-paper p { margin: 2px 0; }
+.rp-paper hr { border: 0; border-top: 1px dashed #9a9a9a; margin: 10px 0; }
+.rc-center { text-align: center; }
+.rc-title { font-size: 16px; font-weight: 700; letter-spacing: .08em; }
+.rc-small { font-size: 11px; color: #5b5f69; }
+.rc-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.rc-total { font-weight: 700; }
+.rc-barcode { margin-top: 10px !important; font-size: 18px; letter-spacing: -1px; }
+@keyframes rp-feed {
+  0% { transform: translateY(calc(-100% + 2px)); }
+  7.5% { transform: translateY(-91%); }
+  10.5% { transform: translateY(-91%); }
+  18% { transform: translateY(-81%); }
+  21% { transform: translateY(-81%); }
+  28.5% { transform: translateY(-70%); }
+  31.5% { transform: translateY(-70%); }
+  39% { transform: translateY(-58%); }
+  42% { transform: translateY(-58%); }
+  49.5% { transform: translateY(-45%); }
+  52.5% { transform: translateY(-45%); }
+  60% { transform: translateY(-32%); }
+  63% { transform: translateY(-32%); }
+  70.5% { transform: translateY(-20%); }
+  73.5% { transform: translateY(-20%); }
+  81% { transform: translateY(-10%); }
+  84% { transform: translateY(-10%); }
+  91.5% { transform: translateY(-3%); }
+  94.5% { transform: translateY(-3%); }
+  100% { transform: translateY(0%); }
+}
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@keyframes rp-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes rp-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .rp-paper, .rp-spin, .rp-done, .rp-status { animation: none !important; } }

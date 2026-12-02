@@ -438,3 +438,11 @@ main .cats.filter-toggles .filter-icon { width: 14px; height: 14px; margin-right
 .to-top:hover { border-color: var(--accent); }
 @media (max-width: 860px) { .to-top { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
 .donation-item .btn { justify-self: start; max-width: 100%; }
+.filter-panel .filter-sub { margin-top: 12px; }
+.donation-page .h2[tabindex] { scroll-margin-top: 85px; }
+.donation-detail .back { margin-bottom: 14px; }
+.donation-detail .page-h { margin-top: 4px; }
+.donation-detail .page-h:focus { outline: none; }
+/* Donation cards: one note line (no Condition/Restriction headings) */
+.donation-item { grid-row: span 5; }
+.donation-note { margin: 0; font-size: .9375rem; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }

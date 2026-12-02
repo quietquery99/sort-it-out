@@ -122,3 +122,7 @@ export function suggestItems(items, query, limit = 6) {
   }
   return scored.sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, limit).map(([, item]) => item)
 }
+
+// Friendlier wording for rule statuses shown to visitors. The data itself keeps the original values.
+const STATUS_LABELS = { conditional: 'optional' }
+export const statusLabel = status => STATUS_LABELS[status] || status

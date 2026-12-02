@@ -28,6 +28,7 @@ const updateItemUrl = id => {
 export default function App() {
   const [tab, setTab] = useState(() => itemsById.has(itemFromUrl()) ? 'sort' : 'home')
   const [query, setQuery] = useState('')         // search typed on Home
+  const [donateSlug, setDonateSlug] = useState(null) // donation item to open on the Donate page
   const [lookupId, setLookupId] = useState(null) // item picked from search suggestions or the pop-up
   const [mapLayer, setMapLayer] = useState(null) // layer chosen from another tab
   const [openId, setOpenId] = useState(itemFromUrl)
@@ -44,10 +45,11 @@ export default function App() {
   }, [])
 
   const top = () => window.scrollTo(0, 0)
-  const go = id => { updateItemUrl(null); setQuery(''); setMapLayer(null); setOpenId(null); setTab(id); top() }
+  const go = id => { updateItemUrl(null); setDonateSlug(null); setQuery(''); setMapLayer(null); setOpenId(null); setTab(id); top() }
   const openMap = layer => { updateItemUrl(null); setMapLayer(layer); setTab('map'); top() }
   const openItem = id => { updateItemUrl(itemsById.has(id) ? id : null); setOpenId(id); setQuery(''); setTab('sort'); top() }
   const lookup = (q, id = null) => { updateItemUrl(null); setQuery(q); setLookupId(id); setTab('lookup'); top() }
+  const openDonate = slug => { updateItemUrl(null); setDonateSlug(slug); setTab('donate') }
   const openGuide = id => { updateItemUrl(null); setGuideId(id); setTab('guide'); top() }
 
   return (
@@ -57,11 +59,11 @@ export default function App() {
       <main>
         {tab === 'home' && <Home onLookup={lookup} onTab={go} onSorty={() => setVoice(true)} />}
         {tab === 'sort' && (!openId || itemsById.has(openId)
-          ? <DisposalCatalog key={query + (openId || '')} initial={query} initialId={openId} onMap={openMap} onItemUrl={updateItemUrl} onGuide={openGuide} />
+          ? <DisposalCatalog key={query + (openId || '')} initial={query} initialId={openId} onMap={openMap} onItemUrl={updateItemUrl} onGuide={openGuide} onDonate={openDonate} />
           : <Disposal key={query + (openId || '')} initial={query} initialId={openId} onTab={go} onMap={openMap} onGuide={openGuide} />)}
         {tab === 'lookup' && <Lookup key={query + (lookupId || '')} query={query} itemId={lookupId} onSearch={lookup} onBack={() => go('home')} onMap={openMap} onItem={openItem} />}
         {tab === 'guide' && <Guide id={guideId} onBack={() => openItem(guideId)} onMap={openMap} />}
-        {tab === 'donate' && <Donate onMap={openMap} />}
+        {tab === 'donate' && <Donate key={donateSlug || 'all'} initialSlug={donateSlug} onMap={openMap} />}
         {tab === 'map' && <MapView key={JSON.stringify(mapLayer)} presetLayer={typeof mapLayer === 'string' ? mapLayer : null}
           presetDisposal={mapLayer?.ruleId ? mapLayer : null} presetDonation={mapLayer?.donation} onOpenItem={openItem} theme={theme} />}
         {tab === 'pickup' && <Pickup />}

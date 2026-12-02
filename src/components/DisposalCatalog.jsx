@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X } from 'lucide-react'
+import { Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X, SlidersHorizontal, Check, LayoutGrid, Gift } from 'lucide-react'
 import { STREAMS } from '../data/streams'
 import { GUIDES } from '../data/guides'
 import { TIPS } from '../data/reuse'
-import { guideItems, groupItems, guidePreview, itemsById, matchingFacilities, officialGuide, searchItems } from '../data/disposal'
+import { DONATE } from '../data/donate'
+import { guideItems, groupItems, guidePreview, itemsById, matchingFacilities, officialGuide, searchItems, statusLabel } from '../data/disposal'
 
 const categoryStyles = {
   Electronics: ['#7B3FE4', Monitor],
@@ -14,6 +15,12 @@ const categoryStyles = {
   'Food and yard': ['#7A4A27', Leaf],
   'Other waste': ['#5F6B76', Trash2],
 }
+
+// Donation-page item for each disposal "Donate" option (linked by rule id).
+const donationByRule = new Map(DONATE.filter(d => d.source_rule_id).map(d => [d.source_rule_id, d]))
+
+// Friendlier headings for rule details (the data keeps the original names).
+const fieldLabels = { Preparation: 'How to prepare your item for disposal' }
 
 export function OfficialLink({ url, children }) {
   return <a className="btn" href={url} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" />{children}</a>
@@ -26,27 +33,30 @@ export function sourceLabel(url) {
   return 'View Official Guide'
 }
 
-function Rule({ item, rule, onMap }) {
+function Rule({ item, rule, onMap, onDonate }) {
   const prohibited = rule.status === 'prohibited'
+  const donation = !prohibited && rule.method === 'Donate' ? donationByRule.get(rule.id) : null
   const facilities = matchingFacilities(item.id, rule.id)
   return (
     <details className="disposal-rule">
-      <summary><b>{rule.method}</b> <span className={prohibited ? 'disposal-warning' : 'muted'}>{prohibited ? '⚠ ' : ''}{rule.status}</span></summary>
+      <summary><b>{rule.method}</b> <span className={prohibited ? 'disposal-warning' : 'muted'}>{prohibited ? '⚠ ' : ''}{statusLabel(rule.status)}</span></summary>
       <dl>
-        {Object.entries(rule.details).map(([field, value]) => <div key={field}><dt>{field}</dt><dd>{value}</dd></div>)}
+        {Object.entries(rule.details).filter(([field]) => field !== 'Conditions').map(([field, value]) => <div key={field}><dt>{fieldLabels[field] || field}</dt><dd>{value}</dd></div>)}
       </dl>
       <div className="actions">
         {rule.sources.map(([url, section]) => <OfficialLink key={url} url={url}>{sourceLabel(url)}{section && ` · ${section}`}</OfficialLink>)}
         {!prohibited && rule.collection && <OfficialLink url={rule.collection[1]}>{rule.collection[0]}</OfficialLink>}
         {!prohibited && facilities.length > 0 && <button className="btn primary" onClick={() => onMap({ itemId: item.id, ruleId: rule.id })}><MapPin size={16} aria-hidden="true" />Find nearby facilities</button>}
+        {donation && <button className="btn primary" onClick={() => onDonate(donation.slug)}><Gift size={16} aria-hidden="true" />See donation sites</button>}
       </div>
-      {!prohibited && (rule.facilityType || rule.method === 'Donate') && !facilities.length && <p className="muted small">No verified facility is listed for this rule. Check the official guidance for options.</p>}
+      {donation && <p className="muted small">Opens the Donate page with every listed organization that takes {donation.name.toLowerCase()}.</p>}
+      {!donation && !prohibited && (rule.facilityType || rule.method === 'Donate') && !facilities.length && <p className="muted small">No verified facility is listed for this option. Check the official guidance for other choices.</p>}
       {rule.reviewed && <p className="muted small">Source review date {rule.reviewed}</p>}
     </details>
   )
 }
 
-export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, onGuide }) {
+export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, onGuide, onDonate }) {
   const [q, setQ] = useState(initial || '')
   const [category, setCategory] = useState(itemsById.get(initialId)?.category || '')
   const [subcategory, setSubcategory] = useState(itemsById.get(initialId)?.subcategory || '')
@@ -109,30 +119,45 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
         <input value={q} onChange={event => { setQ(event.target.value); filterCategory('') }} placeholder={`Search ${guideItems.length} items`} aria-label="Search items" />
         <button className="ai-btn" disabled={busy || q.trim().length < 2}><Search size={16} aria-hidden="true" />{busy ? 'Searching…' : 'Find item'}</button>
       </form>
-      <div className="filter-caption"><strong>Main category</strong><span>Choose the group your item belongs to.</span></div>
-      <div className="cats disposal-filters" role="group" aria-label="Filter by category">
-        <button className={'chip' + (!category ? ' on' : '')} aria-pressed={!category} onClick={() => filterCategory('')}>All ({guideItems.length})</button>
-        {[...counts].map(([name, groups]) => {
-          const [color, Icon] = categoryStyles[name] || categoryStyles['Other waste']
-          return (
-          <button key={name} className={'chip' + (category === name ? ' on' : '')} aria-pressed={category === name} onClick={() => filterCategory(name)}>
-            <Icon size={16} className="filter-icon" color={category === name ? 'currentColor' : color} aria-hidden="true" />{name} ({[...groups.values()].flat().length})
+      {/* Same filter panel as the Donate page: clearly marked on/off buttons plus a results line. */}
+      <div className="filter-panel">
+        <div className="filter-caption">
+          <strong><SlidersHorizontal size={17} className="filter-icon" aria-hidden="true" />Filter by category</strong>
+          <span>Tap a category to show only those items.</span>
+        </div>
+        <div className="cats disposal-filters filter-toggles" role="group" aria-label="Filter by category">
+          <button className={'chip' + (!category ? ' on' : '')} aria-pressed={!category} onClick={() => filterCategory('')}>
+            {!category ? <Check size={16} className="filter-icon" aria-hidden="true" /> : <LayoutGrid size={16} className="filter-icon" aria-hidden="true" />}All ({guideItems.length})
           </button>
-          )
-        })}
-      </div>
-      {category && subcategories?.size > 0 && (
-        <>
-        <div className="filter-caption"><strong>Subcategory</strong><span>Narrow the items within {category.toLowerCase()}.</span></div>
-        <div className="cats disposal-filters" role="group" aria-label="Filter by subcategory">
-          <button className={'chip' + (!subcategory ? ' on' : '')} aria-pressed={!subcategory} onClick={() => setSubcategory('')}>All {category.toLowerCase()} ({categoryItems.length})</button>
-          {[...subcategories].map(([name, items]) => (
-            <button key={name} className={'chip' + (subcategory === name ? ' on' : '')} aria-pressed={subcategory === name} onClick={() => { setSubcategory(name); setMessage('') }}>
-              {name} ({items.length})
+          {[...counts].map(([name, groups]) => {
+            const [color, Icon] = categoryStyles[name] || categoryStyles['Other waste']
+            const active = category === name
+            return (
+            <button key={name} className={'chip' + (active ? ' on' : '')} aria-pressed={active} onClick={() => filterCategory(name)}>
+              {active ? <Check size={16} className="filter-icon" aria-hidden="true" /> : <Icon size={16} className="filter-icon" color={color} aria-hidden="true" />}{name} ({[...groups.values()].flat().length})
             </button>
-          ))}
-        </div></>
-      )}
+            )
+          })}
+        </div>
+        {category && subcategories?.size > 0 && (
+          <>
+          <div className="filter-caption filter-sub"><strong>Narrow it down</strong><span>Pick a type within {category.toLowerCase()}.</span></div>
+          <div className="cats disposal-filters filter-toggles" role="group" aria-label="Filter by subcategory">
+            <button className={'chip' + (!subcategory ? ' on' : '')} aria-pressed={!subcategory} onClick={() => setSubcategory('')}>
+              {!subcategory && <Check size={16} className="filter-icon" aria-hidden="true" />}All {category.toLowerCase()} ({categoryItems.length})
+            </button>
+            {[...subcategories].map(([name, items]) => (
+              <button key={name} className={'chip' + (subcategory === name ? ' on' : '')} aria-pressed={subcategory === name} onClick={() => { setSubcategory(name); setMessage('') }}>
+                {subcategory === name && <Check size={16} className="filter-icon" aria-hidden="true" />}{name} ({items.length})
+              </button>
+            ))}
+          </div></>
+        )}
+        <p className="filter-status" role="status">
+          Showing {visible.length} {visible.length === 1 ? 'item' : 'items'}{category && <> in <b>{subcategory || category}</b></>}
+          {category && <button className="linkish" onClick={() => filterCategory('')}>Clear filter</button>}
+        </p>
+      </div>
       {message && <p className="note" role="status">{message}</p>}
       <div className="dgrid disposal-cards">
         {visible.map(item => {
@@ -142,7 +167,7 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
               <span className="disposal-card-icon"><Icon size={19} aria-hidden="true" /></span>
               <b>{item.name}</b>
               <span className="muted small">{item.subcategory}</span>
-              <span className="stream"><i />{item.rules ? item.rules.length + (item.rules.length === 1 ? ' rule' : ' rules') : STREAMS[item.stream].name}</span>
+              <span className="stream"><i />{item.rules ? item.rules.length + (item.rules.length === 1 ? ' option' : ' options') : STREAMS[item.stream].name}</span>
             </button>
           )
         })}
@@ -157,7 +182,7 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
             </header>
             <div className="body">
               {open.material && <p className="muted small">DSNY material classification: {open.material}</p>}
-              {open.rules?.map(rule => <Rule key={rule.id} item={open} rule={rule} onMap={onMap} />)}
+              {open.rules?.map(rule => <Rule key={rule.id} item={open} rule={rule} onMap={onMap} onDonate={onDonate} />)}
               {open.steps && <details className="disposal-rule">
                 <summary><b>{open.rules ? 'Item preparation and guidance' : STREAMS[open.stream].name}</b></summary>
                 <ol>{open.steps.map(step => <li key={step}>{step}</li>)}</ol>

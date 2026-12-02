@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { CircleMarker, MapContainer, TileLayer } from 'react-leaflet'
 import { MapPin } from 'lucide-react'
-import { matchingFacilities } from '../data/disposal'
+import { matchingFacilities, statusLabel } from '../data/disposal'
 import { TILES } from '../lib/basemap'
 import { distMiles, locate } from '../lib/geo'
 import { OfficialLink, sourceLabel } from './DisposalCatalog'
@@ -62,11 +62,11 @@ function Option({ item, rule, position, locationStatus, requestLocation, onMap }
     setExpanded(open)
     if (open && site && !position && !locationStatus) requestLocation()
   }}>
-    <summary><b>{rule.method}</b> <span className={prohibited ? 'disposal-warning' : 'muted'}>{rule.status}</span>
+    <summary><b>{rule.method}</b> <span className={prohibited ? 'disposal-warning' : 'muted'}>{statusLabel(rule.status)}</span>
       <small className="journey-description">{prohibited
         ? (rule.method === 'Regular Trash' ? 'Keep it out of household trash.' : rule.method === 'MGP Recycling' ? 'Keep it out of the recycling bin.' : 'Do not use this disposal method.')
         : methodDescriptions[rule.method] || rule.details.Conditions}</small>
-      {['Conditions', 'Restrictions'].map(label => rule.details[label] && <small className="journey-condition" key={label}><b>{label}</b> · {rule.details[label]}</small>)}
+      {['Restrictions'].map(label => rule.details[label] && <small className="journey-condition" key={label}><b>{label}</b> · {rule.details[label]}</small>)}
     </summary>
     {expanded && <div className={site ? 'journey-body has-place' : 'journey-body'}>
       {site && <Facility site={site} nearest={Boolean(position)} locationStatus={locationStatus} requestLocation={requestLocation} onMore={() => onMap({ itemId: item.id, ruleId: rule.id })} />}
