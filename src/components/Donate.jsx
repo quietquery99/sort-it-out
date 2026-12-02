@@ -43,10 +43,10 @@ function DonationCard({ item, onChoose }) {
   return <article className="icard donation-item" style={{ '--c': color }}>
     <span className="disposal-card-icon"><Icon size={19} aria-hidden="true" /></span>
     <b>{item.name}</b>
-    {/* Long notes are cut to two lines here; the full text shows after "Browse directory". */}
+    {/* Long notes are cut to two lines here; the full text shows after "Browse Donation Options". */}
     <p className="donation-note" title={condition}>{condition}</p>
     <span className="stream"><MapPin size={14} aria-hidden="true" />{count} directory {count === 1 ? 'location' : 'locations'}</span>
-    <button className="btn" onClick={() => onChoose(item)}>Browse directory</button>
+    <button className="btn browse-btn" onClick={() => onChoose(item)}>Browse Donation Options</button>
   </article>
 }
 
@@ -75,7 +75,7 @@ export default function Donate({ onMap, initialSlug }) {
     .sort((a, b) => user ? a.miles - b.miles : (b.borough === 'Brooklyn') - (a.borough === 'Brooklyn'))
     , [user, selected])
 
-  // "Browse directory" opens the item's listings as their own page, at the top of the screen.
+  // "Browse Donation Options" opens the item's listings as their own page, at the top of the screen.
   function choose(d) {
     listScroll.current = window.scrollY
     setSelected(d)
@@ -91,7 +91,7 @@ export default function Donate({ onMap, initialSlug }) {
   return (
     <section className="donation-page">
       <BackToTop />
-      {!selected && <>
+      {!selected && <div className="donation-list">
       <h1 className="page-h">Donation directory</h1>
       <p className="muted">Choose a donation category or search for an item to find organizations to contact.</p>
 
@@ -123,9 +123,9 @@ export default function Donate({ onMap, initialSlug }) {
       </div>
       {!list.length && <p className="muted">Nothing matches. Policies differ by organization, so call ahead for unusual items.</p>}
 
-      </>}
+      </div>}
 
-      {selected && <section className="donation-detail">
+      {selected && <section className="donation-detail" style={{ '--c': categories[selected.site_category]?.[1] || 'var(--accent)' }}>
       <button className="btn back" onClick={back}><ArrowLeft size={16} aria-hidden="true" />Back to all donation items</button>
       <p className="eyebrow">Donation directory · {selected.site_category}</p>
       <h1 className="page-h" tabIndex={-1} ref={results}>{selected.name}</h1>
@@ -143,7 +143,7 @@ export default function Donate({ onMap, initialSlug }) {
       {msg && <p className="muted small">{msg}</p>}
       <div className="dgrid">
         {places.slice(0, limit).map(s => (
-          <div key={s.id} className="vcard" style={{ '--c': '#C42675' }}>
+          <div key={s.id} className="vcard">{/* top stripe uses the page's category color */}
             <b>{s.name}</b>
             <span className="muted small">{s.nta ? `${s.nta}, ${s.borough}` : `${s.borough} ${s.cd}`}{s.miles != null ? ` · ${s.miles.toFixed(1)} mi` : ''} · {s.hours}</span>
             <span className="small">{s.accepts}</span>

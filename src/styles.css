@@ -446,3 +446,20 @@ main .cats.filter-toggles .filter-icon { width: 14px; height: 14px; margin-right
 /* Donation cards: one note line (no Condition/Restriction headings) */
 .donation-item { grid-row: span 5; }
 .donation-note { margin: 0; font-size: .9375rem; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* Events: ZIP code search */
+.zip-search { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.zip-field { display: flex; align-items: center; gap: 8px; padding: 4px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; color: var(--muted); }
+.zip-field:focus-within { border-color: var(--accent); }
+.zip-field input { width: 220px; max-width: 60vw; border: 0; outline: 0; background: none; color: var(--ink); font-size: 16px; padding: 9px 0; }
+#zip-help { margin: 6px 0 8px; }
+/* Donation item page: tinted in its category's color (e.g. pink for clothing) */
+.donation-item .browse-btn { font-size: 13px; padding: 6px 11px; }
+.donation-detail { margin: 0 -4px; padding: 20px clamp(16px, 2.5vw, 32px) 28px; border-radius: 22px;
+  background: color-mix(in srgb, var(--c) 9%, var(--bg)); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); border-top: 6px solid var(--c); }
+.donation-detail .eyebrow { color: var(--c); }
+:root[data-theme='light'] .donation-detail .eyebrow { color: color-mix(in srgb, var(--c) 80%, #000); }
+.donation-detail .vcard { background: var(--card); }
+/* Smoother switch between the list and an item page */
+.donation-list, .donation-detail { animation: page-in .28s cubic-bezier(.23, 1, .32, 1); }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .donation-list, .donation-detail { animation: none; } }

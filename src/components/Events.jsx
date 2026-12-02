@@ -3,7 +3,8 @@ import { ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin } fr
 import { SITES } from '../data/sites'
 import { LAYERS } from '../data/layers'
 import ONE_OFF from '../data/events.json'
-import { directionsUrl } from '../lib/geo'
+import { directionsUrl, distMiles } from '../lib/geo'
+import ZIPS from '../data/nyc-zips.json'   // center point of each NYC ZIP code (US Census 2024)
 
 // The Events calendar. It has two kinds of events:
 //
@@ -63,8 +64,23 @@ export default function Events() {
   const [day, setDay] = useState(key(today))   // the date picked
   const [borough, setBorough] = useState('')
   const [nta, setNta] = useState('')
+  const [zipText, setZipText] = useState('')
+  const [zip, setZip] = useState('')          // a recognized NYC ZIP code, once entered
+  const [radius, setRadius] = useState(2)     // miles from the ZIP code
+  const home = zip ? ZIPS[zip] : null
+  const zipError = zipText.length === 5 && !ZIPS[zipText] ? 'That doesn’t look like an NYC ZIP code.' : ''
 
-  const keep = e => (!borough || e.borough === borough) && (!nta || e.nta === nta)
+  const miles = e => (home && e.lat ? distMiles(home, [e.lat, e.lng]) : null)
+  const keep = e => home
+    ? e.lat != null && miles(e) <= radius
+    : (!borough || e.borough === borough) && (!nta || e.nta === nta)
+
+  function enterZip(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 5)
+    setZipText(digits)
+    setZip(ZIPS[digits] ? digits : '')
+    if (ZIPS[digits]) { setBorough(''); setNta('') }
+  }
 
   // Dropdown choices come from the events themselves. Neighborhoods only list the chosen borough's.
   const all = useMemo(() => [...REPEATING, ...ONE_OFF], [])
@@ -82,10 +98,11 @@ export default function Events() {
         return { date, k: key(date), n: eventsOn(date).filter(keep).length }
       }),
     ]
-  }, [month, borough, nta])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [month, borough, nta, zip, radius])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const picked = new Date(day + 'T00:00')
-  const list = eventsOn(picked).filter(keep)
+  const list = eventsOn(picked).filter(keep).map(e => ({ ...e, miles: miles(e) }))
+  if (home) list.sort((a, b) => a.miles - b.miles)
   const step = n => setMonth(m => new Date(m.getFullYear(), m.getMonth() + n, 1))
 
   return (
@@ -93,7 +110,26 @@ export default function Events() {
       <h1 className="page-h">Waste Drop-off Events</h1>
       <p className="muted">Food scrap drop-offs and other collection events in NYC. Pick a day to see what’s going on near you!.</p>
 
-      <div className="bar2">
+      {/* Type a ZIP code to see only events near it, closest first. */}
+      <div className="zip-search">
+        <label className="zip-field">
+          <MapPin size={18} aria-hidden="true" />
+          <span className="sr-only">Your ZIP code</span>
+          <input inputMode="numeric" autoComplete="postal-code" placeholder="Your ZIP code, e.g. 11211" value={zipText}
+            onChange={e => enterZip(e.target.value)} aria-describedby="zip-help" />
+        </label>
+        {home && (
+          <select className="minput" value={radius} onChange={e => setRadius(Number(e.target.value))} aria-label="Distance from your ZIP code">
+            {[0.5, 1, 2, 3, 5].map(r => <option key={r} value={r}>Within {r} {r === 1 ? 'mile' : 'miles'}</option>)}
+          </select>
+        )}
+        {zipText && <button className="linkish" onClick={() => enterZip('')}>Clear</button>}
+      </div>
+      <p id="zip-help" className={zipError ? 'warn small' : 'muted small'} role="status">
+        {zipError || (home ? `Showing events within ${radius} ${radius === 1 ? 'mile' : 'miles'} of ${zip}, closest first.` : 'Or browse by area:')}
+      </p>
+
+      {!home && <div className="bar2">
         <select className="minput" value={borough} onChange={e => { setBorough(e.target.value); setNta('') }} aria-label="Borough">
           <option value="">All boroughs</option>
           {boroughs.map(b => <option key={b}>{b}</option>)}
@@ -102,7 +138,7 @@ export default function Events() {
           <option value="">All neighborhoods</option>
           {ntas.map(n => <option key={n}>{n}</option>)}
         </select>
-      </div>
+      </div>}
 
       {/* Two columns: the calendar stays put on the left, the day's events scroll on the right. */}
       <div className="cal-layout">
@@ -127,13 +163,13 @@ export default function Events() {
 
       <div className="cal-list">
       <h2 className="cal-title">{picked.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
-      {!list.length && <p className="muted">Nothing on this day{borough || nta ? ' here. Try another neighborhood or day.' : '.'}</p>}
+      {!list.length && <p className="muted">Nothing on this day{home ? ` within ${radius} ${radius === 1 ? 'mile' : 'miles'}. Try a bigger distance or another day.` : borough || nta ? ' here. Try another neighborhood or day.' : '.'}</p>}
       <div className="cal-cards">
         {list.map(e => (
           <div key={e.id} className="vcard" style={{ '--c': LAYERS[e.layer]?.color || 'var(--accent)' }}>
             <span className="vbadge"><Clock size={14} aria-hidden="true" />{e.start ? `${ampm(e.start)} – ${ampm(e.end)}` : 'See hours'}</span>
             <b>{e.name}</b>
-            <span className="muted small"><MapPin size={13} aria-hidden="true" /> {e.nta ? `${e.nta}, ${e.borough}` : e.borough}</span>
+            <span className="muted small"><MapPin size={13} aria-hidden="true" /> {e.nta ? `${e.nta}, ${e.borough}` : e.borough}{e.miles != null && ` · ${e.miles.toFixed(1)} mi away`}</span>
             {e.address && <span className="small">{e.address}</span>}
             {!e.start && e.hours && <span className="small">{e.hours}</span>}
             {e.accepts && <span className="small">{e.accepts}</span>}
