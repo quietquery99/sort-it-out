@@ -34,7 +34,13 @@ The separate directory snapshot contains 746 imported listings. The directory ex
 | Donation seed | 70 items in 9 categories | [Donation guide seed](src/data/donation.seed.json). Sixteen entries reference conditional Donate rules. Directory material tags provide contact leads. |
 | Detailed guides | 2 | [`guides.js`](src/data/guides.js) |
 | Sample pickup zones | 5 | [`zones.js`](src/data/zones.js). Confirm actual collection schedules with DSNY. |
-| Illustrative community district profiles | 7 | [`districts.js`](src/data/districts.js). Diversion, refuse, and 311 complaint figures are placeholders. |
+| Community districts (CDTA2020) | 20 Brooklyn CDTAs | [`districts.js`](src/data/districts.js) |
+
+## Monthly waste by district
+
+[`waste.generated.json`](src/data/waste.generated.json) holds each Brooklyn community district's most recent month of curbside collection: trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board brief and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.
+
+Run `npm run waste` to refresh it from [DSNY Monthly Tonnage](https://data.cityofnewyork.us/d/ebb7-mvp5) on NYC Open Data. The importer is in [`scripts/build-waste.mjs`](scripts/build-waste.mjs). The two JIA areas, BK55 Prospect Park and BK56 Jamaica Bay, have no DSNY collection data.
 
 ## Live user submissions
 

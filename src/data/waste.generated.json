@@ -1,0 +1,150 @@
+{
+  "source": "DSNY Monthly Tonnage, NYC Open Data",
+  "updated": "2026-12-05",
+  "districts": {
+    "BK01": {
+      "month": "2026-10",
+      "refuse": 6462.7,
+      "paper": 803,
+      "mgp": 448.9,
+      "organics": 140.3,
+      "total": 7854.9
+    },
+    "BK02": {
+      "month": "2026-10",
+      "refuse": 3217.7,
+      "paper": 649.8,
+      "mgp": 402.6,
+      "organics": 231.3,
+      "total": 4501.4
+    },
+    "BK03": {
+      "month": "2026-10",
+      "refuse": 4611.8,
+      "paper": 455.7,
+      "mgp": 321.2,
+      "organics": 226.2,
+      "total": 5614.8
+    },
+    "BK04": {
+      "month": "2026-10",
+      "refuse": 4622.7,
+      "paper": 360.7,
+      "mgp": 355.5,
+      "organics": 193.2,
+      "total": 5532.1
+    },
+    "BK05": {
+      "month": "2026-10",
+      "refuse": 4915.3,
+      "paper": 250.2,
+      "mgp": 460.6,
+      "organics": 126.9,
+      "total": 5753
+    },
+    "BK06": {
+      "month": "2026-10",
+      "refuse": 2386.9,
+      "paper": 584.9,
+      "mgp": 374.8,
+      "organics": 219.5,
+      "total": 3566.1
+    },
+    "BK07": {
+      "month": "2026-10",
+      "refuse": 3293.1,
+      "paper": 427,
+      "mgp": 358,
+      "organics": 251.2,
+      "total": 4329.2
+    },
+    "BK08": {
+      "month": "2026-10",
+      "refuse": 6184.7,
+      "paper": 326.4,
+      "mgp": 273.5,
+      "organics": 181.9,
+      "total": 6966.4
+    },
+    "BK09": {
+      "month": "2026-10",
+      "refuse": 3284.5,
+      "paper": 310.7,
+      "mgp": 261.1,
+      "organics": 83.7,
+      "total": 3939.9
+    },
+    "BK10": {
+      "month": "2026-10",
+      "refuse": 3684.7,
+      "paper": 457.6,
+      "mgp": 439.4,
+      "organics": 297,
+      "total": 4878.7
+    },
+    "BK11": {
+      "month": "2026-10",
+      "refuse": 7926.9,
+      "paper": 566.4,
+      "mgp": 544.5,
+      "organics": 401.7,
+      "total": 9439.4
+    },
+    "BK12": {
+      "month": "2026-10",
+      "refuse": 7584,
+      "paper": 720.8,
+      "mgp": 359.1,
+      "organics": 101.3,
+      "total": 8765.2
+    },
+    "BK13": {
+      "month": "2026-10",
+      "refuse": 2863.9,
+      "paper": 306.9,
+      "mgp": 255.1,
+      "organics": 213.1,
+      "total": 3639
+    },
+    "BK14": {
+      "month": "2026-10",
+      "refuse": 4803.8,
+      "paper": 474.7,
+      "mgp": 410.3,
+      "organics": 152.2,
+      "total": 5841.1
+    },
+    "BK15": {
+      "month": "2026-10",
+      "refuse": 4669.1,
+      "paper": 553.6,
+      "mgp": 518.6,
+      "organics": 376.9,
+      "total": 6118.2
+    },
+    "BK16": {
+      "month": "2026-10",
+      "refuse": 3130.5,
+      "paper": 149.7,
+      "mgp": 173.4,
+      "organics": 118.3,
+      "total": 3571.9
+    },
+    "BK17": {
+      "month": "2026-10",
+      "refuse": 4547.4,
+      "paper": 325.5,
+      "mgp": 440.2,
+      "organics": 173.7,
+      "total": 5486.7
+    },
+    "BK18": {
+      "month": "2026-10",
+      "refuse": 5330.4,
+      "paper": 532.3,
+      "mgp": 635.3,
+      "organics": 202.7,
+      "total": 6700.7
+    }
+  }
+}

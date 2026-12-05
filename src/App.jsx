@@ -34,6 +34,7 @@ export default function App() {
   const [openId, setOpenId] = useState(itemFromUrl)
   const [voice, setVoice] = useState(false)      // is Sorty's panel open?
   const [guideId, setGuideId] = useState(null)   // item whose guide page is open, e.g. "clothes"
+  const [learnPage, setLearnPage] = useState('district') // which Learn page is open
   const [theme, toggleTheme] = useTheme()
   useEffect(() => {
     const onPopState = () => {
@@ -45,7 +46,7 @@ export default function App() {
   }, [])
 
   const top = () => window.scrollTo(0, 0)
-  const go = id => { updateItemUrl(null); setDonateSlug(null); setQuery(''); setMapLayer(null); setOpenId(null); setTab(id); top() }
+  const go = (id, page) => { if (id === 'learn') setLearnPage(page || 'district'); updateItemUrl(null); setDonateSlug(null); setQuery(''); setMapLayer(null); setOpenId(null); setTab(id); top() }
   const openMap = layer => { updateItemUrl(null); setMapLayer(layer); setTab('map'); top() }
   const openItem = id => { updateItemUrl(itemsById.has(id) ? id : null); setOpenId(id); setQuery(''); setTab('sort'); top() }
   const lookup = (q, id = null) => { updateItemUrl(null); setQuery(q); setLookupId(id); setTab('lookup'); top() }
@@ -55,7 +56,7 @@ export default function App() {
   return (
     <>
       {/* Guide and lookup pages belong to Disposal, so keep that tab highlighted while it's open. */}
-      <Nav tab={tab === 'guide' || tab === 'lookup' ? 'sort' : tab} onTab={go} theme={theme} onToggleTheme={toggleTheme} />
+      <Nav tab={tab === 'guide' || tab === 'lookup' ? 'sort' : tab} sub={learnPage} onTab={go} theme={theme} onToggleTheme={toggleTheme} />
       <main>
         {tab === 'home' && <Home onLookup={lookup} onTab={go} onSorty={() => setVoice(true)} />}
         {tab === 'sort' && (!openId || itemsById.has(openId)
@@ -69,7 +70,7 @@ export default function App() {
         {tab === 'pickup' && <Pickup />}
         {tab === 'events' && <Events />}
         {tab === 'report' && <Report />}
-        {tab === 'learn' && <Learn />}
+        {tab === 'learn' && <Learn page={learnPage} onPage={page => go('learn', page)} />}
         {tab === 'boards' && <Boards />}
       </main>
 

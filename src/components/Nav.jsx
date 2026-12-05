@@ -1,13 +1,26 @@
-import { useState } from 'react'
-import { Sun, Moon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Sun, Moon, ChevronDown } from 'lucide-react'
 import { TABS } from '../data/tabs'
 
 // Centered pill menu on computers; bottom bar with "More" on phones.
-export default function Nav({ tab, onTab, theme, onToggleTheme }) {
+// Tabs with `sub` pages (e.g. Learn) open a drop-down on computers and list their pages in "More" on phones.
+export default function Nav({ tab, sub, onTab, theme, onToggleTheme }) {
   const [more, setMore] = useState(false)
+  const [drop, setDrop] = useState(null) // id of the tab whose drop-down is open
+  const dropRef = useRef(null)
   const main = TABS.slice(0, 5)
   const extra = TABS.slice(5)
-  const go = id => { setMore(false); onTab(id) }
+  const go = (id, page) => { setMore(false); setDrop(null); onTab(id, page) }
+
+  // Close the drop-down on an outside click or Escape.
+  useEffect(() => {
+    if (!drop) return
+    const onDown = e => { if (dropRef.current && !dropRef.current.contains(e.target)) setDrop(null) }
+    const onKey = e => { if (e.key === 'Escape') setDrop(null) }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [drop])
 
   return (
     <>
@@ -18,7 +31,24 @@ export default function Nav({ tab, onTab, theme, onToggleTheme }) {
         </button>
 
         <nav className="tabs-desktop" aria-label="Main">
-          {TABS.map(({ id, label, Icon }) => (
+          {TABS.map(({ id, label, Icon, sub: pages }) => pages ? (
+            <div key={id} className="tab-drop" ref={drop === id ? dropRef : undefined}>
+              <button className={'tab' + (tab === id ? ' on' : '')} onClick={() => setDrop(d => d === id ? null : id)}
+                aria-haspopup="menu" aria-expanded={drop === id} aria-current={tab === id ? 'page' : undefined} title={label}>
+                <Icon size={17} aria-hidden="true" /><span className="lbl">{label}</span>
+                <ChevronDown size={14} className={'chev' + (drop === id ? ' open' : '')} aria-hidden="true" />
+              </button>
+              {drop === id && (
+                <div className="drop-menu" role="menu">
+                  {pages.map(p => (
+                    <button key={p.id} role="menuitem" className={tab === id && sub === p.id ? 'on' : ''} onClick={() => go(id, p.id)}>
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
             <button key={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} title={label}>
               <Icon size={17} aria-hidden="true" /><span className="lbl">{label}</span>
             </button>
@@ -45,7 +75,14 @@ export default function Nav({ tab, onTab, theme, onToggleTheme }) {
 
       {more && (
         <div className="more-sheet">
-          {extra.map(({ id, label, Icon }) => (
+          {extra.map(({ id, label, Icon, sub: pages }) => pages ? (
+            <div key={id} className="more-group">
+              <span className="more-head"><Icon size={18} aria-hidden="true" />{label}</span>
+              {pages.map(p => (
+                <button key={p.id} className={'more-sub' + (tab === id && sub === p.id ? ' on' : '')} onClick={() => go(id, p.id)}>{p.label}</button>
+              ))}
+            </div>
+          ) : (
             <button key={id} onClick={() => go(id)}><Icon size={18} aria-hidden="true" />{label}</button>
           ))}
         </div>

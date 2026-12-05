@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ITEMS } from '../data/items'
 import { STREAMS } from '../data/streams'
-import { DISTRICTS, COMPLAINT_TYPES } from '../data/districts'
+import { DISTRICTS, districtWaste, monthName, WASTE_SOURCE } from '../data/districts'
 
 /* ---------------- Quick Disposal Check (the game) ---------------- */
 const MAIN = ['org', 'mgp', 'pap', 'ecy', 'don', 'safe']
@@ -63,44 +63,75 @@ const GUIDES = [
   ['Reuse before you recycle', 'Furniture, clothes, books and working appliances can have a second life. Donate or repair first. It saves more resources than recycling does.'],
 ]
 
-/* ---------------- Your district in three numbers ---------------- */
+/* ---------------- Your district in numbers ---------------- */
+// 7854.9 -> '7.9k', 140.3 -> '140'
+const fmt = n => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: n < 1000 ? 0 : 1 }).format(n).toLowerCase()
+
 function District() {
   const [id, setId] = useState(DISTRICTS[0].id)
   const d = DISTRICTS.find(x => x.id === id)
-  const top = d.complaints.indexOf(Math.max(...d.complaints))
+  const w = districtWaste(d)
   return (
     <>
       <select className="input" style={{ maxWidth: 420 }} value={id} onChange={e => setId(e.target.value)} aria-label="Community district">
         {DISTRICTS.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
-      <div className="big3">
-        <div className="vcard" style={{ '--c': '#23904F' }}><span className="num">{d.diversion}%</span><span>of waste is kept out of landfills. The city could reach 75%.</span></div>
-        <div className="vcard" style={{ '--c': '#7A4A27' }}><span className="num">{d.refuse} lbs</span><span>of trash per household each week.</span></div>
-        <div className="vcard" style={{ '--c': '#B26A00' }}><span className="num">{d.complaints[top]}%</span><span>of 311 sanitation complaints here are about {COMPLAINT_TYPES[top]}.</span></div>
-      </div>
-      <p className="warn">Illustrative placeholder numbers. They’ll be replaced with DSNY and 311 data.</p>
+      {w ? (
+        <>
+          <div className="big3">
+            <div className="vcard" style={{ '--c': '#7A4A27' }}><span className="num">{fmt(w.total)} tons</span><span>of waste collected at the curb in {monthName(w.month)}.</span></div>
+            <div className="vcard" style={{ '--c': '#23904F' }}><span className="num">{w.diversion}%</span><span>of it was recycled or composted. The city could reach 75%.</span></div>
+            <div className="vcard" style={{ '--c': '#0E8F8F' }}>
+              <b>Where it went</b>
+              <span>{fmt(w.refuse)} tons trash</span>
+              <span>{fmt(w.paper)} tons paper and cardboard</span>
+              <span>{fmt(w.mgp)} tons metal, glass and plastic</span>
+              <span>{fmt(w.organics)} tons food and yard waste</span>
+            </div>
+          </div>
+          <p className="muted small">Source: {WASTE_SOURCE.label}, {monthName(w.month)}. Updated {WASTE_SOURCE.updated}.</p>
+        </>
+      ) : (
+        <p className="warn">DSNY doesn’t report household collection for {d.name.replace(/^\S+ /, '').replace(/ \(.*\)$/, '')}. It’s mostly parkland.</p>
+      )}
     </>
   )
 }
 
-export default function Learn() {
+const PAGES = {
+  district: { title: 'Your district in numbers', intro: 'What’s going on with waste in your community district.' },
+  quiz:     { title: 'How well do you know your trash?', intro: 'Six quick questions. Pick the right bin for each item.' },
+  guides:   { title: 'Guides', intro: 'Short explainers on sorting, safety and reuse.' },
+}
+
+export default function Learn({ page = 'district', onPage }) {
+  const p = PAGES[page] ? page : 'district'
   return (
     <section>
-      <h1 className="page-h">Learn</h1>
-      <p className="muted">What’s going on in your district, a quick game, and short guides.</p>
+      <span className="muted small">Learn</span>
+      <h1 className="page-h">{PAGES[p].title}</h1>
+      <p className="muted">{PAGES[p].intro}</p>
 
-      <h2 className="h2">Your district in three numbers</h2>
-      <District />
+      {p === 'district' && <District />}
+      {p === 'quiz' && <div style={{ maxWidth: 560 }}><Quiz /></div>}
+      {p === 'guides' && (
+        <div className="guides">
+          {GUIDES.map(([title, body]) => (
+            <details key={title}><summary>{title}</summary><p>{body}</p></details>
+          ))}
+        </div>
+      )}
 
-      <h2 className="h2">Quick Disposal Check</h2>
-      <div style={{ maxWidth: 560 }}><Quiz /></div>
-
-      <h2 className="h2">Guides</h2>
-      <div className="guides">
-        {GUIDES.map(([title, body]) => (
-          <details key={title}><summary>{title}</summary><p>{body}</p></details>
-        ))}
-      </div>
+      {onPage && (
+        <div className="learn-more">
+          <span className="muted small">More in Learn</span>
+          <div className="learn-links">
+            {Object.entries(PAGES).filter(([id]) => id !== p).map(([id, x]) => (
+              <button key={id} className="btn" onClick={() => onPage(id)}>{x.title}</button>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }

@@ -1,12 +1,44 @@
-// ILLUSTRATIVE placeholder numbers. Replace with DSNY collection/diversion tables and 311 data.
-export const COMPLAINT_TYPES = ['dirty conditions and overflowing baskets', 'illegal dumping', 'missed pickups']
+// Community districts, using the 2020 Community District Tabulation Areas (CDTA2020).
+// `code` is the CDTA code; its 2-digit number matches DSNY's "communitydistrict" field, so it's
+// also how monthly waste data is matched to a district (see scripts/build-waste.mjs).
+// waste.generated.json holds every NYC district, so adding a row here is enough.
+import waste from './waste.generated.json'
+
+const BK = (code, name) => ({ id: code.toLowerCase(), code, boroCode: 3, borough: 'Brooklyn', countyFips: '47', name: `${code} ${name}`, short: code })
 
 export const DISTRICTS = [
-  { id: 'bk1', name: 'Brooklyn CD 1 · Greenpoint/Williamsburg', short: 'BK CD 1', diversion: 22, refuse: 38, complaints: [48, 22, 30] },
-  { id: 'bk2', name: 'Brooklyn CD 2 · Downtown/Fort Greene',    short: 'BK CD 2', diversion: 21, refuse: 36, complaints: [44, 20, 36] },
-  { id: 'bk4', name: 'Brooklyn CD 4 · Bushwick',                short: 'BK CD 4', diversion: 15, refuse: 44, complaints: [41, 34, 25] },
-  { id: 'bx1', name: 'Bronx CD 1 · Mott Haven',                 short: 'BX CD 1', diversion: 13, refuse: 43, complaints: [36, 42, 22] },
-  { id: 'bx2', name: 'Bronx CD 2 · Hunts Point',                short: 'BX CD 2', diversion: 11, refuse: 41, complaints: [38, 40, 22] },
-  { id: 'qn12', name: 'Queens CD 12 · Jamaica',                 short: 'QN CD 12', diversion: 16, refuse: 42, complaints: [40, 31, 29] },
-  { id: 'mn7', name: 'Manhattan CD 7 · Upper West Side',        short: 'MN CD 7', diversion: 27, refuse: 31, complaints: [52, 12, 36] },
+  BK('BK01', 'Williamsburg-Greenpoint (CD 1 Equivalent)'),
+  BK('BK02', 'Downtown Brooklyn-Fort Greene (CD 2 Approximation)'),
+  BK('BK03', 'Bedford-Stuyvesant (CD 3 Approximation)'),
+  BK('BK04', 'Bushwick (CD 4 Equivalent)'),
+  BK('BK05', 'East New York-Cypress Hills (CD 5 Approximation)'),
+  BK('BK06', 'Park Slope-Carroll Gardens (CD 6 Approximation)'),
+  BK('BK07', 'Sunset Park-Windsor Terrace (CD 7 Approximation)'),
+  BK('BK08', 'Crown Heights (North) (CD 8 Approximation)'),
+  BK('BK09', 'Crown Heights (South) (CD 9 Approximation)'),
+  BK('BK10', 'Bay Ridge-Dyker Heights (CD 10 Approximation)'),
+  BK('BK11', 'Bensonhurst-Bath Beach (CD 11 Approximation)'),
+  BK('BK12', 'Borough Park-Kensington (CD 12 Approximation)'),
+  BK('BK13', 'Coney Island-Brighton Beach (CD 13 Approximation)'),
+  BK('BK14', 'Flatbush-Midwood (CD 14 Approximation)'),
+  BK('BK15', 'Sheepshead Bay-Gravesend (East) (CD 15 Approximation)'),
+  BK('BK16', 'Ocean Hill-Brownsville (CD 16 Approximation)'),
+  BK('BK17', 'East Flatbush (CD 17 Approximation)'),
+  BK('BK18', 'Canarsie-Flatlands (CD 18 Approximation)'),
+  BK('BK55', 'Prospect Park (JIA 55 Approximation)'),
+  BK('BK56', 'Jamaica Bay (West) (JIA 56 Approximation)'),
 ]
+
+// Monthly DSNY curbside collection for a district's most recent month, or null when there is none
+// (the JIA areas, Prospect Park and Jamaica Bay, are parkland with no household collection).
+// { month: '2026-10', refuse, paper, mgp, organics, total } in tons, plus `diversion` in percent.
+export function districtWaste(district) {
+  const w = waste.districts[district.code]
+  if (!w) return null
+  return { ...w, diversion: w.total ? Math.round((w.paper + w.mgp + w.organics) / w.total * 100) : 0 }
+}
+
+export const WASTE_SOURCE = { label: waste.source, updated: waste.updated }
+
+// '2026-10' -> 'October 2026'
+export const monthName = ym => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })

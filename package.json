@@ -11,7 +11,8 @@
   "build": "vite build",
   "deploy": "vite build && wrangler deploy",
   "peek": "node scripts/peek.mjs",
-  "data": "node scripts/build-sites.mjs"
+  "data": "node scripts/build-sites.mjs",
+  "waste": "node scripts/build-waste.mjs"
 },
   "keywords": [],
   "author": "",

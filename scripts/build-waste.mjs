@@ -1,0 +1,72 @@
+// Monthly waste collected per Brooklyn community district, for "Your district in numbers".
+// `npm run waste` pulls DSNY's Monthly Tonnage dataset straight from the NYC Open Data API
+// (https://data.cityofnewyork.us/d/ebb7-mvp5) and writes src/data/waste.generated.json, keeping each
+// district's most recent month. DSNY adds a new month about once a month. Review the change, then deploy.
+//
+// MATCHING TO DISTRICTS
+//   DSNY's 2-digit "communitydistrict" becomes the CDTA code used in src/data/districts.js:
+//   Brooklyn "01" -> BK01. Every column ending in "tons" that isn't refuse, paper or MGP
+//   (metal, glass, plastic) is counted as organics.
+import { writeFile } from 'node:fs/promises'
+
+const DATASET = 'ebb7-mvp5'
+const BOROUGH_ID = 3   // Brooklyn
+const PREFIX = 'BK'
+
+const tons = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0 }
+const round = n => Math.round(n * 10) / 10
+
+async function fetchRows() {
+  const headers = process.env.SOCRATA_APP_TOKEN ? { 'X-App-Token': process.env.SOCRATA_APP_TOKEN } : {}
+  // The newest ~2 years of Brooklyn is plenty to find each district's latest month.
+  const query = new URLSearchParams({ borough_id: BOROUGH_ID, $order: 'month DESC', $limit: 500 })
+  const res = await fetch(`https://data.cityofnewyork.us/resource/${DATASET}.json?${query}`, { headers })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.json()
+}
+
+// One row -> { code: 'BK01', month: '2026-10', refuse, paper, mgp, organics, total }, or null.
+function convert(row) {
+  const cd = parseInt(row.communitydistrict, 10)
+  const m = String(row.month ?? '').match(/(\d{4})\D+(\d{1,2})/)
+  if (!cd || !m) return null
+  const refuse = tons(row.refusetonscollected), paper = tons(row.papertonscollected), mgp = tons(row.mgptonscollected)
+  const organics = Object.entries(row)
+    .filter(([k]) => k.endsWith('tons') || k.endsWith('tonscollected'))
+    .filter(([k]) => !['refusetonscollected', 'papertonscollected', 'mgptonscollected'].includes(k))
+    .reduce((sum, [, v]) => sum + tons(v), 0)
+  return {
+    code: `${PREFIX}${String(cd).padStart(2, '0')}`, month: `${m[1]}-${m[2].padStart(2, '0')}`,
+    refuse: round(refuse), paper: round(paper), mgp: round(mgp), organics: round(organics),
+    total: round(refuse + paper + mgp + organics),
+  }
+}
+
+const source = 'DSNY Monthly Tonnage, NYC Open Data'
+let rows
+try {
+  rows = await fetchRows()
+} catch (e) {
+  console.error(`\nStopped: couldn't read ${source}. ${e.message}\nNothing was changed.`)
+  process.exit(1)
+}
+
+// Keep each district's most recent month.
+const districts = {}
+for (const row of rows) {
+  const r = convert(row)
+  if (!r) continue
+  const { code, ...rest } = r
+  if (!districts[code] || rest.month > districts[code].month) districts[code] = rest
+}
+if (!Object.keys(districts).length) {
+  console.error(`\nStopped: ${source} returned no usable rows. Nothing was changed.`)
+  process.exit(1)
+}
+
+const sorted = Object.fromEntries(Object.entries(districts).sort(([a], [b]) => a.localeCompare(b)))
+const updated = new Date().toISOString().slice(0, 10)
+await writeFile('src/data/waste.generated.json', JSON.stringify({ source, updated, districts: sorted }, null, 2) + '\n')
+const latest = Object.values(sorted).map(d => d.month).sort().at(-1)
+console.log(`${source}: ${Object.keys(sorted).length} Brooklyn districts, latest month ${latest}`)
+console.log('Wrote src/data/waste.generated.json')

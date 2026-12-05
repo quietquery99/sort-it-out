@@ -4,7 +4,6 @@ import { DISTRICTS } from '../data/districts'
 import { SITES } from '../data/sites'
 
 const LANGUAGES = ['English', 'Spanish', 'Chinese', 'Russian', 'Bengali', 'Haitian Creole', 'Yiddish']
-const BORO = { bk: 'Brooklyn', bx: 'Bronx', qn: 'Queens', mn: 'Manhattan' }
 
 export default function Boards() {
   const [districtId, setDistrictId] = useState(DISTRICTS[0].id)
@@ -23,7 +22,7 @@ export default function Boards() {
   }
 
   const d = st.data
-  const boro = BORO[districtId.slice(0, 2)]
+  const boro = DISTRICTS.find(x => x.id === districtId).borough
   const partners = SITES.filter(s => s.borough === boro).slice(0, 6)   // resource list of nearby places
 
   return (
@@ -50,11 +49,11 @@ export default function Boards() {
           <h2 style={{ marginTop: 14 }}>{d.facts.name}</h2>
           <p style={{ margin: '2px 0 10px', color: '#555' }}>Waste characterization &amp; outreach brief</p>
           <div className="t3row">
-            <div className="t3"><b>{d.facts.diversion}%</b>of waste diverted</div>
-            <div className="t3"><b>{d.facts.refuse}</b>lbs refuse per household per week</div>
-            <div className="t3"><b>{d.facts.topShare}%</b>of 311 complaints: {d.facts.topComplaint}</div>
+            <div className="t3"><b>{d.facts.total.toLocaleString('en-US')}</b>tons collected in {d.facts.month}</div>
+            <div className="t3"><b>{d.facts.diversion}%</b>recycled or composted</div>
+            <div className="t3"><b>{d.facts.refuse.toLocaleString('en-US')}</b>tons of trash</div>
           </div>
-          <p style={{ fontSize: 12, color: '#777' }}>Illustrative data until replaced with DSNY and 311 figures.</p>
+          <p style={{ fontSize: 12, color: '#777' }}>Source: DSNY Monthly Tonnage, NYC Open Data.</p>
 
           <h3>Summary · {d.language}</h3>
           <p dir={d.rtl ? 'rtl' : 'ltr'}>{d.summary}</p>
