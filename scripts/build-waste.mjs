@@ -1,7 +1,7 @@
 // Monthly waste collected per Brooklyn community district, for "Your district in numbers".
 // `npm run waste` pulls DSNY's Monthly Tonnage dataset straight from the NYC Open Data API
 // (https://data.cityofnewyork.us/d/ebb7-mvp5) and writes src/data/waste.generated.json, keeping each
-// district's most recent month. DSNY adds a new month about once a month. Review the change, then deploy.
+// district's most recent month plus a 12-month history of total tons (for the line chart). DSNY adds a new month about once a month. Review the change, then deploy.
 //
 // MATCHING TO DISTRICTS
 //   DSNY's 2-digit "communitydistrict" becomes the CDTA code used in src/data/districts.js:
@@ -51,13 +51,19 @@ try {
   process.exit(1)
 }
 
-// Keep each district's most recent month.
-const districts = {}
+// Keep each district's most recent month, plus its last 12 months of totals, oldest first.
+const MONTHS = 12
+const districts = {}, byMonth = {}
 for (const row of rows) {
   const r = convert(row)
   if (!r) continue
   const { code, ...rest } = r
   if (!districts[code] || rest.month > districts[code].month) districts[code] = rest
+  ;(byMonth[code] ??= {})[rest.month] = rest.total
+}
+for (const [code, d] of Object.entries(districts)) {
+  d.history = Object.entries(byMonth[code]).sort(([a], [b]) => a.localeCompare(b)).slice(-MONTHS)
+    .map(([month, total]) => ({ month, total }))
 }
 if (!Object.keys(districts).length) {
   console.error(`\nStopped: ${source} returned no usable rows. Nothing was changed.`)

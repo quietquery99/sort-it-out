@@ -479,3 +479,20 @@ main .cats.filter-toggles .filter-icon { width: 14px; height: 14px; margin-right
 .donation-list, .donation-detail { animation: page-in .28s cubic-bezier(.23, 1, .32, 1); }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .donation-list, .donation-detail { animation: none; } }
+
+/* Your district in numbers: monthly tons line chart */
+.trend { margin: 18px 0 8px; padding: 14px 16px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+.trend figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.trend svg { display: block; width: 100%; height: auto; overflow: visible; }
+.trend text { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.trend .grid { stroke: var(--line); stroke-width: 1; }
+.trend .line { fill: none; stroke: #7A4A27; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.trend .dot { fill: #7A4A27; stroke: var(--card); stroke-width: 2; }
+.trend .tip { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+:root[data-theme='dark'] .trend .line { stroke: #d39a6a; }
+:root[data-theme='dark'] .trend .dot { fill: #d39a6a; }
+.trend .avg { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 5; }
+.trend-key { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); }
+.trend-key i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid #7A4A27; }
+.trend-key .k-avg { margin-left: 8px; border-top: 2px dashed var(--muted); }
+:root[data-theme='dark'] .trend-key .k-district { border-top-color: #d39a6a; }

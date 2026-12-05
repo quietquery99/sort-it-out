@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ITEMS } from '../data/items'
 import { STREAMS } from '../data/streams'
-import { DISTRICTS, districtWaste, monthName, WASTE_SOURCE } from '../data/districts'
+import { DISTRICTS, districtWaste, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
 
 /* ---------------- Quick Disposal Check (the game) ---------------- */
 const MAIN = ['org', 'mgp', 'pap', 'ecy', 'don', 'safe']
@@ -67,6 +67,54 @@ const GUIDES = [
 // 7854.9 -> '7.9k', 140.3 -> '140'
 const fmt = n => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: n < 1000 ? 0 : 1 }).format(n).toLowerCase()
 
+// Line chart of a district's monthly curbside tons, from w.history ({ month, total }, oldest first),
+// with the Brooklyn district average for the same months as a dashed line.
+function WasteTrend({ history }) {
+  const [hover, setHover] = useState(null)
+  if (!history?.length) return null
+  const W = 640, H = 220, L = 44, R = 12, T = 14, B = 28
+  const avg = history.map(h => AVERAGE_HISTORY.find(a => a.month === h.month)?.total ?? null)
+  const max = Math.max(...history.map(h => h.total), ...avg.filter(v => v != null))
+  const step = 10 ** Math.floor(Math.log10(max)) / 2
+  const top = Math.ceil(max * 1.05 / step) * step
+  const x = i => L + (history.length === 1 ? 0 : i * (W - L - R) / (history.length - 1))
+  const y = v => T + (1 - v / top) * (H - T - B)
+  const ticks = [0, top / 2, top]
+  const short = ym => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+  const pts = history.map((h, i) => `${x(i)},${y(h.total)}`).join(' ')
+  const avgPts = avg.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean).join(' ')
+  const h = hover != null ? history[hover] : null
+  const label = (v, a) => a == null ? '' : v > a * 1.05 ? 'above average' : v < a * 0.95 ? 'below average' : 'about average'
+  return (
+    <figure className="trend">
+      <figcaption>
+        <b>Tons collected each month</b> <span className="muted small">{monthName(history[0].month)} to {monthName(history.at(-1).month)}</span>
+        <span className="trend-key small"><i className="k-district" /> This district <i className="k-avg" /> Brooklyn district average</span>
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Monthly curbside waste: ${history.map((h, i) => `${monthName(h.month)} ${fmt(h.total)} tons${avg[i] != null ? `, Brooklyn average ${fmt(avg[i])}` : ''}`).join('; ')}`} onMouseLeave={() => setHover(null)}>
+        {ticks.map(t => (
+          <g key={t}>
+            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="grid" />
+            <text x={L - 8} y={y(t)} dy="0.35em" textAnchor="end">{fmt(t)}</text>
+          </g>
+        ))}
+        {history.map((h, i) => <text key={h.month} x={x(i)} y={H - 8} textAnchor="middle">{short(h.month)}</text>)}
+        {avgPts && <polyline points={avgPts} className="avg" />}
+        <polyline points={pts} className="line" />
+        {history.map((h, i) => (
+          <g key={h.month} onMouseEnter={() => setHover(i)}>
+            <rect x={x(i) - (W - L - R) / history.length / 2} y={T} width={(W - L - R) / history.length} height={H - T - B} fill="transparent" />
+            <circle cx={x(i)} cy={y(h.total)} r={hover === i ? 5 : 3} className="dot" />
+          </g>
+        ))}
+        {h && (
+          <text x={Math.min(Math.max(x(hover), L + 130), W - R - 130)} y={y(h.total) - 12} textAnchor="middle" className="tip">{short(h.month)}: {fmt(h.total)} tons{avg[hover] != null ? `, ${label(h.total, avg[hover])} (${fmt(avg[hover])})` : ''}</text>
+        )}
+      </svg>
+    </figure>
+  )
+}
+
 function District() {
   const [id, setId] = useState(DISTRICTS[0].id)
   const d = DISTRICTS.find(x => x.id === id)
@@ -89,6 +137,7 @@ function District() {
               <span>{fmt(w.organics)} tons food and yard waste</span>
             </div>
           </div>
+          <WasteTrend history={w.history} />
           <p className="muted small">Source: {WASTE_SOURCE.label}, {monthName(w.month)}. Updated {WASTE_SOURCE.updated}.</p>
         </>
       ) : (
@@ -99,7 +148,7 @@ function District() {
 }
 
 const PAGES = {
-  district: { title: 'Your district in numbers', intro: 'What’s going on with waste in your community district.' },
+  district: { title: 'Your district in numbers.', intro: 'Check out how much waste your community produces every month.' },
   quiz:     { title: 'How well do you know your trash?', intro: 'Six quick questions. Pick the right bin for each item.' },
   guides:   { title: 'Guides', intro: 'Short explainers on sorting, safety and reuse.' },
 }

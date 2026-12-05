@@ -7,26 +7,26 @@ import waste from './waste.generated.json'
 const BK = (code, name) => ({ id: code.toLowerCase(), code, boroCode: 3, borough: 'Brooklyn', countyFips: '47', name: `${code} ${name}`, short: code })
 
 export const DISTRICTS = [
-  BK('BK01', 'Williamsburg-Greenpoint (CD 1 Equivalent)'),
-  BK('BK02', 'Downtown Brooklyn-Fort Greene (CD 2 Approximation)'),
-  BK('BK03', 'Bedford-Stuyvesant (CD 3 Approximation)'),
-  BK('BK04', 'Bushwick (CD 4 Equivalent)'),
-  BK('BK05', 'East New York-Cypress Hills (CD 5 Approximation)'),
-  BK('BK06', 'Park Slope-Carroll Gardens (CD 6 Approximation)'),
-  BK('BK07', 'Sunset Park-Windsor Terrace (CD 7 Approximation)'),
-  BK('BK08', 'Crown Heights (North) (CD 8 Approximation)'),
-  BK('BK09', 'Crown Heights (South) (CD 9 Approximation)'),
-  BK('BK10', 'Bay Ridge-Dyker Heights (CD 10 Approximation)'),
-  BK('BK11', 'Bensonhurst-Bath Beach (CD 11 Approximation)'),
-  BK('BK12', 'Borough Park-Kensington (CD 12 Approximation)'),
-  BK('BK13', 'Coney Island-Brighton Beach (CD 13 Approximation)'),
-  BK('BK14', 'Flatbush-Midwood (CD 14 Approximation)'),
-  BK('BK15', 'Sheepshead Bay-Gravesend (East) (CD 15 Approximation)'),
-  BK('BK16', 'Ocean Hill-Brownsville (CD 16 Approximation)'),
-  BK('BK17', 'East Flatbush (CD 17 Approximation)'),
-  BK('BK18', 'Canarsie-Flatlands (CD 18 Approximation)'),
-  BK('BK55', 'Prospect Park (JIA 55 Approximation)'),
-  BK('BK56', 'Jamaica Bay (West) (JIA 56 Approximation)'),
+  BK('BK01', 'Williamsburg-Greenpoint'),
+  BK('BK02', 'Downtown Brooklyn-Fort Greene'),
+  BK('BK03', 'Bedford-Stuyvesant'),
+  BK('BK04', 'Bushwick'),
+  BK('BK05', 'East New York-Cypress Hills'),
+  BK('BK06', 'Park Slope-Carroll Gardens'),
+  BK('BK07', 'Sunset Park-Windsor Terrace'),
+  BK('BK08', 'Crown Heights (North)'),
+  BK('BK09', 'Crown Heights (South)'),
+  BK('BK10', 'Bay Ridge-Dyker Heights'),
+  BK('BK11', 'Bensonhurst-Bath Beach'),
+  BK('BK12', 'Borough Park-Kensington'),
+  BK('BK13', 'Coney Island-Brighton Beach'),
+  BK('BK14', 'Flatbush-Midwood'),
+  BK('BK15', 'Sheepshead Bay-Gravesend (East)'),
+  BK('BK16', 'Ocean Hill-Brownsville'),
+  BK('BK17', 'East Flatbush'),
+  BK('BK18', 'Canarsie-Flatlands'),
+  BK('BK55', 'Prospect Park'),
+  BK('BK56', 'Jamaica Bay (West)'),
 ]
 
 // Monthly DSNY curbside collection for a district's most recent month, or null when there is none
@@ -37,6 +37,16 @@ export function districtWaste(district) {
   if (!w) return null
   return { ...w, diversion: w.total ? Math.round((w.paper + w.mgp + w.organics) / w.total * 100) : 0 }
 }
+
+// Average monthly tons across every Brooklyn district with data, as [{ month, total }], oldest first.
+export const AVERAGE_HISTORY = (() => {
+  const sums = {}
+  for (const d of Object.values(waste.districts)) for (const h of d.history ?? []) {
+    const s = (sums[h.month] ??= { sum: 0, n: 0 }); s.sum += h.total; s.n++
+  }
+  return Object.entries(sums).sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, { sum, n }]) => ({ month, total: Math.round(sum / n * 10) / 10 }))
+})()
 
 export const WASTE_SOURCE = { label: waste.source, updated: waste.updated }
 
