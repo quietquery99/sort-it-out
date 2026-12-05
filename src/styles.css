@@ -176,15 +176,17 @@ main { max-width: 1120px; margin: 0 auto; padding: 18px 20px 130px; }
   .home-top .hero { min-height: 0; }
   .home-top .hero h1 { font-size: clamp(36px, 3.6vw, 54px); }
   .home-side { display: flex; flex-direction: column; }
-  .home-side .h2 { margin-top: 0; }
+  .home-side .h2 { margin-top: .5; }
   .home-side .tiles { flex: 1; grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 520px) { .tiles { grid-template-columns: 1fr; } }
 /* Bin legend: informational only, so no hover, borders or pointer on the items. */
 .bin-legend { padding: 20px; border: 1px dashed var(--line); border-radius: 22px; }
-.bin-legend-note { margin: 0 0 18px; color: var(--muted); font-size: 15px; max-width: 760px; }
-.bin-legend-note .tag { margin-right: 8px; vertical-align: 1px; }
+.bin-legend-note { margin: 0 0 18px; color: var(--muted); font-size: 15px; max-width: 1300px; font-style: italic; }
+/* Footer link under the bin legend (the Report page has no tab). */
+.home-foot { margin: 28px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.home-foot .linkish { margin-left: 0; display: inline-flex; align-items: center; gap: 6px; }
 .bins { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .bins li { display: grid; justify-items: center; gap: 4px; text-align: center; cursor: default; }
 .bins li svg { margin-bottom: 6px; }
@@ -213,6 +215,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 18px 20px 130px; }
 .cats .chip { white-space: nowrap; }
 main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; line-height: 1.35; }
 .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.more-btn { margin-top: 20px; }
 .icard { display: grid; gap: 6px; text-align: left; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--c); border-radius: 14px; }
 .icard:hover { border-color: var(--c); }
 .icard b { font-family: var(--font-display); font-size: 17px; }

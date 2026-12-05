@@ -154,7 +154,7 @@ export default function Donate({ onMap, initialSlug }) {
           </div>
         ))}
       </div>
-      {places.length > limit && <button className="btn" onClick={() => setLimit(limit + 6)}>Show more locations</button>}
+      {places.length > limit && <button className="btn more-btn" onClick={() => setLimit(limit + 6)}>Show more locations</button>}
       </section>}
     </section>
   )

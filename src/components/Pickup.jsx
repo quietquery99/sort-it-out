@@ -38,7 +38,7 @@ export default function Pickup() {
   const [address, setAddress] = useState('')
   const z = ZONES[zone]
 
-  // Typing an address picks the zone when we recognise the neighborhood.
+  // Typing an address picks the district when we recognise the neighborhood.
   function onAddress(v) {
     setAddress(v)
     const i = ZONES.findIndex(x => new RegExp(x.match).test(v.toLowerCase()))
@@ -50,11 +50,11 @@ export default function Pickup() {
   return (
     <section>
       <h1 className="page-h">When is pickup?</h1>
-      <p className="muted">Type your street or choose a zone. These are sample schedules for the prototype; confirm with DSNY before relying on them.</p>
+      <p className="muted">Type your street or neighborhood, or choose your community district. These are sample schedules for the prototype; confirm with DSNY before relying on them.</p>
 
       <div className="two">
         <input className="input" value={address} onChange={e => onAddress(e.target.value)} placeholder="e.g. Bedford Ave, Williamsburg" aria-label="Street or neighborhood" />
-        <select className="input" value={zone} onChange={e => setZone(+e.target.value)} aria-label="Zone">
+        <select className="input" value={zone} onChange={e => setZone(+e.target.value)} aria-label="Community district">
           {ZONES.map((x, i) => <option key={x.name} value={i}>{x.name}</option>)}
         </select>
       </div>

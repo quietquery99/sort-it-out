@@ -1,4 +1,4 @@
-import { Trash2, Gift, MapPin, CalendarDays, Flag, BookOpen, Mic } from 'lucide-react'
+import { Trash2, Gift, MapPin, CalendarDays, CalendarCheck, Flag, BookOpen, Mic } from 'lucide-react'
 import Scene from './Scene'
 import ItemSearch from './ItemSearch'
 import { SortyArt } from './Sorty'
@@ -16,7 +16,7 @@ const TILES = [
   ['donate', 'Donate',           'Where can I donate it?',                  Gift,         '#C42675'],
   ['map',    'Map',              'Drop-off Locations: compost, e-waste, repair, etc.',    MapPin,       '#7B3FE4'],
   ['pickup', 'Pickup days',      'Your days, with reminders.',              CalendarDays, '#23904F'],
-  ['report', 'Report a problem', 'Overflow, dumping, missed pickup.',       Flag,         '#B26A00'],
+  ['events', 'Events',           'Food scrap and drop-off events near you.', CalendarCheck, '#B26A00'],
   ['learn',  'Learn',            'How much trash does your neighborhood produce?',        BookOpen,     '#0E8F8F'],
 ]
 // The curbside bins outside NYC residential buildings (colors come from streams.js).
@@ -82,9 +82,12 @@ export default function Home({ onLookup, onTab, onSorty }) {
       <h2 className="h2">Your bins, in color.</h2>
       <section className="bin-legend" aria-label="Bin color legend">
         <p className="bin-legend-note">
-          <span className="tag">Legend</span>
-          {/* TODO: replace [FILL LATER] with who residents should contact. */}
-          These are the different bins outside residential buildings in NYC. If your building does not have one of these bins, please contact [FILL LATER].
+          All properties with 1-9 residential units are required to use the official NYC Bin for non-recyclable trash disposal.
+          Official bins for recycling and composting are also available for purchase, but buildings are not required to use them. 
+          Compostable material can be set out in any bin that is properly labeled with a secure lid. 
+          Recyclable material can be set out in any properly labeled container or in a clear plastic bag.
+          Bins are available at NYC Home Depot stores. You may be eligible for compensation{" "}
+          <a href="https://portal.311.nyc.gov/article/?kanumber=KA-03685" target="_blank" rel="noopener noreferrer">here</a>.
         </p>
         <ul className="bins">
           {BINS.map(([k, label, what]) => (
@@ -96,6 +99,10 @@ export default function Home({ onLookup, onTab, onSorty }) {
           ))}
         </ul>
       </section>
+
+      <p className="home-foot">
+        <button className="linkish" onClick={() => onTab('report')}><Flag size={15} aria-hidden="true" />Report an issue</button>
+      </p>
     </>
   )
 }
