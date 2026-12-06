@@ -1,77 +1,30 @@
 import { useState } from 'react'
-import { Printer, Sparkles } from 'lucide-react'
+import { Download, FileText } from 'lucide-react'
 import { DISTRICTS } from '../data/districts'
-import { SITES } from '../data/sites'
+import DistrictReport from './DistrictReport'
 
-const LANGUAGES = ['English', 'Spanish', 'Chinese', 'Russian', 'Bengali', 'Haitian Creole', 'Yiddish']
-
+// Officials page: pick a district, press Generate, and get a district report built from the
+// synced data files (see DistrictReport.jsx). "Download PDF" opens the print dialog, where
+// "Save as PDF" saves the report; the print styles hide everything but the report.
 export default function Boards() {
   const [districtId, setDistrictId] = useState(DISTRICTS[0].id)
-  const [language, setLanguage] = useState('Spanish')
-  const [st, setSt] = useState({ status: 'idle' })
-  const [approved, setApproved] = useState(false)
-
-  async function generate() {
-    setSt({ status: 'loading' }); setApproved(false)
-    try {
-      const res = await fetch('/api/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ districtId, language }) })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Something went wrong')
-      setSt({ status: 'done', data })
-    } catch (e) { setSt({ status: 'error', message: e.message }) }
-  }
-
-  const d = st.data
-  const boro = DISTRICTS.find(x => x.id === districtId).borough
-  const partners = SITES.filter(s => s.borough === boro).slice(0, 6)   // resource list of nearby places
+  const [reportId, setReportId] = useState(null)   // district of the last generated report
+  const report = reportId && DISTRICTS.find(x => x.id === reportId)
 
   return (
     <section>
       <h1 className="page-h">For community boards &amp; officials</h1>
-      <p className="muted" style={{ maxWidth: 680 }}>Choose a district and a language. We generate a district brief and a resident pamphlet. The AI only sees our verified district figures and is told not to invent anything. Staff approve before anything is shared.</p>
+      <p className="muted" style={{ maxWidth: 680 }}>Choose a community district and press Generate. We build a district report from the latest city data, which you can download as a PDF.</p>
 
       <div className="bar2 noprint" style={{ marginTop: 14 }}>
         <select className="minput" value={districtId} onChange={e => setDistrictId(e.target.value)} aria-label="District">
           {DISTRICTS.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
-        <select className="minput" value={language} onChange={e => setLanguage(e.target.value)} aria-label="Language">
-          {LANGUAGES.map(l => <option key={l}>{l}</option>)}
-        </select>
-        <button className="btn primary" onClick={generate} disabled={st.status === 'loading'}><Sparkles size={16} aria-hidden="true" />{st.status === 'loading' ? 'Writing…' : 'Generate'}</button>
-        {d && <button className="btn" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />Print / save PDF</button>}
+        <button className="btn primary" onClick={() => setReportId(districtId)}><FileText size={16} aria-hidden="true" />Generate</button>
+        {report && <button className="btn" onClick={() => window.print()} title="Opens the print dialog. Choose “Save as PDF”."><Download size={16} aria-hidden="true" />Download PDF</button>}
       </div>
-      {st.status === 'error' && <p className="warn">{st.message}</p>}
 
-      {d && (
-        <article className="doc">
-          <span className={'badge' + (approved ? ' ok' : '')}>{approved ? '✓ Verified by DSNY/SortItOut staff' : 'Pending staff review'}</span>{' '}
-          {!approved && <button className="btn noprint" onClick={() => setApproved(true)}>Staff: approve (demo)</button>}
-          <h2 style={{ marginTop: 14 }}>{d.facts.name}</h2>
-          <p style={{ margin: '2px 0 10px', color: '#555' }}>Waste characterization &amp; outreach brief</p>
-          <div className="t3row">
-            <div className="t3"><b>{d.facts.total.toLocaleString('en-US')}</b>tons collected in {d.facts.month}</div>
-            <div className="t3"><b>{d.facts.diversion}%</b>recycled or composted</div>
-            <div className="t3"><b>{d.facts.refuse.toLocaleString('en-US')}</b>tons of trash</div>
-          </div>
-          <p style={{ fontSize: 12, color: '#777' }}>Source: DSNY Monthly Tonnage, NYC Open Data.</p>
-
-          <h3>Summary · {d.language}</h3>
-          <p dir={d.rtl ? 'rtl' : 'ltr'}>{d.summary}</p>
-
-          <h3>Resident pamphlet · {d.language}</h3>
-          <div className="pamph" dir={d.rtl ? 'rtl' : 'ltr'}>
-            <h2>{d.pamphlet[0]}</h2>
-            <ul>{d.pamphlet.slice(1).map((l, i) => <li key={i}>{l}</li>)}</ul>
-          </div>
-
-          <h3>Nearby places to share ({boro})</h3>
-          <ul>{partners.map(s => <li key={s.id}><b>{s.name}</b>, {s.hours}</li>)}</ul>
-
-          <p style={{ fontSize: 12, color: '#777', marginTop: 16 }}>
-            Drafted by AI from DSNY-based district figures. Machine translation must be reviewed by a native speaker before distribution.
-          </p>
-        </article>
-      )}
+      {report && <DistrictReport district={report} />}
     </section>
   )
 }
