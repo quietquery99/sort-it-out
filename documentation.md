@@ -13,3 +13,10 @@ Used by: the Map, Donate and the Events calendar (the repeating drop-off times c
 and the composting and drop-off section of the district report.
 When to run: whenever sites change, for example new bins or an updated donation sheet.
 After running either one, check the changes to the file and then deploy. The site only shows new numbers after a deploy.
+## Manual Cloudflare deployments
+
+Build and deploy the same production Worker with `npm run deploy`. The production
+basemap reads the existing `CARTO_BASEMAP_KEY` Worker secret at request time, so
+teammates can build and deploy without a local copy of the key. A Worker
+administrator sets the secret once on the target Worker. For local development
+or the static guide preview, `VITE_CARTO_BASEMAP_KEY` in `.env.local` remains optional.

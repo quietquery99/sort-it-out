@@ -1,3 +1,4 @@
+import { basemapTile } from './basemap.js'
 import { items as generatedGuideItems } from '../src/data/disposal.published.json'
 import { withManualItems } from '../src/data/manual-items.js'
 import { DISTRICTS, districtWaste, monthName } from '../src/data/districts.js'
@@ -158,6 +159,7 @@ async function submissions(request, env) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url), post = request.method === 'POST'
+    if (pathname.startsWith('/api/basemap/')) return basemapTile(request, pathname, env)
     if (pathname === '/api/health') return json({ ok: true })
     if (pathname === '/api/ask' && post) return ask(request, env)
     if (pathname === '/api/chat' && post) return chat(request, env)
