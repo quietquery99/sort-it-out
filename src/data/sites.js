@@ -1,5 +1,6 @@
 import generated from './sites.generated.json'
 import manual from './manual-sites.json'
+import { COAT_DRIVE_SITES } from './coatDrive'
 
 // Sample pins for layers that have no Open Data source yet (ecycleNYC and repair events).
 // Replace these by adding verified entries to manual-sites.json.
@@ -25,4 +26,5 @@ export const SITES = [
   ...generated,
   ...manual.map((m, i) => ({ id: `manual-${i}`, ...m })),
   ...SAMPLE,
+  ...COAT_DRIVE_SITES,
 ].map(s => ({ ...s, layers: s.layers || [s.layer] }))

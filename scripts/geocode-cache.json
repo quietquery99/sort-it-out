@@ -3010,5 +3010,12 @@
     "borough": "Brooklyn",
     "nta": "Sunset Park (West)",
     "matched": "51 35 STREET, Brooklyn, NY, USA"
+  },
+  "1046 BROADWAY, BROOKLYN, NY 11221": {
+    "lat": 40.69521,
+    "lng": -73.932458,
+    "borough": "Brooklyn",
+    "nta": "Bedford-Stuyvesant (East)",
+    "matched": "1046 B'WAY, Brooklyn, NY, USA"
   }
 }

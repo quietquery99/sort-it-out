@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Search, MapPin, Navigation, LocateFixed, LayoutGrid, SlidersHorizontal, Check, Shirt, Armchair, BookOpen, Monitor, Blocks, Guitar, Wrench, Apple, HeartHandshake } from 'lucide-react'
+import { ArrowLeft, Search, MapPin, Navigation, LocateFixed, LayoutGrid, SlidersHorizontal, Check, List, ChevronRight, X, Shirt, Armchair, BookOpen, Monitor, Blocks, Guitar, Wrench, Apple, HeartHandshake } from 'lucide-react'
 import { DONATE, donationCategories, donationSources, matchesDonation } from '../data/donate'
 import { catalog } from '../data/disposal'
 import { donationLocations } from '../data/donationLocations'
@@ -50,14 +50,66 @@ function DonationCard({ item, onChoose }) {
   </article>
 }
 
+// What to know about donating one item, and the organizations that take it.
+// Used on the full detail page (tiles) and in the side panel (list).
+function DonationDetail({ item, user, setUser, onMap }) {
+  const [msg, setMsg] = useState('')
+  const [limit, setLimit] = useState(6)
+  const places = useMemo(() => donationLocations(item.name)
+    .map(s => ({ ...s, miles: user ? distMiles(user, [s.lat, s.lng]) : null }))
+    .sort((a, b) => user ? a.miles - b.miles : (b.borough === 'Brooklyn') - (a.borough === 'Brooklyn'))
+    , [user, item])
+  return <>
+      <p>{cardNotes(item).condition}</p>
+      {item.source_rule_condition && item.source_rule_condition !== cardNotes(item).condition && <p>{item.source_rule_condition}</p>}
+      {item.eligibility_display_key !== 'not_standard' && <p>{item.preparation_tip}</p>}
+      {(['special_review', 'special_program', 'not_standard'].includes(item.eligibility_display_key) || item.slug === 'mattress') && <p>{item.caution}</p>}
+      <p className="muted">{places.length ? `${places.length} directory listings mention this donation category. Confirm your specific item and its condition with the organization.` : 'No item-specific receiving location is confirmed in this directory.'}</p>
+      <div className="bar2">
+        {places.length > 0 && <button className="btn" onClick={() => { setMsg('Finding you…'); locate(p => { setUser(p); setMsg('') }, setMsg) }}><LocateFixed size={16} aria-hidden="true" />Sort by distance</button>}
+        {places.length > 0 && <button className="btn primary" onClick={() => onMap({ donation: item.name })}><MapPin size={16} aria-hidden="true" />View locations on map</button>}
+        {item.slug === 'car-seat' && <a className="btn" href={donationSources['Used car seat guidance']} target="_blank" rel="noreferrer">Car seat safety checklist</a>}
+        {item.eligibility_display_key !== 'not_standard' && <a className="btn" href={donationSources['DSNY donateNYC']} target="_blank" rel="noreferrer">Visit donateNYC</a>}
+      </div>
+      {msg && <p className="muted small">{msg}</p>}
+      <div className="dgrid">
+        {places.slice(0, limit).map(s => (
+          <div key={s.id} className="vcard">{/* top stripe uses the page's category color */}
+            <b>{s.name}</b>
+            <span className="muted small">{s.nta ? `${s.nta}, ${s.borough}` : `${s.borough} ${s.cd}`}{s.miles != null ? ` · ${s.miles.toFixed(1)} mi` : ''} · {s.hours}</span>
+            <span className="small">{s.accepts}</span>
+            {s.address && <span className="small">{s.address}</span>}
+            {s.description && <p className="small">{s.description}</p>}
+            {s.website && <a className="btn" href={s.website} target="_blank" rel="noreferrer">Check with organization</a>}
+            <a className="btn" href={directionsUrl(s)} target="_blank" rel="noreferrer"><Navigation size={14} aria-hidden="true" />Directions</a>
+          </div>
+        ))}
+      </div>
+      {places.length > limit && <button className="btn more-btn" onClick={() => setLimit(limit + 6)}>Show more locations</button>}
+  </>
+}
+
+// One row in the list view.
+function DonationRow({ item, on, onChoose }) {
+  const [Icon, color] = categories[item.site_category]
+  const count = directoryCounts.get(item.slug)
+  return <li>
+    <button className={'disposal-row' + (on ? ' on' : '')} aria-current={on || undefined} style={{ '--c': color }} onClick={() => onChoose(item)}>
+      <span className="disposal-card-icon"><Icon size={17} aria-hidden="true" /></span>
+      <span className="disposal-row-text"><b>{item.name}</b><span className="muted small donation-row-note">{cardNotes(item).condition}</span></span>
+      <span className="muted small disposal-row-count">{count} {count === 1 ? 'location' : 'locations'}</span>
+      <ChevronRight size={18} aria-hidden="true" className="muted" />
+    </button>
+  </li>
+}
+
 export default function Donate({ onMap, initialSlug }) {
   const [q, setQ] = useState('')
   const [user, setUser] = useState(null)
-  const [msg, setMsg] = useState('')
   const [section, setSection] = useState('All')
   // Arriving from a Disposal item's "See donation sites" button opens that item's listings.
   const [selected, setSelected] = useState(() => DONATE.find(item => item.slug === initialSlug) || null)
-  const [limit, setLimit] = useState(6)
+  const [layout, setLayout] = useState('list')   // 'list' or 'tiles' (the switch above the items)
   const results = useRef(null)
   const listScroll = useRef(0)   // where the list was scrolled to, so "Back" returns there
   useEffect(() => {
@@ -70,18 +122,21 @@ export default function Donate({ onMap, initialSlug }) {
     return DONATE.filter(item => (section === 'All' || item.site_category === section) && matchesDonation(item, q))
   }, [q, section])
 
-  const places = useMemo(() => donationLocations(selected?.name)
-    .map(s => ({ ...s, miles: user ? distMiles(user, [s.lat, s.lng]) : null }))
-    .sort((a, b) => user ? a.miles - b.miles : (b.borough === 'Brooklyn') - (a.borough === 'Brooklyn'))
-    , [user, selected])
-
   // "Browse Donation Options" opens the item's listings as their own page, at the top of the screen.
+  // In list view, it shows in the panel beside the list instead.
   function choose(d) {
+    if (layout === 'list') { setSelected(d); return }
     listScroll.current = window.scrollY
     setSelected(d)
-    setLimit(6)
     requestAnimationFrame(() => { window.scrollTo(0, 0); results.current?.focus({ preventScroll: true }) })
   }
+
+  useEffect(() => {   // Escape closes the side panel
+    if (!selected || layout !== 'list') return
+    const onKey = e => e.key === 'Escape' && setSelected(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selected, layout])
 
   function back() {
     setSelected(null)
@@ -91,7 +146,7 @@ export default function Donate({ onMap, initialSlug }) {
   return (
     <section className="donation-page">
       <BackToTop />
-      {!selected && <div className="donation-list">
+      {(!selected || layout === 'list') && <div className="donation-list">
       <h1 className="page-h">Donation directory</h1>
       <p className="muted">Choose a donation category or search for an item to find organizations to contact.</p>
 
@@ -118,43 +173,40 @@ export default function Donate({ onMap, initialSlug }) {
           {section !== 'All' && <button className="linkish" onClick={() => { setSection('All'); setSelected(null) }}>Clear filter</button>}
         </p>
       </div>
-      <div className="dgrid donation-grid">
-        {list.map(item => <DonationCard key={item.slug} item={item} onChoose={choose} />)}
+      <div className="layout-switch" role="group" aria-label="Show items as">
+        <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={16} aria-hidden="true" />List</button>
+        <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => { setLayout('tiles'); setSelected(null) }}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
       </div>
+      {layout === 'list' && (
+        <div className={'disposal-split' + (selected ? ' has-open' : '')}>
+          <ul className="disposal-list">
+            {list.map(item => <DonationRow key={item.slug} item={item} on={selected?.slug === item.slug} onChoose={choose} />)}
+          </ul>
+          {/* Details for the clicked item, beside the list (full screen on phones). */}
+          <aside className="sheet disposal-detail donation-panel" aria-label={selected ? selected.name : 'Donation details'}
+            style={{ '--c': categories[selected?.site_category]?.[1] || 'var(--accent)' }}>
+            {selected ? <>
+              <header className="lid" style={{ background: 'var(--c)' }}>
+                <h2 tabIndex={-1} ref={results}>{selected.name}</h2><span>{selected.site_category}</span>
+                <button className="x" onClick={() => setSelected(null)} aria-label="Close"><X size={18} /></button>
+              </header>
+              <div className="body"><DonationDetail key={selected.slug} item={selected} user={user} setUser={setUser} onMap={onMap} /></div>
+            </> : <p className="muted disposal-detail-empty">Choose an item to see where to donate it.</p>}
+          </aside>
+        </div>
+      )}
+      {layout === 'tiles' && <div className="dgrid donation-grid">
+        {list.map(item => <DonationCard key={item.slug} item={item} onChoose={choose} />)}
+      </div>}
       {!list.length && <p className="muted">Nothing matches. Policies differ by organization, so call ahead for unusual items.</p>}
 
       </div>}
 
-      {selected && <section className="donation-detail" style={{ '--c': categories[selected.site_category]?.[1] || 'var(--accent)' }}>
+      {selected && layout === 'tiles' && <section className="donation-detail" style={{ '--c': categories[selected.site_category]?.[1] || 'var(--accent)' }}>
       <button className="btn back" onClick={back}><ArrowLeft size={16} aria-hidden="true" />Back to all donation items</button>
       <p className="eyebrow">Donation directory · {selected.site_category}</p>
       <h1 className="page-h" tabIndex={-1} ref={results}>{selected.name}</h1>
-      <p>{cardNotes(selected).condition}</p>
-      {selected.source_rule_condition && selected.source_rule_condition !== cardNotes(selected).condition && <p>{selected.source_rule_condition}</p>}
-      {selected.eligibility_display_key !== 'not_standard' && <p>{selected.preparation_tip}</p>}
-      {(['special_review', 'special_program', 'not_standard'].includes(selected.eligibility_display_key) || selected.slug === 'mattress') && <p>{selected.caution}</p>}
-      <p className="muted">{places.length ? `${places.length} directory listings mention this donation category. Confirm your specific item and its condition with the organization.` : 'No item-specific receiving location is confirmed in this directory.'}</p>
-      <div className="bar2">
-        {places.length > 0 && <button className="btn" onClick={() => { setMsg('Finding you…'); locate(p => { setUser(p); setMsg('') }, setMsg) }}><LocateFixed size={16} aria-hidden="true" />Sort by distance</button>}
-        {places.length > 0 && <button className="btn primary" onClick={() => onMap({ donation: selected.name })}><MapPin size={16} aria-hidden="true" />View locations on map</button>}
-        {selected.slug === 'car-seat' && <a className="btn" href={donationSources['Used car seat guidance']} target="_blank" rel="noreferrer">Car seat safety checklist</a>}
-        {selected.eligibility_display_key !== 'not_standard' && <a className="btn" href={donationSources['DSNY donateNYC']} target="_blank" rel="noreferrer">Visit donateNYC</a>}
-      </div>
-      {msg && <p className="muted small">{msg}</p>}
-      <div className="dgrid">
-        {places.slice(0, limit).map(s => (
-          <div key={s.id} className="vcard">{/* top stripe uses the page's category color */}
-            <b>{s.name}</b>
-            <span className="muted small">{s.nta ? `${s.nta}, ${s.borough}` : `${s.borough} ${s.cd}`}{s.miles != null ? ` · ${s.miles.toFixed(1)} mi` : ''} · {s.hours}</span>
-            <span className="small">{s.accepts}</span>
-            {s.address && <span className="small">{s.address}</span>}
-            {s.description && <p className="small">{s.description}</p>}
-            {s.website && <a className="btn" href={s.website} target="_blank" rel="noreferrer">Check with organization</a>}
-            <a className="btn" href={directionsUrl(s)} target="_blank" rel="noreferrer"><Navigation size={14} aria-hidden="true" />Directions</a>
-          </div>
-        ))}
-      </div>
-      {places.length > limit && <button className="btn more-btn" onClick={() => setLimit(limit + 6)}>Show more locations</button>}
+      <DonationDetail key={selected.slug} item={selected} user={user} setUser={setUser} onMap={onMap} />
       </section>}
     </section>
   )

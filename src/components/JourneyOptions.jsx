@@ -4,10 +4,11 @@ import { MapPin } from 'lucide-react'
 import { matchingFacilities, statusLabel } from '../data/disposal'
 import { TILES } from '../lib/basemap'
 import { distMiles, locate } from '../lib/geo'
-import { OfficialLink, sourceLabel } from './DisposalCatalog'
+import { OfficialLink, RepairSites, sourceLabel } from './DisposalCatalog'
 
 const methodDescriptions = {
   'Electronics Recycling': 'Use an e-waste recycling program.',
+  Repair: 'Broken? Get it fixed instead of throwing it out.',
   Donate: 'Offer it to a recipient for reuse.',
   'Manufacturer Take-Back': 'Return it through the manufacturer.',
   'SAFE Disposal Event': 'Bring it to a scheduled SAFE event.',
@@ -69,6 +70,11 @@ function Option({ item, rule, position, locationStatus, requestLocation, onMap }
       {['Restrictions'].map(label => rule.details[label] && <small className="journey-condition" key={label}><b>{label}</b> · {rule.details[label]}</small>)}
     </summary>
     {expanded && <div className={site ? 'journey-body has-place' : 'journey-body'}>
+      {/* Options that list shops (e.g. wheelchair repair): the explanation, then each shop with its links. */}
+      {rule.sites?.length > 0 && <div>
+        {Object.entries(rule.details).filter(([field]) => field !== 'Conditions').map(([field, value]) => <p key={field} className="small">{value}</p>)}
+        <RepairSites sites={rule.sites} />
+      </div>}
       {site && <Facility site={site} nearest={Boolean(position)} locationStatus={locationStatus} requestLocation={requestLocation} onMore={() => onMap({ itemId: item.id, ruleId: rule.id })} />}
       {!site && !prohibited && (rule.facilityType || rule.method === 'Donate') && <p className="small muted">No verified facility is listed for this option.</p>}
       <div className="actions">

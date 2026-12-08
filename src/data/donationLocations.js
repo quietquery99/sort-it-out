@@ -1,5 +1,6 @@
 import { SITES } from './sites'
 import { donationByName } from './donate'
+import { COAT_DRIVE_SITES } from './coatDrive'
 
 // The seed lists broad materials per category. Use the directory's more
 // specific tags for each item before presenting a location as a contact lead.
@@ -32,8 +33,11 @@ const tagGroups = [
 const tags = new Map(tagGroups.flatMap(([tag, slugs]) => slugs.split(' ').map(slug => [slug, tag])))
 
 export function donationLocations(name) {
-  const tag = tags.get(donationByName.get(name)?.slug)
+  const slug = donationByName.get(name)?.slug
+  const tag = tags.get(slug)
   if (!tag) return []
-  return SITES.filter(site => site.source === 'Donation sites sheet' &&
+  const sites = SITES.filter(site => site.source === 'Donation sites sheet' &&
     site.accepts.split(',').some(value => value.trim() === tag))
+  // Coats: the current coat drive's drop-off sites come first.
+  return slug === 'coat' ? [...COAT_DRIVE_SITES, ...sites] : sites
 }

@@ -6,6 +6,8 @@
 //   trash(...)  -> goes in regular trash, NOT the blue recycling bin
 //   recycle(...) -> goes in the blue bin (metal, glass, plastic & cartons)
 
+import { WHEELCHAIR_REPAIR } from './repair-shops.js'
+
 const DSNY_MGP = ['https://www.nyc.gov/site/dsny/collection/get-rid-of/metal-glass-plastic-cartons.page', 'Plastic']
 const DSNY_TRASH = ['https://www.nyc.gov/site/dsny/collection/residents/trash.page', 'What is Trash']
 const DSNY_SAFE = ['https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page', 'SAFE Disposal Events']
@@ -63,6 +65,24 @@ export const MANUAL_ITEMS = [
   recycle('manual-satellite-dish', 'Satellite dish', ['satellite dishes', 'dish antenna']),
   recycle('manual-nonfood-container', 'Rigid plastic non-food container', ['shampoo bottle', 'detergent bottle', 'soap bottle', 'lotion bottle', 'cleaning spray bottle', 'non-food container'],
     'Empty it out first.'),
+
+  // ---- Wheelchairs. The id 'wheelchair' matches its guide page in guides.js (the repair shops).
+  {
+    id: 'wheelchair', name: 'Wheelchair', category: 'Household goods', subcategory: 'Mobility equipment',
+    aliases: ['wheelchairs', 'wheel chair', 'power chair', 'power wheelchair', 'mobility scooter', 'walker', 'rollator'],
+    rules: [
+      // Shown first, so people throwing out a broken chair see that it can be fixed.
+      { ...rule('manual-wheelchair-repair', 'Repair', 'recommended',
+        { 'Broken?': 'Before you throw it out, a repair is often faster and cheaper than a new chair. These shops repair manual and power wheelchairs, and several accept Medicare, Medicaid or private insurance. Some offer free repairs. Call ahead to confirm hours, cost and insurance.' },
+        []), sites: WHEELCHAIR_REPAIR },
+      rule('manual-wheelchair-donate', 'Donate', 'conditional',
+        { Conditions: 'Working, clean and safe to use' },
+        [['https://www.nyc.gov/assets/donate/site/home', 'donateNYC']]),
+      rule('manual-wheelchair-bulk', 'Bulk Collection', 'conditional',
+        { Conditions: 'Cannot be repaired or reused', Preparation: 'Remove the battery from a power chair and recycle it separately. Set the metal frame out as a bulk metal item.' },
+        [['https://portal.311.nyc.gov/article/?kanumber=KA-02013', 'Rules for Recycling Metal']]),
+    ],
+  },
 ]
 
 // Extra search names for items that already exist in the generated data (matched by item name).

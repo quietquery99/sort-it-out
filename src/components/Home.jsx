@@ -15,7 +15,7 @@ const TILES = [
   ['sort',   'Disposal guide',   `Disposal steps for ${itemCount} items.`, Trash2,       '#1E6BD6'],
   ['donate', 'Donate',           'Where can I donate it?',                  Gift,         '#C42675'],
   ['map',    'Map',              'Drop-off Locations: compost, e-waste, repair, etc.',    MapPin,       '#7B3FE4'],
-  ['pickup', 'Pickup days',      'Your days, with reminders.',              CalendarDays, '#23904F'],
+  ['pickup', 'Pick Up Times',     'Your days, with reminders.',              CalendarDays, '#23904F'],
   ['events', 'Events',           'Food scrap and drop-off events near you.', CalendarCheck, '#B26A00'],
   ['learn',  'Learn',            'How much trash does your neighborhood produce?',        BookOpen,     '#0E8F8F'],
 ]

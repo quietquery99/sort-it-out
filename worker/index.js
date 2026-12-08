@@ -12,7 +12,7 @@ const PAMPHLET = [
   'Sort it right',
   'Food scraps and yard waste go in the brown bin.',
   'Batteries never go in the trash or recycling. Take them to a SAFE site.',
-  'Look up any item at SortItOut.',
+  'Look up any item at Sort It.',
 ]
 const json = (data, status = 200) => Response.json(data, { status })
 

@@ -128,6 +128,9 @@ const rows = [
   ['bike', 'Bicycle', 'Bulky & reuse', 'don', 'repair', 'bike bicycle cycle scooter',
     ['A repair café or bike shop can often fix it.', 'Working? Donate it.', 'Otherwise check DSNY’s guide for metal items.'],
     'A repaired bike replaces a new one.'],
+  ['wheelchair', 'Wheelchair', 'Bulky & reuse', 'don', null, 'wheelchair wheel chair power chair mobility scooter walker rollator medical equipment',
+    ['Try a repair first: see the wheelchair repair shops on this item’s guide page.', 'Still usable but no longer needed? Donate it.', 'Power chair? Remove the battery and recycle it separately. Check DSNY’s guide for the frame.'],
+    'Repairing a wheelchair is faster and cheaper than replacing it, and keeps metal and batteries out of the trash.'],
 ]
 
 export const ITEMS = rows.map(([id, name, cat, stream, layer, keywords, steps, impact, link]) =>

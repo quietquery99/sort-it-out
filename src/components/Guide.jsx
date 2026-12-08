@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, MapPin, ExternalLink, Lightbulb, Navigation, LocateFixed, Clock, X } from 'lucide-react'
+import { ArrowLeft, MapPin, ExternalLink, Lightbulb, Navigation, LocateFixed, Clock, X, Phone, Mail } from 'lucide-react'
 import { GUIDES, DOES } from '../data/guides'
 import { TIPS, KINDS } from '../data/reuse'
 import { ITEMS } from '../data/items'
@@ -16,7 +16,7 @@ const searchMap = address => `https://www.google.com/maps/search/?api=1&query=${
 // the same shape, so one tile and one pop-up can show either.
 const fromGuide = s => ({
   name: s.name, tags: (s.does || []).map(k => DOES[k]).filter(Boolean), note: s.note,
-  address: s.address, hours: s.hours, website: s.href,
+  address: s.address, hours: s.hours, website: s.href, phone: s.phone, email: s.email,
   directions: s.address && s.address !== 'TO WRITE' ? searchMap(s.address) : '',
 })
 const fromMap = s => ({
@@ -55,6 +55,8 @@ function SitePopup({ site, onClose }) {
         {site.hours && <p><Clock size={15} aria-hidden="true" /> {site.hours}</p>}
         <div className="actions">
           {site.directions && <a className="btn primary" href={site.directions} target="_blank" rel="noreferrer"><Navigation size={14} aria-hidden="true" />Directions</a>}
+          {site.phone && <a className="btn" href={`tel:${site.phone.replace(/[^\d+]/g, '')}`}><Phone size={14} aria-hidden="true" />{site.phone}</a>}
+          {site.email && <a className="btn" href={`mailto:${site.email}`}><Mail size={14} aria-hidden="true" />Email</a>}
           {site.website && <a className="btn" href={site.website} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" />Website</a>}
         </div>
       </div>

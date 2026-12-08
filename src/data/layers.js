@@ -6,4 +6,5 @@ export const LAYERS = {
   food:    { name: 'Food donation',     color: '#2E8B57' },
   safe:    { name: 'SAFE hazardous',    color: '#B26A00' },
   repair:  { name: 'Repair & swaps',    color: '#0E8F8F' },
+  coat:    { name: 'Coat drive',        color: '#C0392B' },
 }

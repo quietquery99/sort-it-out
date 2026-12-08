@@ -33,7 +33,7 @@ function addToCalendar(title, days) {
   a.click()
 }
 
-export default function Pickup() {
+export default function Pickup({ embedded = false }) {
   const [zone, setZone] = useState(0)
   const [address, setAddress] = useState('')
   const z = ZONES[zone]
@@ -49,8 +49,11 @@ export default function Pickup() {
 
   return (
     <section>
+      {/* Under Learn, the Learn page shows the heading and intro instead. */}
+      {!embedded && <>
       <h1 className="page-h">When is pickup?</h1>
       <p className="muted">Type your street or neighborhood, or choose your community district. These are sample schedules for the prototype; confirm with DSNY before relying on them.</p>
+      </>}
 
       <div className="two">
         <input className="input" value={address} onChange={e => onAddress(e.target.value)} placeholder="e.g. Bedford Ave, Williamsburg" aria-label="Street or neighborhood" />

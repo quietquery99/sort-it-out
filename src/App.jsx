@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTheme } from './hooks/useTheme'
 import Nav from './components/Nav'
+import CoatDriveBanner from './components/CoatDriveBanner'
 import Home from './components/Home'
 import Disposal from './components/Disposal'
 import DisposalCatalog from './components/DisposalCatalog'
 import { itemsById } from './data/disposal'
 import Donate from './components/Donate'
 import MapView from './components/MapView'
-import Pickup from './components/Pickup'
 import Report from './components/Report'
 import Learn from './components/Learn'
 import Boards from './components/Boards'
@@ -46,7 +46,8 @@ export default function App() {
   }, [])
 
   const top = () => window.scrollTo(0, 0)
-  const go = (id, page) => { if (id === 'learn') setLearnPage(page || 'district'); updateItemUrl(null); setDonateSlug(null); setQuery(''); setMapLayer(null); setOpenId(null); setTab(id); top() }
+  // Pickup is a page under Learn now; links that still say 'pickup' (e.g. the Home tile) go there.
+  const go = (id, page) => { if (id === 'pickup') { id = 'learn'; page = 'pickup' } if (id === 'learn') setLearnPage(page || 'district'); updateItemUrl(null); setDonateSlug(null); setQuery(''); setMapLayer(null); setOpenId(null); setTab(id); top() }
   const openMap = layer => { updateItemUrl(null); setMapLayer(layer); setTab('map'); top() }
   const openItem = id => { updateItemUrl(itemsById.has(id) ? id : null); setOpenId(id); setQuery(''); setTab('sort'); top() }
   const lookup = (q, id = null) => { updateItemUrl(null); setQuery(q); setLookupId(id); setTab('lookup'); top() }
@@ -57,6 +58,7 @@ export default function App() {
     <>
       {/* Guide and lookup pages belong to Disposal, so keep that tab highlighted while it's open. */}
       <Nav tab={tab === 'guide' || tab === 'lookup' ? 'sort' : tab} sub={learnPage} onTab={go} theme={theme} onToggleTheme={toggleTheme} />
+      <CoatDriveBanner onMap={() => openMap('coat')} />
       <main>
         {tab === 'home' && <Home onLookup={lookup} onTab={go} onSorty={() => setVoice(true)} />}
         {tab === 'sort' && (!openId || itemsById.has(openId)
@@ -67,7 +69,6 @@ export default function App() {
         {tab === 'donate' && <Donate key={donateSlug || 'all'} initialSlug={donateSlug} onMap={openMap} />}
         {tab === 'map' && <MapView key={JSON.stringify(mapLayer)} presetLayer={typeof mapLayer === 'string' ? mapLayer : null}
           presetDisposal={mapLayer?.ruleId ? mapLayer : null} presetDonation={mapLayer?.donation} onOpenItem={openItem} theme={theme} />}
-        {tab === 'pickup' && <Pickup />}
         {tab === 'events' && <Events />}
         {tab === 'report' && <Report />}
         {tab === 'learn' && <Learn page={learnPage} onPage={page => go('learn', page)} />}

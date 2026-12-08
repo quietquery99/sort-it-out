@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X, SlidersHorizontal, Check, LayoutGrid, Gift } from 'lucide-react'
+import { Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X, SlidersHorizontal, Check, LayoutGrid, Gift, Phone, Mail, Clock, List, ChevronRight } from 'lucide-react'
 import { STREAMS } from '../data/streams'
 import { GUIDES } from '../data/guides'
 import { TIPS } from '../data/reuse'
@@ -38,11 +38,12 @@ function Rule({ item, rule, onMap, onDonate }) {
   const donation = !prohibited && rule.method === 'Donate' ? donationByRule.get(rule.id) : null
   const facilities = matchingFacilities(item.id, rule.id)
   return (
-    <details className="disposal-rule">
+    <details className="disposal-rule" open={rule.sites?.length > 0}>
       <summary><b>{rule.method}</b> <span className={prohibited ? 'disposal-warning' : 'muted'}>{prohibited ? '⚠ ' : ''}{statusLabel(rule.status)}</span></summary>
       <dl>
         {Object.entries(rule.details).filter(([field]) => field !== 'Conditions').map(([field, value]) => <div key={field}><dt>{fieldLabels[field] || field}</dt><dd>{value}</dd></div>)}
       </dl>
+      {rule.sites?.length > 0 && <RepairSites sites={rule.sites} />}
       <div className="actions">
         {rule.sources.map(([url, section]) => <OfficialLink key={url} url={url}>{sourceLabel(url)}{section && ` · ${section}`}</OfficialLink>)}
         {!prohibited && rule.collection && <OfficialLink url={rule.collection[1]}>{rule.collection[0]}</OfficialLink>}
@@ -56,12 +57,66 @@ function Rule({ item, rule, onMap, onDonate }) {
   )
 }
 
+// Shops listed on a rule (e.g. wheelchair repair). Each one expands to show its details.
+const mapsSearch = address => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+const REPAIR_SHOW = 5   // shops shown before "Show more"
+export function RepairSites({ sites }) {
+  const [limit, setLimit] = useState(REPAIR_SHOW)
+  return (
+    <div className="repair-sites">
+      {sites.slice(0, limit).map(site => (
+        <details key={site.name} className="repair-site">
+          <summary><b>{site.name}</b>{site.address && <span className="muted small">{site.address}</span>}</summary>
+          {[].concat(site.note || []).map(line => <p key={line} className="small">{line}</p>)}
+          {site.hours && <p className="small"><Clock size={14} aria-hidden="true" /> {site.hours}</p>}
+          <div className="actions">
+            {site.phone && <a className="btn" href={`tel:${site.phone.replace(/[^\d+]/g, '')}`}><Phone size={14} aria-hidden="true" />{site.phone}</a>}
+            {site.email && <a className="btn" href={`mailto:${site.email}`}><Mail size={14} aria-hidden="true" />Email</a>}
+            {site.href && <a className="btn" href={site.href} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" />Website</a>}
+            {site.address && <a className="btn" href={mapsSearch(site.address)} target="_blank" rel="noreferrer"><MapPin size={14} aria-hidden="true" />Directions</a>}
+          </div>
+        </details>
+      ))}
+      {sites.length > limit && <button className="btn more-btn" onClick={() => setLimit(limit + REPAIR_SHOW)}>Show more ({sites.length - limit} more)</button>}
+    </div>
+  )
+}
+
+// An item's disposal options: used in the pop-up (tiles) and in the side panel (list).
+function ItemDetail({ item: open, onClose, autoFocus, onMap, onDonate, onGuide }) {
+  return (
+    <>
+      <header className="lid" style={{ background: (categoryStyles[open.category] || categoryStyles['Other waste'])[0] }}>
+        <h2>{open.name}</h2><span>{open.category} · {open.subcategory}</span>
+        <button className="x" onClick={onClose} aria-label="Close" ref={button => autoFocus && button?.focus()}><X size={18} /></button>
+      </header>
+      <div className="body">
+        {open.material && <p className="muted small">DSNY material classification: {open.material}</p>}
+        {open.rules?.map(rule => <Rule key={rule.id} item={open} rule={rule} onMap={onMap} onDonate={onDonate} />)}
+        {open.steps && <details className="disposal-rule">
+          <summary><b>{open.rules ? 'Item preparation and guidance' : STREAMS[open.stream].name}</b></summary>
+          <ol>{open.steps.map(step => <li key={step}>{step}</li>)}</ol>
+          {TIPS[open.id]?.filter(tip => tip.text !== 'TO WRITE').map(tip => <p key={tip.text}>{tip.text}</p>)}
+          {open.impact && <p>{open.impact}</p>}
+          <div className="actions">
+            <OfficialLink url={open.source || officialGuide}>View DSNY Guide</OfficialLink>
+            {open.link && <OfficialLink url={open.link.href}>{open.link.label}</OfficialLink>}
+            {open.layer && !open.rules && <button className="btn" onClick={() => onMap(open.layer)}>Browse location directory</button>}
+            {GUIDES[open.id] && <button className="btn" onClick={() => onGuide(open.id)}>Before you throw it…</button>}
+          </div>
+        </details>}
+      </div>
+    </>
+  )
+}
+
 export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, onGuide, onDonate }) {
   const [q, setQ] = useState(initial || '')
   const [category, setCategory] = useState(itemsById.get(initialId)?.category || '')
   const [subcategory, setSubcategory] = useState(itemsById.get(initialId)?.subcategory || '')
   const [open, setOpen] = useState(() => itemsById.get(initialId) || null)
   const [busy, setBusy] = useState(false)
+  const [layout, setLayout] = useState('list')   // 'list' or 'tiles' (the switch above the items)
   const [message, setMessage] = useState('')
   const counts = useMemo(() => groupItems(guideItems), [])
   const matches = useMemo(() => searchItems(guideItems, q), [q])
@@ -159,7 +214,36 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
         </p>
       </div>
       {message && <p className="note" role="status">{message}</p>}
-      <div className="dgrid disposal-cards">
+      <div className="layout-switch" role="group" aria-label="Show items as">
+        <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={16} aria-hidden="true" />List</button>
+        <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => setLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
+      </div>
+      {layout === 'list' && (
+        <div className={'disposal-split' + (open ? ' has-open' : '')}>
+        <ul className="disposal-list">
+          {visible.map(item => {
+            const [color, Icon] = categoryStyles[item.category] || categoryStyles['Other waste']
+            return (
+              <li key={item.id}>
+                <button className={'disposal-row' + (open?.id === item.id ? ' on' : '')} aria-current={open?.id === item.id || undefined} style={{ '--c': color }} onClick={() => select(item)}>
+                  <span className="disposal-card-icon"><Icon size={17} aria-hidden="true" /></span>
+                  <span className="disposal-row-text"><b>{item.name}</b><span className="muted small">{item.subcategory}</span></span>
+                  <span className="muted small disposal-row-count">{item.rules ? item.rules.length + (item.rules.length === 1 ? ' option' : ' options') : STREAMS[item.stream].name}</span>
+                  <ChevronRight size={18} aria-hidden="true" className="muted" />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        {/* Details for the clicked item, beside the list (full screen on phones). */}
+        <aside className="sheet disposal-detail" aria-label={open ? open.name : 'Item details'}>
+          {open
+            ? <ItemDetail key={open.id} item={open} onClose={close} onMap={onMap} onDonate={onDonate} onGuide={onGuide} />
+            : <p className="muted disposal-detail-empty">Choose an item to see how to get rid of it.</p>}
+        </aside>
+        </div>
+      )}
+      {layout === 'tiles' && <div className="dgrid disposal-cards">
         {visible.map(item => {
           const [color, Icon] = categoryStyles[item.category] || categoryStyles['Other waste']
           return (
@@ -171,31 +255,13 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
             </button>
           )
         })}
-      </div>
+      </div>}
       {!visible.length && <p className="muted">No items match. <a href={officialGuide} target="_blank" rel="noreferrer">View the official DSNY guide</a>.</p>}
-      {open && (
+      {/* Tiles: details open as a pop-up. (In list view they show in the side panel above.) */}
+      {open && layout === 'tiles' && (
         <div className="overlay" onClick={close}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label={open.name} onClick={event => event.stopPropagation()}>
-            <header className="lid" style={{ background: (categoryStyles[open.category] || categoryStyles['Other waste'])[0] }}>
-              <h2>{open.name}</h2><span>{open.category} · {open.subcategory}</span>
-              <button className="x" onClick={close} aria-label="Close" ref={button => button?.focus()}><X size={18} /></button>
-            </header>
-            <div className="body">
-              {open.material && <p className="muted small">DSNY material classification: {open.material}</p>}
-              {open.rules?.map(rule => <Rule key={rule.id} item={open} rule={rule} onMap={onMap} onDonate={onDonate} />)}
-              {open.steps && <details className="disposal-rule">
-                <summary><b>{open.rules ? 'Item preparation and guidance' : STREAMS[open.stream].name}</b></summary>
-                <ol>{open.steps.map(step => <li key={step}>{step}</li>)}</ol>
-                {TIPS[open.id]?.filter(tip => tip.text !== 'TO WRITE').map(tip => <p key={tip.text}>{tip.text}</p>)}
-                {open.impact && <p>{open.impact}</p>}
-                <div className="actions">
-                  <OfficialLink url={open.source || officialGuide}>View DSNY Guide</OfficialLink>
-                  {open.link && <OfficialLink url={open.link.href}>{open.link.label}</OfficialLink>}
-                  {open.layer && !open.rules && <button className="btn" onClick={() => onMap(open.layer)}>Browse location directory</button>}
-                  {GUIDES[open.id] && <button className="btn" onClick={() => onGuide(open.id)}>Before you throw it…</button>}
-                </div>
-              </details>}
-            </div>
+            <ItemDetail item={open} onClose={close} autoFocus onMap={onMap} onDonate={onDonate} onGuide={onGuide} />
           </div>
         </div>
       )}

@@ -18,7 +18,7 @@ export default function Report() {
 
   const t = TYPES.find(x => x[0] === type)
   const summary = [
-    'Sanitation report draft (from SortItOut)',
+    'Sanitation report draft (from Sort It)',
     `Issue: ${t[1]}. ${t[2]}.`,
     `Where: ${where || '(add the address or cross streets)'}`,
     `Noticed: ${new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}`,

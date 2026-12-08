@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Pickup from './Pickup'
 import { ITEMS } from '../data/items'
 import { STREAMS } from '../data/streams'
 import { DISTRICTS, districtWaste, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
@@ -149,6 +150,7 @@ function District() {
 
 const PAGES = {
   district: { title: 'Your district in numbers.', intro: 'Check out how much waste your community produces every month.' },
+  pickup:   { title: 'Pick Up Times', intro: 'Type your street or neighborhood, or choose your community district. These are sample schedules for the prototype; confirm with DSNY before relying on them.' },
   quiz:     { title: 'How well do you know your trash?', intro: 'Six quick questions. Pick the right bin for each item.' },
   guides:   { title: 'Guides', intro: 'Short explainers on sorting, safety and reuse.' },
 }
@@ -162,6 +164,7 @@ export default function Learn({ page = 'district', onPage }) {
       <p className="muted">{PAGES[p].intro}</p>
 
       {p === 'district' && <District />}
+      {p === 'pickup' && <Pickup embedded />}
       {p === 'quiz' && <div style={{ maxWidth: 560 }}><Quiz /></div>}
       {p === 'guides' && (
         <div className="guides">

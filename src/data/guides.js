@@ -20,6 +20,8 @@
 //                does:    what you can do there, as a list of keys from DOES below, e.g. ['repair', 'donate'].
 //                address: street address (adds a Directions button).
 //                hours:   opening hours, as you'd write them.
+//                phone:   phone number (adds a Call button).
+//                email:   email address (adds an Email button).
 //                note:    a sentence or two about it. For several paragraphs, use a list:
 //                         note: ['First paragraph.', 'Second paragraph.'],
 //              A place with more than one location gets one entry per location, so each
@@ -30,6 +32,8 @@
 // so you don't list drop-off locations here.
 
 // What you can do at a site. The label is what shows on its tile and pop-up.
+import { WHEELCHAIR_REPAIR } from './repair-shops.js'
+
 export const DOES = {
   donate:  'Donate',
   repair:  'Repair',
@@ -107,6 +111,18 @@ export const GUIDES = {
           { name: 'Big Reuse (Gowanus)', does: [], address: 'TO WRITE', hours: 'TO WRITE', href: 'https://bigreuse.org', note: 'TO WRITE' },
           { name: 'DSNY: How to get rid of…', does: [], href: 'https://www.nyc.gov/site/dsny/collection/get-rid-of.page', note: 'TO WRITE' },
         ],
+      },
+    ],
+  },
+
+  wheelchair: {
+    title: 'Wheelchairs',
+    intro: `A broken wheelchair can often be fixed. Many medical equipment suppliers repair manual and
+    power wheelchairs, and some accept Medicare, Medicaid or private insurance. A few offer free repairs.`,
+    sections: [
+      { heading: 'Get it repaired', points:
+        ['These businesses repair wheelchairs for New York City residents. Call ahead to confirm hours, cost and insurance.'],
+        sites: WHEELCHAIR_REPAIR,
       },
     ],
   },
