@@ -1,4 +1,3 @@
-import { basemapTile } from './basemap.js'
 import { items as generatedGuideItems } from '../src/data/disposal.published.json'
 import { withManualItems } from '../src/data/manual-items.js'
 import { DISTRICTS, districtWaste, monthName } from '../src/data/districts.js'
@@ -159,7 +158,12 @@ async function submissions(request, env) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url), post = request.method === 'POST'
-    if (pathname.startsWith('/api/basemap/')) return basemapTile(request, pathname, env)
+    if (pathname === '/api/basemap-config' && request.method === 'GET') {
+      // This key is scoped to CARTO browser basemaps.
+      return env.CARTO_BASEMAP_KEY
+        ? Response.json({ key: env.CARTO_BASEMAP_KEY }, { headers: { 'Cache-Control': 'no-store' } })
+        : json({ error: 'Basemap configuration unavailable' }, 503)
+    }
     if (pathname === '/api/health') return json({ ok: true })
     if (pathname === '/api/ask' && post) return ask(request, env)
     if (pathname === '/api/chat' && post) return chat(request, env)

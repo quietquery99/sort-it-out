@@ -1,6 +1,6 @@
-import { TILES } from '../lib/basemap'
+import BasemapTiles from './BasemapTiles'
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { LocateFixed, Plus, Navigation } from 'lucide-react'
 import { SITES } from '../data/sites'
@@ -110,7 +110,7 @@ export default function MapView({ presetLayer, presetDisposal, presetDonation, o
           <button className={'chip' + (publicDisposal ? ' on' : '')} aria-pressed={publicDisposal} onClick={() => setPublicDisposal(true)}>Public Litter Baskets</button>
         </div>
       </>}
-      {publicDisposal ? <PublicBaskets tileUrl={TILES[theme]} /> : <>
+      {publicDisposal ? <PublicBaskets theme={theme} /> : <>
       <p className="muted">{hasFacilityDirectory && earlier ? 'Earlier NYC Open Data and donation directory listings. Confirm current hours and accepted items with the location.' : 'Browse NYC facilities by type. Tap a pin or a card.'}</p>
       {hasFacilityDirectory && !disposal && <div className="filter-caption"><strong>Facility directory</strong><span>Choose a collection of locations to explore.</span></div>}
       {hasFacilityDirectory && !disposal && <div className="cats map-facility-filters" role="group" aria-label="Map directory">
@@ -171,7 +171,7 @@ export default function MapView({ presetLayer, presetDisposal, presetDonation, o
         </div>
 
         <MapContainer center={[40.68, -73.95]} zoom={12} className="mapbox">
-          <TileLayer key={theme} url={TILES[theme]} subdomains="abcd" maxZoom={19} attribution="© OpenStreetMap, © CARTO" />
+          <BasemapTiles theme={theme} />
           <Controller pts={shown.map(s => [s.lat, s.lng])} fit={fit} focus={focus} user={user} />
           {shown.map(s => (
             <Marker key={s.id} position={[s.lat, s.lng]} icon={pin(colorOf(s), focus?.id === s.id)}>

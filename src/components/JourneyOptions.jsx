@@ -1,8 +1,8 @@
+import BasemapTiles from './BasemapTiles'
 import { useRef, useState } from 'react'
-import { CircleMarker, MapContainer, TileLayer } from 'react-leaflet'
+import { CircleMarker, MapContainer } from 'react-leaflet'
 import { MapPin } from 'lucide-react'
 import { matchingFacilities, statusLabel } from '../data/disposal'
-import { TILES } from '../lib/basemap'
 import { distMiles, locate } from '../lib/geo'
 import { OfficialLink, RepairSites, sourceLabel } from './DisposalCatalog'
 
@@ -44,7 +44,7 @@ function Facility({ site, nearest, locationStatus, requestLocation, onMore }) {
     </div>
     <div className="journey-map" aria-label={'Map of ' + site.name}>
       <MapContainer key={site.id} center={point} zoom={14} scrollWheelZoom={false} className="journey-minimap">
-        <TileLayer url={TILES.light} subdomains="abcd" attribution="© OpenStreetMap, © CARTO" />
+        <BasemapTiles />
         <CircleMarker center={point} radius={8} pathOptions={{ color: '#fff', fillColor: '#087c69', fillOpacity: 1 }} />
       </MapContainer>
       <button className="btn primary" onClick={onMore}><MapPin size={16} />Find more facilities</button>

@@ -1,5 +1,6 @@
+import BasemapTiles from './BasemapTiles'
 import { useEffect, useState } from 'react'
-import { MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 
 const loaders = import.meta.glob('../data/baskets.json', { import: 'default' })
@@ -38,7 +39,7 @@ function BasketLayer({ baskets }) {
   return null
 }
 
-export default function PublicBaskets({ tileUrl }) {
+export default function PublicBaskets({ theme }) {
   const [baskets, setBaskets] = useState(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -52,7 +53,7 @@ export default function PublicBaskets({ tileUrl }) {
   return <section aria-label="Public litter basket map">
     <p className="muted small" role="status">{status}</p>
     <MapContainer center={[40.72, -73.95]} zoom={11} className="basket-map">
-      <TileLayer url={tileUrl} subdomains="abcd" maxZoom={19} attribution="© OpenStreetMap, © CARTO" />
+      <BasemapTiles theme={theme} />
       {baskets && <BasketLayer baskets={baskets} />}
     </MapContainer>
   </section>
