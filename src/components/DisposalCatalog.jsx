@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X, SlidersHorizontal, Check, LayoutGrid, Gift, Phone, Mail, Clock, List, ChevronRight } from 'lucide-react'
+import { Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X, SlidersHorizontal, Check, LayoutGrid, Gift, Phone, Mail, Clock, List, ChevronRight, Navigation, LocateFixed } from 'lucide-react'
 import { STREAMS } from '../data/streams'
 import { GUIDES } from '../data/guides'
 import { TIPS } from '../data/reuse'
 import { DONATE } from '../data/donate'
+import { donationLocations } from '../data/donationLocations'
+import { distMiles, directionsUrl, locate } from '../lib/geo'
 import { guideItems, groupItems, guidePreview, itemsById, matchingFacilities, officialGuide, searchItems, statusLabel } from '../data/disposal'
 
 const categoryStyles = {
@@ -18,6 +20,9 @@ const categoryStyles = {
 
 // Donation-page item for each disposal "Donate" option (linked by rule id).
 const donationByRule = new Map(DONATE.filter(d => d.source_rule_id).map(d => [d.source_rule_id, d]))
+// Items with at least one donation option, for the "Can be donated" filter.
+const canDonate = item => item.rules?.some(rule => rule.method === 'Donate' && rule.status !== 'prohibited')
+const donatableCount = guideItems.filter(canDonate).length
 
 // Friendlier headings for rule details (the data keeps the original names).
 const fieldLabels = { Preparation: 'How to prepare your item for disposal' }
@@ -33,7 +38,7 @@ export function sourceLabel(url) {
   return 'View Official Guide'
 }
 
-function Rule({ item, rule, onMap, onDonate }) {
+function Rule({ item, rule, onMap }) {
   const prohibited = rule.status === 'prohibited'
   const donation = !prohibited && rule.method === 'Donate' ? donationByRule.get(rule.id) : null
   const facilities = matchingFacilities(item.id, rule.id)
@@ -44,16 +49,50 @@ function Rule({ item, rule, onMap, onDonate }) {
         {Object.entries(rule.details).filter(([field]) => field !== 'Conditions').map(([field, value]) => <div key={field}><dt>{fieldLabels[field] || field}</dt><dd>{value}</dd></div>)}
       </dl>
       {rule.sites?.length > 0 && <RepairSites sites={rule.sites} />}
+      {donation && <DonationSites donation={donation} />}
       <div className="actions">
         {rule.sources.map(([url, section]) => <OfficialLink key={url} url={url}>{sourceLabel(url)}{section && ` · ${section}`}</OfficialLink>)}
         {!prohibited && rule.collection && <OfficialLink url={rule.collection[1]}>{rule.collection[0]}</OfficialLink>}
         {!prohibited && facilities.length > 0 && <button className="btn primary" onClick={() => onMap({ itemId: item.id, ruleId: rule.id })}><MapPin size={16} aria-hidden="true" />Find nearby facilities</button>}
-        {donation && <button className="btn primary" onClick={() => onDonate(donation.slug)}><Gift size={16} aria-hidden="true" />See donation sites</button>}
       </div>
-      {donation && <p className="muted small">Opens the Donate page with every listed organization that takes {donation.name.toLowerCase()}.</p>}
       {!donation && !prohibited && (rule.facilityType || rule.method === 'Donate') && !facilities.length && <p className="muted small">No verified facility is listed for this option. Check the official guidance for other choices.</p>}
       {rule.reviewed && <p className="muted small">Source review date {rule.reviewed}</p>}
     </details>
+  )
+}
+
+// Organizations that take this item, shown in a scrolling list inside the Donate option.
+function DonationSites({ donation }) {
+  const [user, setUser] = useState(null)
+  const [msg, setMsg] = useState('')
+  const sites = useMemo(() => donationLocations(donation.name)
+    .map(site => ({ ...site, miles: user ? distMiles(user, [site.lat, site.lng]) : null }))
+    .sort((a, b) => user ? a.miles - b.miles : (b.borough === 'Brooklyn') - (a.borough === 'Brooklyn'))
+    , [user, donation])
+  if (!sites.length) return <p className="muted small">No donation sites are listed for this item yet. Check with local thrift stores or donateNYC.</p>
+  return (
+    <div className="donation-sites">
+      <div className="donation-sites-head">
+        <b>Where to donate ({sites.length} {sites.length === 1 ? 'place' : 'places'})</b>
+        <button className="btn" onClick={() => { setMsg('Finding you…'); locate(p => { setUser(p); setMsg('') }, setMsg) }}><LocateFixed size={14} aria-hidden="true" />Sort by distance</button>
+      </div>
+      {msg && <p className="muted small">{msg}</p>}
+      <p className="muted small">Call or check the website first to confirm they take your item and its condition.</p>
+      <ul className="donation-sites-scroll" tabIndex={0} aria-label={`Places to donate ${donation.name.toLowerCase()}`}>
+        {sites.map(site => (
+          <li key={site.id} className="repair-site">
+            <b>{site.name}</b>
+            <span className="muted small">{site.nta ? `${site.nta}, ${site.borough}` : `${site.borough} ${site.cd}`}{site.miles != null ? ` · ${site.miles.toFixed(1)} mi` : ''}{site.hours ? ` · ${site.hours}` : ''}</span>
+            {site.address && <span className="small">{site.address}</span>}
+            {site.description && <p className="small">{site.description}</p>}
+            <div className="actions">
+              {site.website && <a className="btn" href={site.website} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" />Website</a>}
+              <a className="btn" href={directionsUrl(site)} target="_blank" rel="noreferrer"><Navigation size={14} aria-hidden="true" />Directions</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -83,7 +122,7 @@ export function RepairSites({ sites }) {
 }
 
 // An item's disposal options: used in the pop-up (tiles) and in the side panel (list).
-function ItemDetail({ item: open, onClose, autoFocus, onMap, onDonate, onGuide }) {
+function ItemDetail({ item: open, onClose, autoFocus, onMap, onGuide }) {
   return (
     <>
       <header className="lid" style={{ background: (categoryStyles[open.category] || categoryStyles['Other waste'])[0] }}>
@@ -92,7 +131,7 @@ function ItemDetail({ item: open, onClose, autoFocus, onMap, onDonate, onGuide }
       </header>
       <div className="body">
         {open.material && <p className="muted small">DSNY material classification: {open.material}</p>}
-        {open.rules?.map(rule => <Rule key={rule.id} item={open} rule={rule} onMap={onMap} onDonate={onDonate} />)}
+        {open.rules?.map(rule => <Rule key={rule.id} item={open} rule={rule} onMap={onMap} />)}
         {open.steps && <details className="disposal-rule">
           <summary><b>{open.rules ? 'Item preparation and guidance' : STREAMS[open.stream].name}</b></summary>
           <ol>{open.steps.map(step => <li key={step}>{step}</li>)}</ol>
@@ -110,7 +149,7 @@ function ItemDetail({ item: open, onClose, autoFocus, onMap, onDonate, onGuide }
   )
 }
 
-export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, onGuide, onDonate }) {
+export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, onGuide }) {
   const [q, setQ] = useState(initial || '')
   const [category, setCategory] = useState(itemsById.get(initialId)?.category || '')
   const [subcategory, setSubcategory] = useState(itemsById.get(initialId)?.subcategory || '')
@@ -118,8 +157,9 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
   const [busy, setBusy] = useState(false)
   const [layout, setLayout] = useState('list')   // 'list' or 'tiles' (the switch above the items)
   const [message, setMessage] = useState('')
-  const counts = useMemo(() => groupItems(guideItems), [])
-  const matches = useMemo(() => searchItems(guideItems, q), [q])
+  const [donatable, setDonatable] = useState(false)   // "Can be donated" filter
+  const counts = useMemo(() => groupItems(donatable ? guideItems.filter(canDonate) : guideItems), [donatable])
+  const matches = useMemo(() => searchItems(donatable ? guideItems.filter(canDonate) : guideItems, q), [q, donatable])
   const subcategories = groupItems(matches).get(category)
   const categoryItems = category ? [...(subcategories?.values() || [])].flat() : matches
   const visible = subcategory ? subcategories?.get(subcategory) || [] : categoryItems
@@ -174,7 +214,7 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
         <input value={q} onChange={event => { setQ(event.target.value); filterCategory('') }} placeholder={`Search ${guideItems.length} items`} aria-label="Search items" />
         <button className="ai-btn" disabled={busy || q.trim().length < 2}><Search size={16} aria-hidden="true" />{busy ? 'Searching…' : 'Find item'}</button>
       </form>
-      {/* Same filter panel as the Donate page: clearly marked on/off buttons plus a results line. */}
+      {/* Filter panel: clearly marked on/off buttons plus a results line. */}
       <div className="filter-panel">
         <div className="filter-caption">
           <strong><SlidersHorizontal size={17} className="filter-icon" aria-hidden="true" />Filter by category</strong>
@@ -194,6 +234,12 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
             )
           })}
         </div>
+        <div className="filter-caption filter-sub"><strong><Gift size={17} className="filter-icon" aria-hidden="true" />Donation</strong><span>Show only items you can donate.</span></div>
+        <div className="cats disposal-filters filter-toggles" role="group" aria-label="Filter by donation">
+          <button className={'chip' + (donatable ? ' on' : '')} aria-pressed={donatable} onClick={() => { setDonatable(d => !d); setSubcategory(''); setMessage('') }}>
+            {donatable ? <Check size={16} className="filter-icon" aria-hidden="true" /> : <Gift size={16} className="filter-icon" color="#C42675" aria-hidden="true" />}Can be donated ({donatableCount})
+          </button>
+        </div>
         {category && subcategories?.size > 0 && (
           <>
           <div className="filter-caption filter-sub"><strong>Narrow it down</strong><span>Pick a type within {category.toLowerCase()}.</span></div>
@@ -209,8 +255,8 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
           </div></>
         )}
         <p className="filter-status" role="status">
-          Showing {visible.length} {visible.length === 1 ? 'item' : 'items'}{category && <> in <b>{subcategory || category}</b></>}
-          {category && <button className="linkish" onClick={() => filterCategory('')}>Clear filter</button>}
+          Showing {visible.length} {donatable ? 'donatable ' : ''}{visible.length === 1 ? 'item' : 'items'}{category && <> in <b>{subcategory || category}</b></>}
+          {(category || donatable) && <button className="linkish" onClick={() => { filterCategory(''); setDonatable(false) }}>Clear filter</button>}
         </p>
       </div>
       {message && <p className="note" role="status">{message}</p>}
@@ -238,7 +284,7 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
         {/* Details for the clicked item, beside the list (full screen on phones). */}
         <aside className="sheet disposal-detail" aria-label={open ? open.name : 'Item details'}>
           {open
-            ? <ItemDetail key={open.id} item={open} onClose={close} onMap={onMap} onDonate={onDonate} onGuide={onGuide} />
+            ? <ItemDetail key={open.id} item={open} onClose={close} onMap={onMap} onGuide={onGuide} />
             : <p className="muted disposal-detail-empty">Choose an item to see how to get rid of it.</p>}
         </aside>
         </div>
@@ -261,7 +307,7 @@ export default function DisposalCatalog({ initial, initialId, onMap, onItemUrl, 
       {open && layout === 'tiles' && (
         <div className="overlay" onClick={close}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label={open.name} onClick={event => event.stopPropagation()}>
-            <ItemDetail item={open} onClose={close} autoFocus onMap={onMap} onDonate={onDonate} onGuide={onGuide} />
+            <ItemDetail item={open} onClose={close} autoFocus onMap={onMap} onGuide={onGuide} />
           </div>
         </div>
       )}

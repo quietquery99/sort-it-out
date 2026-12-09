@@ -6,14 +6,14 @@ import { House, Trash2, Gift, MapPin, CalendarCheck, BookOpen, Landmark } from '
 export const TABS = [
   { id: 'home',   label: 'Home',     Icon: House },
   { id: 'sort',   label: 'Disposal', Icon: Trash2 },
-  { id: 'donate', label: 'Donate',   Icon: Gift },
+  { id: 'donate', label: 'Donate',   Icon: Gift },   // the donation directory
   { id: 'map',    label: 'Map',      Icon: MapPin },
   { id: 'events', label: 'Events',   Icon: CalendarCheck },
   { id: 'boards', label: 'Officials', Icon: Landmark },
   { id: 'learn',  label: 'Learn',    Icon: BookOpen, sub: [
     { id: 'district', label: 'Your district in numbers' },
-    { id: 'pickup',   label: 'Pick Up Times' },
+    { id: 'pickup',   label: 'Pick up times' },
     { id: 'quiz',     label: 'How well do you know your trash?' },
-    { id: 'guides',   label: 'Guides' },
+    { id: 'guides',   label: 'Short Guides' },
   ] },
 ]

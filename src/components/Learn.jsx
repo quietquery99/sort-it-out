@@ -58,10 +58,8 @@ function Quiz() {
 
 /* ---------------- Short guides ---------------- */
 const GUIDES = [
-  ['Brown bin basics', 'All food scraps go in: fruit, vegetables, meat, bones, dairy, coffee grounds. So do food-soiled paper like pizza boxes and napkins, and yard waste. Keep plastic bags out. Use a lidded bin to keep pests away.'],
   ['Why batteries start fires', 'Lithium-ion batteries (e-bikes, power banks, laptops, vapes) can spark when crushed in a garbage truck. Never put them in trash or recycling. Tape the terminals and bring them to a SAFE event or a store take-back.'],
-  ['Blue and green bins', 'Blue is for metal, glass and plastic. Green is for paper and cardboard. Rinse containers, keep paper dry, and put everything in loose, not in bags.'],
-  ['Reuse before you recycle', 'Furniture, clothes, books and working appliances can have a second life. Donate or repair first. It saves more resources than recycling does.'],
+  ['Before recycling', 'To ensure your recycling is not contaminated, be sure to rinse out your recyclables before throwing it out!], 
 ]
 
 /* ---------------- Your district in numbers ---------------- */
@@ -152,7 +150,7 @@ const PAGES = {
   district: { title: 'Your district in numbers.', intro: 'Check out how much waste your community produces every month.' },
   pickup:   { title: 'Pick Up Times', intro: 'Type your street or neighborhood, or choose your community district. These are sample schedules for the prototype; confirm with DSNY before relying on them.' },
   quiz:     { title: 'How well do you know your trash?', intro: 'Six quick questions. Pick the right bin for each item.' },
-  guides:   { title: 'Guides', intro: 'Short explainers on sorting, safety and reuse.' },
+  guides:   { title: 'Short Guides', intro: 'Short explainers on sorting, safety and reuse.' },
 }
 
 export default function Learn({ page = 'district', onPage }) {
