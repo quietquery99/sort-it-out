@@ -59,7 +59,8 @@ function Quiz() {
 /* ---------------- Short guides ---------------- */
 const GUIDES = [
   ['Why batteries start fires', 'Lithium-ion batteries (e-bikes, power banks, laptops, vapes) can spark when crushed in a garbage truck. Never put them in trash or recycling. Tape the terminals and bring them to a SAFE event or a store take-back.'],
-  ['Before recycling', 'To ensure your recycling is not contaminated, be sure to rinse out your recyclables before throwing it out!], 
+  ['Before recycling', 'To ensure your recycling is not contaminated, be sure to rinse out your recyclables before throwing it out!'],
+  ['Things you did not know you could recycle', 'Crayons, wine corks, hairdryers, mattresses, Brita water filters, and more!']
 ]
 
 /* ---------------- Your district in numbers ---------------- */
