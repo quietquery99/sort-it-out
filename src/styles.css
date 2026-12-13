@@ -215,6 +215,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 18px 20px 130px; }
 
 /* ============ Disposal tab ============ */
 .page-h { font-size: clamp(30px, 5vw, 44px); margin: 12px 0 6px; }
+:root[data-theme='light'] .page-h { color: var(--accent-fill); }
 .dsearch { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; margin: 16px 0 12px; }
 .dsearch:focus-within { border-color: var(--accent); }
 .dsearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 18px; padding: 10px 0; }
@@ -721,10 +722,13 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 /* Category filters: a clearly marked panel of on/off buttons */
 .filter-panel { margin: 4px 0 18px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
 .filter-panel .filter-caption { margin-top: 0; }
-.filter-toggles .chip { cursor: pointer; background: var(--bg); border-width: 1.5px; }
+.filter-toggles .chip { cursor: pointer; background: var(--filter-fill); border-width: 1.5px; }
 /* One set of wrapping, keyboard-accessible controls for the guide, map and events. */
-:root { --control-line: #8598c3; }
-:root[data-theme='light'] { --control-line: #7181a4; }
+:root { --control-line: #8598c3; --filter-fill: var(--bg); }
+:root[data-theme='light'] {
+  --control-line: #7181a4;
+  --filter-fill: color-mix(in srgb, var(--sky-blue) 18%, var(--card));
+}
 main .cats.filter-toggles { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; overflow: visible; }
 main .cats.filter-toggles .chip, main .map-scope .chip, main .layout-switch .chip {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -758,8 +762,8 @@ main :is(.map-page, .disposal-page) .chip svg { width: 18px; height: 18px; }
 main .cats.filter-toggles .chip.on, main .map-scope .chip.on, main .layout-switch .chip.on {
   background-color: var(--accent-fill); border-color: transparent; color: var(--on-accent); box-shadow: none;
 }
-/* Deepen the outline tone enough for white labels in both themes. */
-main :is(.disposal-page, .map-page) .filter-panel .filter-toggles .chip.on:not(.tinted) {
+/* Keep the dark theme's slate selection and white labels. */
+:root[data-theme='dark'] main :is(.disposal-page, .map-page) .filter-panel .filter-toggles .chip.on:not(.tinted) {
   --selected-fill: color-mix(in srgb, var(--control-line) 70%, #101a39);
   background-color: var(--selected-fill);
   color: #fff;
@@ -831,7 +835,7 @@ main :is(.filter-panel, .layout-switch, .map-scope, .pickup-schedule) :is(button
 @media (forced-colors: active) {
   main .chip.on { outline: 2px solid Highlight; outline-offset: -4px; }
 }
-.filter-toggles .chip:hover { background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
+.filter-toggles .chip:hover { background: color-mix(in srgb, var(--accent) 10%, var(--filter-fill)); }
 .filter-toggles .chip.on { background: var(--accent-fill); border-color: transparent; }
 .filter-toggles .chip:disabled { color: var(--muted); background: var(--card); cursor: default; border-style: dashed; }
 .filter-status { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
