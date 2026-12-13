@@ -33,6 +33,12 @@ async function translateLong(env, text, lang) {
 }
 
 /* ---------------- matching text to our rule book ---------------- */
+function readObject(response) {
+  if (response && typeof response === 'object') return response
+  const match = String(response || '').match(/\{[\s\S]*\}/)
+  return match ? JSON.parse(match[0]) : {}
+}
+
 // AI picks ONE catalog entry. It never writes rules itself.
 async function matchOne(env, text, entries = ITEMS) {
   const catalog = entries.map(i => `${i.id}: ${i.name} (${i.keywords || i.aliases.join(', ')})`).join('\n')
@@ -47,8 +53,7 @@ async function matchOne(env, text, entries = ITEMS) {
     } },
     max_tokens: 150, temperature: 0,
   })
-  const m = String(ai.response || '').match(/\{[\s\S]*\}/)
-  const p = typeof ai.response === 'object' && ai.response ? ai.response : m ? JSON.parse(m[0]) : {}
+  const p = readObject(ai.response)
   return entries.some(i => i.id === p.id) ? { id: p.id, why: String(p.why || '').slice(0, 160) } : null
 }
 
@@ -96,28 +101,46 @@ async function chat(request, env) {
     try { const m = await matchOne(env, qEn); if (m) items = [ITEMS.find(i => i.id === m.id)] } catch { /* fall through */ }
   }
 
-  let answerEn, fallback = false
+  let answerEn, answerZh, fallback = false
   if (!items.length) {
     fallback = true
+    answerZh = '暂时无法确认，请查看处理指南、访问 DSNY 网站或拨打 311。'
     answerEn = 'I’m not sure about that one. Try the Disposal tab, check the DSNY website, or call 311.'
   } else {
     const context = items.map(i => `- ${i.name} [${STREAMS[i.stream].name}]: ${i.steps.join(' ')} Why it matters: ${i.impact}`).join('\n')
     try {
+      // Keep the original question and translate terms in context. Generic translation
+      // can confuse a physical collection site with a website.
+      const chinese = lang === 'zh'
+      const style = chinese
+        ? 'Return JSON with answerEn in English and answerZh in natural Simplified Chinese. Both must give the same guidance. A physical collection site is 回收点 or 投放点. Keep program names unchanged.'
+        : 'Reply in English.'
       const ai = await env.AI.run(MODEL, {
         messages: [
-          { role: 'system', content: 'You are Sorty, a friendly New York City pigeon who helps residents sort waste. Answer ONLY using the CONTEXT. Reply in at most 3 short sentences of plain spoken English: no lists, no emojis, no markdown. If the context does not answer the question, say you are not sure and suggest the DSNY website or 311. If the question is about pickup days, the map, donating, or reporting a problem, point to Pick Up Times, Map, Disposal or Report an issue. Never invent rules, dates, phone numbers or addresses.' },
-          { role: 'user', content: `CONTEXT:\n${context}\n\nQUESTION: ${qEn}` },
+          { role: 'system', content: `You are Sorty, a friendly New York City pigeon who helps residents sort waste. Answer ONLY using the CONTEXT. Use at most 3 short spoken sentences per language. No lists, emojis or markdown. If the context does not answer the question, say you are not sure and suggest the DSNY website or 311. If the question is about pickup days, the map, donating, or reporting a problem, point to Pick Up Times, Map, Disposal or Report an issue. Never invent rules, conditions, dates, phone numbers or addresses. ${style}` },
+          { role: 'user', content: `CONTEXT:\n${context}\n\nQUESTION: ${chinese ? text : qEn}` },
         ],
-        max_tokens: 160, temperature: 0.2,
+        ...(chinese && { response_format: { type: 'json_schema', json_schema: {
+          type: 'object', properties: { answerEn: { type: 'string' }, answerZh: { type: 'string' } },
+          required: ['answerEn', 'answerZh'],
+        } } }),
+        max_tokens: chinese ? 320 : 160, temperature: 0,
       })
-      answerEn = typeof ai.response === 'string' ? ai.response.trim() : ''
+      if (chinese) {
+        const pair = readObject(ai.response)
+        if (typeof pair.answerEn === 'string' && typeof pair.answerZh === 'string' && /\p{Script=Han}/u.test(pair.answerZh)) {
+          answerEn = pair.answerEn.trim()
+          answerZh = pair.answerZh.trim()
+        }
+      } else answerEn = typeof ai.response === 'string' ? ai.response.trim() : ''
     } catch { /* Keep the guide usable if the provider is unavailable. */ }
     if (!answerEn) {
       fallback = true
+      answerZh = '暂时无法回答，请打开下方的物品指南查看处理方法。'
       answerEn = 'I can’t answer right now. Open a matching item below to check the disposal guide.'
     }
   }
-  const answer = await translateLong(env, answerEn, lang)
+  const answer = lang === 'zh' ? answerZh : await translateLong(env, answerEn, lang)
   return json({ answer, answerEn, fallback, queryEn: qEn, ids: items.slice(0, 2).map(i => i.id), rtl: lang === 'yi' })
 }
 

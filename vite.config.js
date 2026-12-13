@@ -33,20 +33,27 @@ function searchIndex(mode) {
   }
 }
 
-// For direct map links, the HTML can start the two directory requests
-// before React runs. Other pages do not pay for these files.
+// On direct map links start the map and its datasets before React runs.
+// Other routes keep their smaller bundle.
 function mapPreloads() {
   return {
     name: 'map-preloads',
     transformIndexHtml(html, { bundle }) {
       if (!bundle) return
       const urls = Object.keys(bundle).filter(file => /(?:shop|textiles)-directory\.generated-.*\.json$/.test(file))
+      const modules = new Set()
+      function include(chunk) {
+        if (!chunk || chunk.type !== 'chunk' || chunk.isEntry || modules.has(chunk.fileName)) return
+        modules.add(chunk.fileName)
+        for (const dep of chunk.imports) include(bundle[dep])
+      }
+      include(Object.values(bundle).find(chunk => chunk.name === 'MapView'))
       return [{ tag: 'script', injectTo: 'head', children: `
         if (/[?&](map|shops)=/.test(location.search)) {
-          for (const file of ${JSON.stringify(urls)}) {
+          for (const file of ${JSON.stringify([...urls, ...modules])}) {
             const link = document.createElement('link')
-            link.rel = 'preload'
-            link.as = 'fetch'
+            link.rel = file.endsWith('.js') ? 'modulepreload' : 'preload'
+            if (link.rel === 'preload') link.as = 'fetch'
             link.crossOrigin = 'anonymous'
             link.href = '/' + file
             document.head.append(link)

@@ -120,7 +120,7 @@ export default function VoicePanel({ onClose, onOpenItem }) {
             {m.who === 'bot' && i > 0 && (
               <span className="mact">
                 <button onClick={() => { if (!speak(m.text, m.code)) setNote('No voice available for this language here.') }}>Replay</button>
-                {m.options?.map(item => <button key={item.id} onClick={() => onOpenItem(item.id)}>Open: {item.name}</button>)}
+                {m.options?.map(item => <button key={item.id} onClick={() => { onClose(); onOpenItem(item.id) }}>Open: {item.name}</button>)}
                 {m.search && <button onClick={() => { onClose(); onOpenItem() }}>Browse disposal guide</button>}
               </span>
             )}
