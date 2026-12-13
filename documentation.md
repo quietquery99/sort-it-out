@@ -22,9 +22,3 @@ basemap reads the existing `CARTO_BASEMAP_KEY` Worker secret at request time, so
 teammates can build and deploy without a local copy of the key. A Worker
 administrator sets the secret once on the target Worker. For local development
 or the static guide preview, `VITE_CARTO_BASEMAP_KEY` in `.env.local` remains optional.
-
-Share [nyc.sort-it-out.workers.dev](https://nyc.sort-it-out.workers.dev/).
-The short address forwards requests to the same production Worker as
-[sort-it-out.sort-it-out.workers.dev](https://sort-it-out.sort-it-out.workers.dev/).
-Normal releases update both addresses with the command above. Only changes to
-the forwarding Worker itself need `npx wrangler deploy --config short-url/wrangler.jsonc`.
