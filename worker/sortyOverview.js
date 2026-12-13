@@ -14,13 +14,19 @@ const titles = {
   'Medication Take-Back': '药品回收', 'Thermostat take-back': '温控器回收',
 }
 
-// The common computer routes are also useful if a translated line is missing.
+// Keep the important preparation and eligibility distinctions intact in Chinese.
 const computerNotes = {
-  'Electronics Recycling': '交给接收这类设备的电子回收点，不能放进普通垃圾或路边回收桶。',
-  Donate: '能正常使用的电脑可以先联系接收方，确认后清除账号和个人数据，并配好电源。',
-  'Manufacturer Take-Back': '查询品牌回收计划，确认支持你的型号。',
-  'SAFE Disposal Event': '纽约市居民可以先确认近期活动是否接收电脑。',
+  'Electronics Recycling': '送去电子废弃物回收点。出发前先确认对方接收你的机型。',
+  Donate: '电脑还能用的话，先问接收方是否需要。捐前退出账号、清除个人数据，配好电源。',
+  'Manufacturer Take-Back': '查一下电脑品牌的旧机回收计划，确认是否接收这款电脑。',
+  'SAFE Disposal Event': '纽约市居民还可以参加市环卫局的 SAFE 活动，先确认当场接收哪些设备。',
   Repair: '先备份数据、取下配件，再请维修店评估故障并确认报价。',
+}
+
+const sofaNotes = {
+  'Donate a small sofa': 'Ruth’s Refuge 接收状况良好的小沙发。软包沙发须来自无烟、无宠物的家庭，先发照片和尺寸，获批后再预约送达。',
+  'Donate a new sofa': 'Big Reuse 的 Gowanus 门店只接收完好、干净的全新沙发。旧沙发不符合条件。',
+  'Bulk Collection': '主要是金属或塑料的沙发在回收日放到路边，其他沙发在只收普通垃圾的日子放出。能拆的话先拆开。',
 }
 
 function factsFor(option) {
@@ -42,16 +48,17 @@ export function routesFor(items, method, q) {
         continue
       }
       const restricted = option.rule?.status === 'prohibited' || option.donation?.eligibility_display_key === 'not_standard'
-      routes.push({ option, facts, items: [item], restricted })
+      const key = option.title.toUpperCase().replace(/[^A-Z0-9]+/g, '_')
+      const count = routes.filter(r => r.option.title === option.title).length
+      routes.push({ option, facts, items: [item], restricted, key: count ? key + '_' + (count + 1) : key })
     }
   }
   return routes
 }
 
-export const overviewPrompt = `Give a decision guide covering EVERY numbered rule exactly once, in order, including restrictions. Start with one short sentence naming the item and any bin prohibitions. Then write one line per rule using the format:
-1|short translated method name|one concrete sentence explaining when and how to use it
-2|short translated method name|one concrete sentence explaining when and how to use it
-Continue for all numbered rules. For prohibited or not_standard rules explain the restriction, never recommend them. Mention device-specific limits. End with one line starting with ?| asking which available process to walk through. Translate all text into the reply language. No markdown. Use the exact numbers and ASCII | separators.`
+export const overviewPrompt = `Help the resident decide based on the item's condition. Start with one natural sentence naming the item, any explicit bin prohibitions, and which choices make sense in their situation. Then summarize each guide record exactly once. Each record has a unique uppercase KEY. Use one line per record, with this exact format:
+KEY|short translated method name|one concrete sentence about the conditions, preparation or restrictions for this method
+Copy each KEY unchanged. Use facts from the same record only. Keep all the steps for one method on one line. For prohibited or not_standard rules explain the restriction, never recommend them. Mention device-specific limits. End with one line starting with ?| asking which available process to walk through. Translate all text except the keys into the reply language. No markdown.`
 
 const clean = s => s?.trim().replace(/\*\*/g, '').trim() || ''
 
@@ -64,23 +71,26 @@ export function overviewFor(routes, reply, language, group) {
   for (const line of reply.split('\n')) {
     const [key, ...fields] = clean(line).split(/[|｜]/).map(clean)
     if (key === '?' || key === '？') followUp = fields.join(' ')
-    else if (/^\d+[.)]?$/.test(key) && fields.length >= 2) {
-      const n = parseInt(key, 10)
-      if (n <= routes.length && !lines.has(n)) lines.set(n, fields)
+    else if (fields.length >= 2) {
+      const name = key.toUpperCase().replace(/^[*-]?\s*\d*[.)]?\s*/, '').replace(/[^A-Z0-9]+/g, '_')
+      if (!lines.has(name)) lines.set(name, fields)
     } else if (key && !fields.length && !lines.size) intro.push(clean(line))
   }
   const zh = language === 'zh', en = language === 'en'
-  const rows = routes.map(({ option, items, restricted }, i) => {
-    const [translated, ...details] = lines.get(i + 1) || []
+  const rows = routes.map(({ option, items, restricted, key }) => {
+    const [translated, ...details] = lines.get(key) || []
     let label = zh ? titles[option.title] : en ? option.title : translated
     label ||= option.title
     const scoped = group && items.length === 1
     if (scoped) label += ' (' + (group.labels?.[items[0].id] || items[0].name) + ')'
     let detail = details.join(' ')
-    if (!detail) {
-      const computer = items.every(item => ['Laptop', 'Desktop computer'].includes(item.name))
-      detail = zh ? (computer && computerNotes[option.title]) || '' : optionDescription(option)
+    if (!restricted && zh && items.every(item => ['Laptop', 'Desktop computer'].includes(item.name))) {
+      detail = computerNotes[option.title] || detail
+    } else if (!restricted && items[0].name === 'Sofa') {
+      if (zh) detail = sofaNotes[option.title] || detail
+      if (en) detail = optionDescription(option)
     }
+    if (!detail && !zh) detail = optionDescription(option)
     if (en && option.rule?.status === 'prohibited') {
       label = 'Do not use ' + label
       detail = optionDescription(option)
@@ -95,7 +105,9 @@ export function overviewFor(routes, reply, language, group) {
     if (zh) followUp = '想了解哪种方式的具体步骤？可以直接点选。'
     if (en) followUp = 'Which option would you like to walk through? Tap it for the steps.'
   } else followUp = ''
-  const heading = intro.join(' ')
+  let heading = intro.join(' ')
+  if (zh && routes.some(r => r.option.title === 'Electronics Recycling' && /No regular trash or curbside recycling/i.test(r.facts))
+      && !/垃圾/.test(heading)) heading += '请勿放进普通垃圾桶或路边回收桶。'
   const answer = [heading, ...rows.map(row => [row.label, row.detail].filter(Boolean).join(zh ? '，' : '. ')), followUp]
     .filter(Boolean).join('\n')
   return { answer, overview: { heading, rows, followUp } }

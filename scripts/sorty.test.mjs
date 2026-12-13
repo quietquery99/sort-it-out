@@ -111,8 +111,10 @@ test('photo choices, ZIPs and bare guide labels keep the prior language, new lan
   for (const input of [{ q: 'Laptop', selectedId: id }, { q: '11201', previousId: id }, { q: 'Laptop' }]) {
     const result = await post('chat', { ...input, previousLanguage: 'zh' }, async () => reply('请送到回收点。'))
     assert.equal(result.language, 'zh')
-    assert.equal(result.overview?.heading || result.answer, '请送到回收点。')
-    if (input.q === 'Laptop') assert.equal(result.overview.rows.length, 5)
+    if (input.q === 'Laptop') {
+      assert.equal(result.overview.heading, '请送到回收点。请勿放进普通垃圾桶或路边回收桶。')
+      assert.equal(result.overview.rows.length, 5)
+    } else assert.equal(result.answer, '请送到回收点。')
   }
   const answer = await post('chat', { q: 'Hoe lever ik mijn laptop in?' }, async () => reply('[nl] Raadpleeg de gids.'))
   assert.equal(answer.language, 'nl')
@@ -267,7 +269,7 @@ test('a broad question exposes every guide option even if Gemma returns just one
   const { guideOptions } = await server.ssrLoadModule('/src/lib/guideOptions.js')
   for (const i of guideItems) {
     const expected = guideOptions(i)
-    const result = await post('chat', { q: 'What are my options?', selectedId: i.id }, async () => reply('Overview\n1|Donate|Check first.'))
+    const result = await post('chat', { q: 'What are my options?', selectedId: i.id }, async () => reply('Overview\nDONATE|Donate|Check first.'))
     assert.deepEqual(result.overview.rows.map(r => r.id), expected.map(r => r.id), i.name)
     assert.deepEqual(result.overview.rows.map(r => r.label), expected.map(r => r.rule?.status === 'prohibited' ? 'Do not use ' + r.title : r.title), i.name)
     assert.ok(result.overview.rows.every(r => r.detail && result.answer.includes(r.label)))
@@ -277,12 +279,12 @@ test('a broad question exposes every guide option even if Gemma returns just one
 })
 
 test('old computers get one overview with shared methods and a laptop-only repair path', async () => {
-  const run = async () => reply('旧电脑不能扔进普通垃圾桶。\n2|捐赠|先清除个人数据。\n9|虚构|不存在。')
+  const run = async () => reply('旧电脑不能扔进普通垃圾桶。\nDONATE|捐赠|先清除个人数据。\nINVALID|虚构|不存在。')
   const first = await post('chat', { q: '我的旧电脑怎么处理？' }, run)
   assert.deepEqual(first.ids, [item('Laptop').id, item('Desktop computer').id])
   assert.equal(first.subjectId, 'computers')
   assert.deepEqual(first.overview.rows.map(r => r.label), ['电子产品回收', '捐赠', '厂商回收', 'SAFE 回收活动', '维修 (笔记本电脑)'])
-  assert.match(first.answer, /先清除个人数据/)
+  assert.match(first.answer, /清除个人数据/)
   assert.doesNotMatch(first.answer, /虚构/)
   const english = await post('chat', { q: 'What should I do with my old computer?' }, async () => reply('Here are your options.'))
   assert.deepEqual(english.ids, first.ids)
@@ -300,13 +302,27 @@ test('old computers get one overview with shared methods and a laptop-only repai
   assert.doesNotMatch(desktop.answer, /维修/)
   const clicked = await post('chat', { q: '捐赠', selectedId: first.subjectId, previousLanguage: 'zh', ruleId: first.overview.rows[1].id },
     async (_, args) => {
-      assert.match(args.messages[0].content, /Explain only rule number 1 /)
+      assert.match(args.messages[0].content, /Explain only Donate /)
+      assert.doesNotMatch(args.messages[1].content, /Manufacturer Take-Back/)
       assert.match(args.messages[1].content, /personal data/)
       return reply('先确认对方接收，再清除个人数据。')
     })
   assert.equal(clicked.method, 'donate')
   assert.equal(clicked.fallback, false)
   assert.equal(clicked.overview, undefined)
+})
+
+test('method keys keep shuffled summaries, omissions and unrelated text from moving to another route', async () => {
+  const pizza = await post('chat', { q: '我的披萨盒怎么处理？' }, async () => reply(
+    '看油污程度。\nCURBSIDE_COMPOSTING|堆肥|很油且没有涂层时。\nPAPER_RECYCLING|纸|轻微污渍。\n3|错误|无效内容。'))
+  assert.equal(pizza.overview.rows[0].detail, '轻微污渍。')
+  assert.equal(pizza.overview.rows[1].detail, '很油且没有涂层时。')
+  assert.doesNotMatch(pizza.answer, /无效内容/)
+  const sofa = await post('chat', { q: '我的旧沙发怎么处理？' }, async () => reply(
+    '旧沙发。\nBULK_COLLECTION|大件|Big Reuse 只收新沙发。'))
+  assert.match(sofa.overview.rows[1].detail, /Big Reuse/)
+  assert.match(sofa.overview.rows[2].detail, /回收日/)
+  assert.doesNotMatch(sofa.overview.rows[2].detail, /Big Reuse/)
 })
 
 test('prohibited options are warnings and rule requests are validated against the selected item', async () => {
