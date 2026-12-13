@@ -7,3 +7,9 @@ CREATE TABLE IF NOT EXISTS submissions (
   status     TEXT NOT NULL DEFAULT 'pending',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Aggregate budget only. No photos, questions, locations or user identifiers.
+CREATE TABLE IF NOT EXISTS sorty_daily (
+  day TEXT PRIMARY KEY,
+  units INTEGER NOT NULL CHECK (units >= 0)
+);

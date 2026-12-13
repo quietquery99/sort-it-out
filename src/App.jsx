@@ -202,7 +202,7 @@ export default function App() {
         </Suspense>
       </main></PickupProvider>
 
-      {voice && <Suspense fallback={null}><VoicePanel onClose={() => setVoice(false)} onOpenItem={openItem} /></Suspense>}
+      {voice && <Suspense fallback={null}><VoicePanel onClose={() => setVoice(false)} onOpenItem={openItem} onMap={openMap} /></Suspense>}
       {tab !== 'home' && !voice && <Sorty onClick={() => setVoice(true)} />}
     </>
   )

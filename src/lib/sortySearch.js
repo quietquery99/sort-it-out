@@ -1,0 +1,41 @@
+import { matchItems, requestedMethodFor } from '../data/itemMatching'
+
+const terms = [
+  [/笔记本电脑|筆記型電腦|手提电脑/, 'Laptop'], [/手机|手機/, 'Mobile phone'],
+  [/锂离子电池|锂电池/, 'Lithium-ion battery'], [/充电电池|可充电池/, 'Rechargeable battery'],
+  [/碱性电池/, 'Alkaline battery'], [/纽扣电池/, 'Button-cell battery'],
+  [/披萨盒|比萨盒/, 'Pizza box'], [/塑料瓶/, 'Plastic bottle'], [/玻璃瓶/, 'Glass bottle'],
+  [/沙发/, 'Sofa'], [/冰箱/, 'Refrigerator'], [/轮椅/, 'Wheelchair'],
+]
+const intent = [
+  [/捐|送人/, 'donate'], [/维修|修理|修好/, 'repair'], [/堆肥/, 'compost'],
+  [/回收/, 'recycle'], [/转卖|二手/, 'reuse'], [/垃圾桶|扔进垃圾/, 'disposal'],
+]
+export function sortyMethod(q) {
+  return requestedMethodFor(q) || intent.find(([re]) => re.test(q))?.[1] || ''
+}
+export const wantsPlaces = q => /\b(where|closest|near(?:by|est)?|locations?|drop[ -]?off|places?|sites?|directions?|take it|bring it|local)\b|附近|地点|哪里|哪儿|去哪|最近|地址|回收点/i.test(q)
+export const stripZip = q => q.replace(/(?:\b(?:near|in|at|zip(?: code)?)\s+)?\b\d{5}(?:-\d{4})?\b/gi, ' ').trim()
+
+export function guideMatches(items, question, previous) {
+  const q = stripZip(question)
+  const exact = items.find(i => i.name.toLowerCase() === q.toLowerCase())
+  if (exact) return [exact]
+  if (/\b(?:laptop|phone|tablet|notebook)(?:'s)? batter(?:y|ies)\b|(?:笔记本电脑|手机|平板)的?电池/i.test(q)) {
+    return items.filter(i => ['Rechargeable battery', 'Lithium-ion battery'].includes(i.name))
+  }
+  if (/^(?:旧的?|废旧|用过的)?电池/.test(q)) return items.filter(i => i.name.endsWith(' battery'))
+  const chinese = terms.filter(([re]) => re.test(q)).map(([, name]) => items.find(i => i.name === name)).filter(Boolean)
+  if (chinese.length) return chinese
+  const { options } = matchItems(q, items)
+  if (options.length) return options
+  // Carry only an established item across short follow-ups. New nouns take
+  // precedence, and longer/ambiguous references go through the catalog matcher.
+  if (previous && (!q || /^(?:where|why|how|near me|nearby|anywhere nearby|what about (?:recycling|donation|repair)|how far|in the (?:trash|blue bin)|is it free|[哪里哪儿附近呢吗？]+)[?.! ]*$/i.test(q)
+      || /\b(it|them|those|this|that|these|its)\b/i.test(q) && !/\b(instead|another|other)\b/i.test(q)
+      || /^(?:有没有|有|请问)?(?:这儿|这里)?附近的?(?:回收点|地点|捐赠点|投放点|地址)?[吗呢？?]*$/.test(q)
+      || /^(?:可以|能|怎么|那|它|这个|哪里|去哪|附近|要不要|如何|需要)(?:可以|能|怎么|把它|它|去|能不能|的|做|要|再|不|直接|就近|先){0,3}(?:捐赠|回收|送到哪里|准备|处理|投放|修理|维修|堆肥|去哪|哪里|附近)[吗呢？?]*$/.test(q))) {
+    return [previous]
+  }
+  return []
+}
