@@ -49,9 +49,11 @@ test('empty and failed responses leave a usable guide match and never invent rul
   }
 })
 test('invalid bilingual output gives a Chinese retry message and an item link', async () => {
-  const result = await post('chat', { language: 'Chinese', q: '笔记本电脑' }, async (_, args) =>
-    args.source_lang ? { translated_text: 'laptop' } : { response: '{"answerEn":"Incomplete"}' })
-  assert.equal(result.fallback, true)
-  assert.deepEqual(result.ids, ['laptop'])
-  assert.match(result.answer, /指南/)
+  for (const answerZh of [undefined, 'You can bring this to a 回收点']) {
+    const result = await post('chat', { language: 'Chinese', q: '笔记本电脑' }, async (_, args) =>
+      args.source_lang ? { translated_text: 'laptop' } : { response: JSON.stringify({ answerZh, answerEn: 'Incomplete' }) })
+    assert.equal(result.fallback, true)
+    assert.deepEqual(result.ids, ['laptop'])
+    assert.match(result.answer, /指南/)
+  }
 })

@@ -112,23 +112,24 @@ async function chat(request, env) {
       // Keep the original question and translate terms in context. Generic translation
       // can confuse a physical collection site with a website.
       const chinese = lang === 'zh'
-      const style = chinese
-        ? 'Return JSON with answerEn in English and answerZh in natural Simplified Chinese. Both must give the same guidance. A physical collection site is 回收点 or 投放点. Keep program names unchanged.'
-        : 'Reply in English.'
+      const instructions = chinese
+        ? '你是纽约市垃圾分类助手 Sorty。用简体中文直接回答居民的问题，最多三句短句。只依据提供的资料，不要编造规定、条件、地址、日期或联系方式。资料不足时说明不确定，并建议查看 DSNY 官网或拨打 311。collection site 指实体回收点。除 ecycleNYC 等专有名词外，中文回答里不要夹杂英文。先在 answerZh 写完整的中文回答，再在 answerEn 写对应的英文译文。'
+        : 'You are Sorty, a friendly New York City pigeon who helps residents sort waste. Answer ONLY using the CONTEXT. Use at most 3 short spoken sentences per language. No lists, emojis or markdown. If the context does not answer the question, say you are not sure and suggest the DSNY website or 311. If the question is about pickup days, the map, donating, or reporting a problem, point to Pick Up Times, Map, Disposal or Report an issue. Never invent rules, conditions, dates, phone numbers or addresses. Reply in English.'
       const ai = await env.AI.run(MODEL, {
         messages: [
-          { role: 'system', content: `You are Sorty, a friendly New York City pigeon who helps residents sort waste. Answer ONLY using the CONTEXT. Use at most 3 short spoken sentences per language. No lists, emojis or markdown. If the context does not answer the question, say you are not sure and suggest the DSNY website or 311. If the question is about pickup days, the map, donating, or reporting a problem, point to Pick Up Times, Map, Disposal or Report an issue. Never invent rules, conditions, dates, phone numbers or addresses. ${style}` },
-          { role: 'user', content: `CONTEXT:\n${context}\n\nQUESTION: ${chinese ? text : qEn}` },
+          { role: 'system', content: instructions },
+          { role: 'user', content: chinese ? `资料\n${context}\n\n居民提问\n${text}` : `CONTEXT:\n${context}\n\nQUESTION: ${qEn}` },
         ],
         ...(chinese && { response_format: { type: 'json_schema', json_schema: {
-          type: 'object', properties: { answerEn: { type: 'string' }, answerZh: { type: 'string' } },
-          required: ['answerEn', 'answerZh'],
+          type: 'object', properties: { answerZh: { type: 'string' }, answerEn: { type: 'string' } },
+          required: ['answerZh', 'answerEn'],
         } } }),
         max_tokens: chinese ? 320 : 160, temperature: 0,
       })
       if (chinese) {
         const pair = readObject(ai.response)
-        if (typeof pair.answerEn === 'string' && typeof pair.answerZh === 'string' && /\p{Script=Han}/u.test(pair.answerZh)) {
+        if (typeof pair.answerEn === 'string' && typeof pair.answerZh === 'string' &&
+            /\p{Script=Han}/u.test(pair.answerZh) && !/(?:\b[a-z]+\s+){3}[a-z]+/i.test(pair.answerZh)) {
           answerEn = pair.answerEn.trim()
           answerZh = pair.answerZh.trim().replace(/^[：:\s]+/u, '')
         }
