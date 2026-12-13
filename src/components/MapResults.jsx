@@ -9,15 +9,16 @@ import { placePins, pinSlices } from '../lib/placePins'
 import { smartBin, venues } from '../data/compostVenues'
 import { placeHours } from '../lib/guideOptions'
 import { sourceLink } from '../data/shopDirectory'
-import { electronicsSource, textilesSource, mapMethods, methodColors, foodFamily } from '../data/mapPlaces'
+import { electronicsSource, textilesSource, mapMethods, methodColors, foodFamily, programMethod } from '../data/mapPlaces'
 import { datasets, giveFamilyLabel, givePlaces, isGiving } from '../data/mapFacets'
 
 const batch = 40
 const count = n => n.toLocaleString('en-US')
 const point = row => [row.site.lat, row.site.lng]
-const methodSymbols = Object.fromEntries(mapMethods.map(({ id, label }) => [id, { label, color: methodColors[id] }]))
+const methodSymbols = Object.fromEntries([...mapMethods, programMethod].map(({ id, label }) => [id, { label, color: methodColors[id] }]))
+const displayMethod = service => service.browseMethod === 'programs' ? 'programs' : service.method
 const symbol = row => row.site.venue ? venues[row.site.venue]
-  : row.site.type === 'Smart Composting Bin' ? smartBin : methodSymbols[row.services[0].method]
+  : row.site.type === 'Smart Composting Bin' ? smartBin : methodSymbols[displayMethod(row.services[0])]
 const color = row => symbol(row).color
 const unique = values => [...new Set(values.filter(Boolean))]
 const methodLabel = Object.fromEntries(mapMethods.map(m => [m.id, m.label]))
@@ -203,12 +204,16 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
   </section>
 }
 
-function listingLabels(row, family, topic) {
+function listingLabels(row, section, family, topic) {
   const giving = row.place && row.services.every(s => isGiving(s.method))
   const labels = unique(row.services.flatMap(s => {
     if (s.family === 'Electronics & appliances' && s.method === 'repair') return ['Device & appliance repair']
-    const matches = s.items.filter(item => (!family || item.family === family) && (!topic || item.topic === topic))
+    const matches = s.items.filter(item => (!section || item.sections.includes(section)) &&
+      (!family || item.family === family) && (!topic || (family ? item.topic : item.detail) === topic))
     return matches.map(item => {
+      if (section && s.directory) return item.detail || giveFamilyLabel(item.family)
+      if (section && s.itemName) return s.itemName
+      if (section && item.detail) return item.detail
       if ((giving && !family) || item.family === foodFamily) return giveFamilyLabel(item.family)
       return item.topic || (s.source === 'shop' ? giveFamilyLabel(item.family) : s.material)
     })
@@ -218,19 +223,21 @@ function listingLabels(row, family, topic) {
   return labels.length > 2 ? label + ' +' + (labels.length - 2) : label
 }
 
-function PlaceRow({ row, family, topic, miles, selected, onClick }) {
+function PlaceRow({ row, section, family, topic, miles, selected, onClick }) {
   const { site, services } = row
-  const Icon = methodIcons[services[0].method]
+  const Icon = methodIcons[displayMethod(services[0])]
   const mainLabel = site.venue ? symbol(row).label :
     site.callFirst ? site.type + ' · Call first' :
     row.place === 'textile' ? 'Textile drop-off' :
-    row.place === 'drive' ? 'Coat drive' :
-    row.place === 'program' ? 'Ongoing program' :
+    row.place === 'drive' ? ['Coat drive', site.driveDates].filter(Boolean).join(' · ') :
+    row.place === 'program' ? 'Building program · No public drop-off' :
+    site.type === 'Smart Composting Bin' && section === 'Recyclables' ? 'Smart composting bin · Food-soiled pizza boxes' :
+    site.type === 'Smart Composting Bin' && section === 'Other waste' ? 'Smart composting bin · Plant waste' :
     family === foodFamily && services.some(s => s.method === 'donate') ? 'Food donations · Confirm first' :
     family === foodFamily && services.every(s => s.method === 'goods') ? 'Food available · Check hours' :
     services.every(s => s.intake) && !topic ? 'Textiles · ' + services[0].intake.kind :
     site.type && !site.name.includes(site.type) ? site.type :
-    (services.every(s => s.method === 'goods') ? 'Available · ' : '') + listingLabels(row, family, topic)
+    (services.every(s => s.method === 'goods') ? 'Available · ' : '') + listingLabels(row, section, family, topic)
   return <button className="msite" aria-pressed={selected} onClick={onClick} style={{ '--place-color': color(row) }}>
     <span className="place-icon"><Icon size={17} aria-hidden="true" /></span>
     <span className="place-copy">
@@ -242,7 +249,7 @@ function PlaceRow({ row, family, topic, miles, selected, onClick }) {
   </button>
 }
 
-export default function MapResults({ rows, family, topic, position, theme, date, onOpenItem, fromGuide }) {
+export default function MapResults({ rows, section, family, topic, programs, position, theme, date, onOpenItem, fromGuide }) {
   const [limit, setLimit] = useState(batch)
   const [selection, setSelection] = useState(null)
   const select = useCallback((row, group) => setSelection(row ? { row, group } : null), [])
@@ -261,10 +268,13 @@ export default function MapResults({ rows, family, topic, position, theme, date,
     return result
   }, [locations])
   const ranked = useMemo(() => {
-    if (!position) return [...locations, ...rows.filter(row => !row.mapped)].map(row => ({ row }))
+    if (!position) {
+      const contacts = rows.filter(row => !row.mapped)
+      return (programs ? [...contacts, ...locations] : [...locations, ...contacts]).map(row => ({ row }))
+    }
     return rows.map(row => ({ row, miles: row.mapped ? distMiles(position, point(row)) : null }))
       .sort((a, b) => (a.miles ?? Infinity) - (b.miles ?? Infinity))
-  }, [rows, locations, position])
+  }, [rows, locations, position, programs])
   useEffect(() => {
     list.current.scrollTop = 0
     setLimit(batch)
@@ -281,7 +291,7 @@ export default function MapResults({ rows, family, topic, position, theme, date,
         {rows.length !== locations.length && ' · ' + count(locations.length) + ' mapped'}
         {position && ' · closest first'}</p>
       {!rows.length && <p className="muted pad">No matches. Try another category or clear the filters.</p>}
-      {ranked.slice(0, limit).map(({ row, miles }) => <PlaceRow key={row.key} row={row} family={family} topic={topic} miles={miles} selected={focus === row} onClick={() => select(row)} />)}
+      {ranked.slice(0, limit).map(({ row, miles }) => <PlaceRow key={row.key} row={row} section={section} family={family} topic={topic} miles={miles} selected={focus === row} onClick={() => select(row)} />)}
       {ranked.length > limit && <button className="btn" onClick={() => setLimit(n => n + batch)}>Show more places</button>}
     </div>
     <div className="shop-map" ref={box}>

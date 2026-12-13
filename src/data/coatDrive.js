@@ -20,8 +20,11 @@ export const coatDriveIsOn = (day = today()) => day >= COAT_DRIVE.start && day <
 const short = date => new Date(date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 export const COAT_DRIVE_SITES = sites
   .filter(site => !site.end || site.end >= today())
-  .map(site => ({
-    ...site,
-    hours: [site.hours, site.start > today() ? `from ${short(site.start)} to ${short(site.end)}` : `until ${short(site.end)}`].filter(Boolean).join(' · '),
-    description: [site.description, 'Part of the New York Cares Coat Drive.'].filter(Boolean).join(' '),
-  }))
+  .map(site => {
+    const driveDates = site.start > today() ? `from ${short(site.start)} to ${short(site.end)}` : `until ${short(site.end)}`
+    return {
+      ...site, driveDates,
+      hours: [site.hours, driveDates].filter(Boolean).join(' · '),
+      description: [site.description, 'Part of the New York Cares Coat Drive.'].filter(Boolean).join(' '),
+    }
+  })

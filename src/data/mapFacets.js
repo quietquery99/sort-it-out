@@ -64,6 +64,10 @@ export const givePlaces = {
   school: 'Schools & libraries',
   community: 'Community & faith',
   textile: 'Textile bins & drop-offs',
+}
+
+// Keep the original IDs for saved links and for distinguishing enrollment from a drop-off.
+export const programPlaces = {
   drive: 'Seasonal coat drives',
   program: 'Ongoing programs',
 }
@@ -118,7 +122,21 @@ const bookTopics = {
   'Toys / Games': 'Toys & games', 'Sports Equipment': 'Sports equipment',
   'Camping / Outdoor Equipment': 'Camping & outdoors',
 }
-export function itemGroup(family, category, material) {
+// Linked guide items supply the category directly. For directory-only entries,
+// use the specific material tag, never a guess based on the store's name.
+function sectionsFor(family, category, material, item) {
+  if (item) return [item.category]
+  if (material === 'Electronics & appliances') return ['Electronics', 'Appliances']
+  if (material === 'Appliances') return ['Appliances']
+  if (family === 'Electronics & appliances') return ['Electronics']
+  if (family === 'Special waste' || category === 'Medication') return ['Special waste']
+  if (family === 'Bikes & auto') return [category === 'Bicycles' ? 'Other waste' : 'Special waste']
+  if (family === 'Food & beverages') return ['Food and yard']
+  if (family === 'Plastic bags & film') return ['Other waste']
+  return ['Household goods']
+}
+
+export function itemGroup(family, category, material, item) {
   let topic = category
   if (family === 'Clothing & textiles') topic = textileTopics[material] || ''
   if (family === 'Health & care') topic = careTopics[material] || category
@@ -128,5 +146,11 @@ export function itemGroup(family, category, material) {
   if (category === 'Furniture') topic = material === 'Sofa' || material === 'Household Furniture'
     ? 'Household furniture' : material === 'Office Furniture' ? 'Office furniture' : ''
   if (category === 'Food' || category === 'Community drop-offs' || category === 'Smart composting bins') topic = ''
-  return { family, topic }
+  const sections = sectionsFor(family, category, material, item)
+  // Household goods has enough types for a second level. Elsewhere only
+  // offer refinements that distinguish actual materials in this category.
+  let detail = topic
+  if (sections.includes('Recyclables')) detail = category === 'Book resale' ? 'Books' : item?.name
+  if (sections.includes('Other waste') && !topic) detail = family === 'Plastic bags & film' ? family : material
+  return { family, topic, sections, detail }
 }

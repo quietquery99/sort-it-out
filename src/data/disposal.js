@@ -41,6 +41,7 @@ const legacyGuideItems = publicSearchItems.map(item => ({
   ...item, ...(publicGroupsById.get(item.id) || { category: 'Other waste', subcategory: item.cat }),
 }))
 export const guideItems = withBranchServices(mergeGuideItems(baseCatalog.items.length ? catalog.items : withManualItems(legacyGuideItems), DONATE))
+export const categoryGroups = groupItems(guideItems)
 export const guideItemByDonationSlug = new Map(guideItems.filter(item => item.donation).map(item => [item.donation.slug, item]))
 const legacyEntries = legacyGuideItems.map(item => [item.id, { ...item, methods: itemMethods(item) }])
 export const itemsById = new Map([...legacyEntries, ...guideItems.map(item => [item.id, item])])

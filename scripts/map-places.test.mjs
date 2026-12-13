@@ -414,9 +414,19 @@ test('community contacts separate offered goods, actual intake and repair servic
   assert.equal(query({ family: 'Bikes & auto', method: 'repair', query: 'Greenpath' }).length, 1)
 })
 
-test('textile points, seasonal drives and the enrollment program have different venue filters', () => {
-  const filter = place => query({ method: 'give', place })
-  const bins = filter('textile'), drives = filter('drive'), programs = filter('program')
+test('ongoing events and programs combine drives and enrollment without treating a program as a pin', () => {
+  const bins = query({ method: 'give', place: 'textile' })
+  const filter = place => query(map.restoreProgramFilter({ method: 'give', place }))
+  const drives = filter('drive'), programs = filter('program')
+  const combined = query({ method: 'programs' })
+  assert.deepEqual(keys(combined), keys([...drives, ...programs]))
+  assert.equal(combined.length, map.filterMap(rows).methods.get('programs'))
+  assert.equal(combined.filter(r => r.mapped).length, drives.length)
+  assert.deepEqual(keys(query(map.mapPreset({ layer: 'coat' }))), keys(drives))
+  assert.deepEqual(keys(query({ method: 'programs', source: 'operator' })), keys(programs))
+  assert.deepEqual(keys(query({ method: 'programs', borough: 'Brooklyn' })), keys(drives))
+  assert.ok(combined.every(r => !Object.hasOwn(facets.givePlaces, r.place)))
+  assert.ok(drives.every(r => r.site.driveDates))
   assert.equal(bins.length, 84)
   assert.ok(bins.every(r => r.mapped && r.site.wasteType === 'Textile'))
   assert.equal(drives.length, 51)
@@ -426,10 +436,35 @@ test('textile points, seasonal drives and the enrollment program have different 
   assert.equal(keys([...bins, ...drives, ...programs]).size, 136)
 })
 
-test('the map combines donation and resale once per branch and separates shopping for goods', () => {
+test('map categories match the guide and count each branch once for each action', () => {
+  const result = map.filterMap(rows)
+  const categories = [...disposal.categoryGroups.keys()]
+  assert.deepEqual(new Set([...result.sections.keys()].filter(Boolean)), new Set(categories))
+  for (const section of categories) {
+    const bySection = map.filterMap(rows, { section })
+    assert.equal(keys(bySection.results).size, result.sections.get(section))
+    for (const { id: method } of map.browseMethods) {
+      const matches = query({ method, section })
+      assert.equal(keys(matches).size, bySection.methods.get(method) || 0)
+      assert.ok(matches.every(r => r.services.every(s => s.items.some(i => i.sections.includes(section)))))
+    }
+  }
+  for (const row of rows) for (const s of row.services) {
+    if (s.itemId) assert.ok(s.items.some(i => i.sections.includes(disposal.itemsById.get(s.itemId).category)))
+  }
+  assert.equal(query({ section: 'Other waste', topic: 'Plastic bags & film' }).length, 69)
+  assert.equal(query({ section: 'Special waste', topic: 'Medication' }).length, 4)
+  assert.equal(query({ section: 'Electronics', method: 'repair' }).length, 1028)
+  assert.equal(query({ section: 'Appliances', method: 'repair' }).length, 1021)
+  assert.ok(query({ section: 'Household goods', family: 'Clothing & textiles', topic: 'Shoes' }).length > 0)
+  assert.equal(query({ section: 'Electronics', family: 'Clothing & textiles' }).length, 0)
+})
+
+test('the map combines donation and resale once per branch and separates shopping and events', () => {
   assert.deepEqual(map.browseMethods.filter(m => facets.isGiving(m.id)).map(m => m.id), ['give'])
   const options = map.filterMap(rows, { method: 'give' })
   const combined = keys([...query({ method: 'donate' }), ...query({ method: 'reuse' })])
+  for (const event of query({ method: 'programs' })) assert.ok(combined.delete(event.key))
   assert.deepEqual(keys(options.results), combined)
   assert.equal(options.methods.get('give'), combined.size)
   assert.equal(options.results.length, combined.size)
@@ -481,6 +516,7 @@ test('dataset counts follow the active filters and show only sources behind each
   }
   const joined = query({ method: 'give', query: 'City Opera Thrift Shop' })[0]
   assert.deepEqual(new Set(joined.services.flatMap(s => s.datasets)), new Set(['donatenyc', 'osm', 'dsny-textiles']))
-  assert.equal(query({ method: 'give', source: 'coats' }).length, 51)
+  assert.equal(query({ method: 'programs', source: 'coats' }).length, 51)
+  assert.equal(query({ method: 'give', source: 'coats' }).length, 0)
   assert.equal(query({ method: 'compost', source: 'bins' }).length, 390)
 })

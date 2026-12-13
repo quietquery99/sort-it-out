@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X, SlidersHorizontal, Check, LayoutGrid, List, ChevronRight } from 'lucide-react'
-import { methodIcons } from './methodIcons'
+import { ArrowLeft, ExternalLink, MapPin, Search, X, SlidersHorizontal, Check, LayoutGrid, List, ChevronRight } from 'lucide-react'
+import { categoryStyles, methodIcons } from './methodIcons'
 import { STREAMS } from '../data/streams'
 import { GUIDES } from '../data/guides'
 import { TIPS } from '../data/reuse'
 import { donationLocations } from '../data/donationLocations'
-import { guideItems, groupItems, guidePreview, itemsById, methods, officialGuide, searchItems } from '../data/disposal'
+import { categoryGroups, guideItems, groupItems, guidePreview, itemsById, methods, officialGuide, searchItems } from '../data/disposal'
 import { guideOptions, optionDescription, optionFacts, optionLinks, optionPlaces } from '../lib/guideOptions'
 import GuideLocations, { usePlaceDistance } from './GuideLocations'
 import { sortGuideItems } from '../data/guideCatalog'
@@ -13,18 +13,7 @@ import BackToTop from './BackToTop'
 import Pickup from './Pickup'
 import { ruleStreams } from '../data/zones'
 
-const categoryStyles = {
-  Electronics: ['#7B3FE4', Monitor],
-  'Special waste': ['#B26A00', BatteryCharging],
-  Appliances: ['#4B6584', Refrigerator],
-  'Household goods': ['#C42675', Armchair],
-  Recyclables: ['#23904F', Recycle],
-  'Food and yard': ['#7A4A27', Leaf],
-  'Other waste': ['#5F6B76', Trash2],
-}
-
 const methodLabels = new Map(methods.map(({ id, label }) => [id, label]))
-const categoryGroups = groupItems(guideItems)
 const fieldLabels = { Conditions: 'When this applies', Preparation: 'How to prepare it' }
 const directoryCounts = new Map()
 
@@ -267,6 +256,13 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
           <button className="linkish" disabled={!hasFilters} onClick={clearFilters}>Clear all filters</button>
         </div>
         <div className="guide-sort">
+          <div className="guide-order" role="group" aria-label="Sort by">
+            <span>Sort by</span>
+            <button className={'chip' + (sort === 'subcategory' ? ' on' : '')}
+              aria-pressed={sort === 'subcategory'} onClick={() => setSort('subcategory')}>Subcategory <span className="sort-direction">A–Z</span></button>
+            <button className={'chip' + (sort === 'item' ? ' on' : '')}
+              aria-pressed={sort === 'item'} onClick={() => setSort('item')}>Item name <span className="sort-direction">A–Z</span></button>
+          </div>
           <select className="minput guide-subcategory" aria-label="Choose subcategory" value={subcategory}
             onChange={event => { setSubcategory(event.target.value); setMessage(''); close() }}>
             <option value="">{subcategory ? 'All subcategories' : 'Choose subcategory'}</option>
@@ -280,12 +276,6 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
               return options.some(Boolean) && <optgroup key={parent} label={parent}>{options}</optgroup>
             })}
           </select>
-          <label>Sort by
-            <select className="minput" aria-label="Sort by" value={sort} onChange={event => setSort(event.target.value)}>
-              <option value="subcategory">Subcategory A–Z</option>
-              <option value="item">Item name A–Z</option>
-            </select>
-          </label>
         </div>
       </div>
       {layout === 'list' && (

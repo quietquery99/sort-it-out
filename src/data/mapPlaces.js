@@ -2,23 +2,27 @@ import { compostVenue, venues } from './compostVenues'
 import { SITES } from './sites'
 import { methodDirectory } from './methodPlaces'
 import { methods } from './guideCatalog'
+import { itemsById } from './disposal'
 import { hasCoordinates } from '../lib/guideOptions'
 import { communityListing } from './communityListings'
-import { givePlace, givePlaces, isGiving, itemGroup, serviceDatasets, shopRecords } from './mapFacets'
+import { givePlace, givePlaces, programPlaces, isGiving, itemGroup, serviceDatasets, shopRecords } from './mapFacets'
 import electronics from './electronics-directory.generated.json'
 
 // Only methods with physical locations or directory contacts belong on the map.
 export const mapMethods = methods.filter(m => m.id !== 'collection')
   .map(m => ({ ...m, label: m.id === 'disposal' ? 'DSNY Special Drop-Off' : m.label }))
   .concat({ id: 'goods', label: 'Find goods' })
+export const programMethod = { id: 'programs', label: 'Ongoing events & programs' }
 export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
   .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' }
     : m.id === 'compost' ? { ...m, label: 'Food scraps & compost' } : m)
+  .concat(programMethod)
 export const foodMethods = ['give', 'goods', 'compost'].map(id =>
   id === 'give' ? { id, label: 'Donate food' } : browseMethods.find(method => method.id === id))
 export const methodColors = {
   donate: '#b33674', recycle: '#21834f', 'take-back': '#126dac', disposal: '#af6300',
   compost: '#784e26', repair: '#6741be', reuse: '#087c69', goods: '#bd4c20',
+  programs: '#00747b',
 }
 export const sources = {
   scraps: 'NYC food scrap directory', facility: 'Verified facilities', donation: 'Community directory',
@@ -83,6 +87,13 @@ export const families = {
 const familyByTopic = new Map(Object.entries(families).flatMap(([family, topics]) => topics.map(topic => [topic, family])))
 export const familyOf = category => familyByTopic.get(category) || category || ''
 
+export function restoreProgramFilter(filter) {
+  if (!isGiving(filter.method) || filter.donation || filter.ruleId) return filter
+  if (filter.category === 'Coat drive') return { ...filter, method: 'programs', place: 'drive', category: '' }
+  if (programPlaces[filter.place] || filter.source === 'coats') return { ...filter, method: 'programs' }
+  return filter
+}
+
 // Older links stored the compost location type in the item subcategory.
 export function restoreFoodFilter(filter) {
   const { family, topic, category } = filter
@@ -119,7 +130,7 @@ function serviceFields(method, material, source, terms, group) {
 // A license, a store type or an offer of goods is not an intake list. Only
 // use explicit accepted tags from the donateNYC thrift export for shop rows.
 function itemGroups(service, shop) {
-  if (service.family !== 'Secondhand shops') return [itemGroup(service.family, service.category, service.material)]
+  if (service.family !== 'Secondhand shops') return [itemGroup(service.family, service.category, service.material, itemsById.get(service.itemId))]
   if (service.material !== 'Thrift & consignment' || !shop.accepts) return []
   const tags = shop.accepts.split(',').map(tag => tag.trim().replace('/Furnishings', '')
     .replace('Storage/Haulage Containers', 'Storage Containers').replace('Office Supplies/Stationary', 'Office Supplies')
@@ -271,10 +282,14 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
   return branches.map(row => {
     const { site } = row
     const place = givePlace(row)
+    const program = programPlaces[place]
     for (const service of row.services) {
+      // Keep the original donation method for item guides, but count each
+      // service under only one of the two public browsing options.
+      service.browseMethod = isGiving(service.method) ? (program ? 'programs' : 'give') : service.method
       service.datasets = serviceDatasets(service, site)
       service.items = itemGroups(service, row.shop)
-      service.text += ' ' + normalize([isGiving(service.method) ? givePlaces[place] : '',
+      service.text += ' ' + normalize([isGiving(service.method) ? program || givePlaces[place] : '',
         ...service.items.flatMap(item => [item.family, item.topic])].join(' '))
     }
     return { ...row, place, mapped: hasCoordinates(site),
@@ -287,14 +302,17 @@ const bump = (counts, values) => {
 }
 
 // Counts are per branch, never per tag, per record or per rule.
-export function filterMap(rows, { method, via, family, topic, category, material, place, venue, source, borough, query, scope } = {}) {
+export function filterMap(rows, { method, via, section, family, topic, category, material, place, venue, source, borough, query, scope } = {}) {
   const terms = normalize(query || '').split(' ').filter(Boolean)
-  const venueCounts = new Map(), placeCounts = new Map(), topics = new Map()
+  const venueCounts = new Map(), placeCounts = new Map(), topics = new Map(), sections = new Map()
   const methods = new Map(), groups = new Map(), categories = new Map(), materials = new Map(), origins = new Map()
   const giving = method === 'give'
-  const inFamily = s => s.family === family || s.items.some(item => item.family === family)
-  const inTopic = s => s.items.some(item => item.family === family && item.topic === topic)
-  const matchesItem = s => (!family || inFamily(s)) && (!topic || inTopic(s))
+  const inSection = item => !section || item.sections.includes(section)
+  const inFamily = item => inSection(item) && (!family || item.family === family)
+  const detail = item => family ? item.topic : item.detail
+  const matchesItem = s => (!section && !family && !topic) ||
+    (!section && !topic && s.family === family) ||
+    s.items.some(item => inFamily(item) && (!topic || detail(item) === topic))
   const matchesSource = s => !source || s.datasets.includes(source) || s.source === source
   const results = []
   for (const row of rows) {
@@ -309,8 +327,8 @@ export function filterMap(rows, { method, via, family, topic, category, material
     // Venue/type are local to compost, just as place is local to giving.
     // Switching actions clears these refinements and keeps the item.
     const available = services.filter(s => matchesSource(s) && matchesItem(s))
-    if (available.length) bump(methods, ['', ...available.map(s => s.method), ...(available.some(s => isGiving(s.method)) ? ['give'] : [])])
-    if (method) services = services.filter(s => giving && !via ? isGiving(s.method) : s.method === (via || method))
+    if (available.length) bump(methods, ['', ...available.map(s => s.method), ...available.map(s => s.browseMethod)])
+    if (method) services = services.filter(s => via ? s.method === via : s.browseMethod === method || s.method === method)
     if (!services.length) continue
     // Count the other datasets using the same item and venue, without the current source.
     if ((!place || place === row.place) && (!venue || venue === row.site.venue)) {
@@ -320,12 +338,15 @@ export function filterMap(rows, { method, via, family, topic, category, material
     }
     if (source) services = services.filter(matchesSource)
     if (!services.length) continue
-    bump(groups, ['', ...services.flatMap(s => s.items.map(item => item.family))])
-    if (family) services = services.filter(inFamily)
+    bump(sections, ['', ...services.flatMap(s => s.items.flatMap(item => item.sections))])
+    if (section) services = services.filter(s => s.items.some(inSection))
     if (!services.length) continue
-    if (family) {
-      bump(topics, ['', ...services.flatMap(s => s.items.filter(item => item.family === family && item.topic).map(item => item.topic))])
-      if (topic) services = services.filter(inTopic)
+    bump(groups, ['', ...services.flatMap(s => s.items.filter(inSection).map(item => item.family))])
+    if (family) services = services.filter(s => (!section && s.family === family) || s.items.some(inFamily))
+    if (!services.length) continue
+    if (family || section) {
+      bump(topics, ['', ...services.flatMap(s => s.items.filter(inFamily).map(detail).filter(Boolean))])
+      if (topic) services = services.filter(matchesItem)
       if (!services.length) continue
     }
     bump(categories, ['', ...services.map(service => service.category)])
@@ -340,17 +361,18 @@ export function filterMap(rows, { method, via, family, topic, category, material
     if (place && row.place !== place) continue
     results.push({ ...row, services })
   }
-  return { results, methods, groups, topics, categories, materials, origins, venueCounts, placeCounts }
+  return { results, methods, sections, groups, topics, categories, materials, origins, venueCounts, placeCounts }
 }
 
 export function mapPreset({ layer, shops, method }) {
+  if (layer === 'coat') return { method: 'programs', place: 'drive' }
   if (shops) return {
     method: shops === 'all' ? '' : shops === 'repair' ? 'repair' : 'reuse',
     category: shops === 'resale' ? 'Secondhand dealers' : shops === 'thrift' ? 'Thrift & consignment' : '',
     source: 'shop',
   }
   const preset = {
-    coat: ['donate', 'Coat drive'], food: ['donate', 'Food'], donation: ['donate'],
+    food: ['donate', 'Food'], donation: ['donate'],
     textile: ['donate', 'Clothing & shoes'], ecycle: ['recycle', 'Electronics'],
     compost: ['compost'], safe: ['disposal'], repair: ['repair'], resale: ['reuse'],
   }[layer]
