@@ -130,7 +130,7 @@ async function chat(request, env) {
         const pair = readObject(ai.response)
         if (typeof pair.answerEn === 'string' && typeof pair.answerZh === 'string' && /\p{Script=Han}/u.test(pair.answerZh)) {
           answerEn = pair.answerEn.trim()
-          answerZh = pair.answerZh.trim()
+          answerZh = pair.answerZh.trim().replace(/^[：:\s]+/u, '')
         }
       } else answerEn = typeof ai.response === 'string' ? ai.response.trim() : ''
     } catch { /* Keep the guide usable if the provider is unavailable. */ }

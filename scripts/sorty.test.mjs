@@ -24,7 +24,7 @@ test('Sorty translates questions and answers using the same available model as l
     models.push(model)
     if (args.response_format?.json_schema.properties.answerZh) {
       assert.match(args.messages[1].content, /旧笔记本电脑怎么办/)
-      return { response: { answerEn: 'Use a collection site.', answerZh: '请送到回收点。' } }
+      return { response: { answerEn: 'Use a collection site.', answerZh: ': 请送到回收点。' } }
     }
     return { response: args.response_format ? { id: 'laptop' } : 'Example answer.' }
   }

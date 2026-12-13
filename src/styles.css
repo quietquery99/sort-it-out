@@ -482,6 +482,7 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 /* ============ Map tab ============ */
 .bar2 { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; align-items: center; }
 .minput { padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.bar2.noprint select.minput { max-width: 100%; text-overflow: ellipsis; }
 .mapgrid { display: grid; grid-template-columns: 340px 1fr; height: calc(100vh - 290px); min-height: 520px; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: var(--card); isolation: isolate; }
 .mlist { overflow: auto; border-right: 1px solid var(--line); }
 .mcount { margin: 0; padding: 10px 16px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
