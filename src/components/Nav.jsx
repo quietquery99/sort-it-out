@@ -4,7 +4,7 @@ import { TABS } from '../data/tabs'
 
 // Centered pill menu on computers; bottom bar with "More" on phones.
 // Tabs with `sub` pages (e.g. Learn) open a drop-down on computers and list their pages in "More" on phones.
-export default function Nav({ tab, sub, onTab, theme, onToggleTheme }) {
+export default function Nav({ prepareMap, tab, sub, onTab, theme, onToggleTheme }) {
   const [more, setMore] = useState(false)
   const [drop, setDrop] = useState(null) // id of the tab whose drop-down is open
   const dropRef = useRef(null)
@@ -49,7 +49,7 @@ export default function Nav({ tab, sub, onTab, theme, onToggleTheme }) {
               )}
             </div>
           ) : (
-            <button key={id} className={'tab' + (tab === id ? ' on' : '')} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} title={label}>
+            <button key={id} className={'tab' + (tab === id ? ' on' : '')} onFocus={id === 'map' ? prepareMap : undefined} onMouseEnter={id === 'map' ? prepareMap : undefined} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} title={label}>
               <Icon size={17} aria-hidden="true" /><span className="lbl">{label}</span>
             </button>
           ))}

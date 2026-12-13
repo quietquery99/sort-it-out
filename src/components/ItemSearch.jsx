@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
-import { guideItems, journeyMatches, requestedMethodFor, suggestItems } from '../data/disposal'
+import guideItems from 'virtual:guide-index'
+import { matchItems, requestedMethodFor, suggestItems } from '../data/itemMatching'
 
 // "Which item do you have?" pop-up, shown when a search matches several items.
 function ChooseItem({ query, options, onPick, onClose }) {
@@ -58,7 +59,7 @@ export default function ItemSearch({ initial = '', placeholder, className = 'sea
       if (suggestions.length) setChoices({ query: text, options: suggestions })
       return
     }
-    const { item, options } = journeyMatches(text, guideItems)
+    const { item, options } = matchItems(text, guideItems)
     if (item) onResult(text, item.id)
     else if (options.length > 1) setChoices({ query: text, options })
     else onResult(text, null)

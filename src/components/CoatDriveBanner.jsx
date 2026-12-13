@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ExternalLink, MapPin, X } from 'lucide-react'
+import { ChevronDown, ExternalLink, MapPin, X } from 'lucide-react'
 import { COAT_DRIVE, COAT_DRIVE_SITES, coatDriveIsOn } from '../data/coatDrive'
 
 const KEY = 'coat-drive-banner-closed'
@@ -9,10 +9,14 @@ const pretty = date => new Date(date + 'T12:00').toLocaleDateString('en-US', { m
 // It hides itself after the end date. Closing it hides it until the browser tab is closed.
 export default function CoatDriveBanner({ onMap }) {
   const [closed, setClosed] = useState(() => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } })
+  const [expanded, setExpanded] = useState(false)
   if (closed || !coatDriveIsOn()) return null
   const close = () => { setClosed(true); try { sessionStorage.setItem(KEY, '1') } catch { /* private mode */ } }
   return (
-    <aside className="coat-banner" aria-label="Coat drive">
+    <aside className={'coat-banner' + (expanded ? ' expanded' : '')} aria-label="Coat drive">
+      <button className="coat-short" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        Coat drive happening now! <ChevronDown size={16} aria-hidden="true" />
+      </button>
       <p>
         <b>Coat drive happening now!</b> Donate warm coats to the {COAT_DRIVE.name}, {pretty(COAT_DRIVE.start)} to {pretty(COAT_DRIVE.end)}.
       </p>

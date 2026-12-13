@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, LayoutGrid, LocateFixed, MapPin, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
-import { filterMap, mapDirectory, mapSections, browseMethods, methodColors, mostCommonPinColor, mapPreset, sources, familyOf,
+import { boroughs } from '../data/mapOptions'
+import { hasListedIntake, filterMap, mapDirectory, mapSections, browseMethods, methodColors, mostCommonPinColor, mapPreset, sources, familyOf,
   communityDropOffs, foodMethods, foodFamily, restoreFoodFilter, restoreProgramFilter } from '../data/mapPlaces'
 import { datasets, givePlaces, isGiving, programPlaces } from '../data/mapFacets'
 import { smartBin, venues } from '../data/compostVenues'
@@ -14,8 +15,7 @@ import MapResults from './MapResults'
 import SuggestForm from './SuggestForm'
 
 const count = n => (n || 0).toLocaleString('en-US')
-const blank = { method: '', section: '', family: '', topic: '', category: '', material: '', place: '', venue: '', source: '', borough: '', query: '' }
-const boroughs = ['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island']
+const blank = { method: '', section: '', family: '', topic: '', category: '', material: '', place: '', venue: '', source: '', borough: '', query: '', listed: false }
 const compostLocations = { bin: smartBin, ...venues }
 
 function FoodHint({ method }) {
@@ -53,9 +53,17 @@ function Chip({ active, icon: Icon, number, color, children, ...props }) {
 }
 
 function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter }) {
+  const [expanded, setExpanded] = useState(false)
+  const trigger = useRef(null)
+  function closeFilters() {
+    setExpanded(false)
+    trigger.current.focus({ preventScroll: true })
+    trigger.current.scrollIntoView({ block: 'center' })
+  }
   const [guide, setGuide] = useState(selection)
   const [filters, setFilters] = useState(() => {
-    const next = { ...blank, ...initial }
+    const next = { ...blank }
+    for (const key of Object.keys(blank)) next[key] = initial[key] ?? blank[key]
     if (selection) next.method = selection.method
     else if (isGiving(next.method) && !next.category && !next.material && !next.family && !next.source) next.method = 'give'
     return next
@@ -74,7 +82,9 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const menu = useMemo(() => filterMap(data.rows, criteria), [data.rows, criteria])
   const scoped = useMemo(() => guide ? filterMap(data.rows, { ...criteria, scope: guide.scope }) : menu,
     [data.rows, guide, criteria, menu])
-  const results = scoped.results
+  const secondhand = giving && place === 'secondhand' && !guide
+  const listedShops = useMemo(() => secondhand ? scoped.results.filter(hasListedIntake) : [], [secondhand, scoped.results])
+  const results = secondhand && filters.listed ? listedShops : scoped.results
   const compost = method === 'compost'
   const compostColor = useMemo(() => compost ? mostCommonPinColor(results) : undefined, [compost, results])
   const programs = method === 'programs'
@@ -88,17 +98,26 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   if (selectedOnly && topics.length) topics.push([topic, scoped.topics.get(topic) || 0])
   const showTopics = !guide && !compost && !programs && !food && topics.length > 0
   const places = Object.entries(givePlaces).filter(([id]) => scoped.placeCounts.has(id) || id === place)
-  const narrowed = method || section || family || category || source || query || borough || material || guide
+  const active = [guide?.name || browseMethods.find(m => m.id === method)?.label, section, topic, family,
+    venue ? venues[venue]?.label : category, givePlaces[place] || programPlaces[place], material,
+    borough, datasets[source] || sources[source], filters.listed && 'Listed items only'].filter(Boolean)
+  const narrowed = active.length > 0 || query || distance.position || distance.message
+  function reset() {
+    distance.clear()
+    change(blank)
+  }
   function change(patch) {
     const next = { ...filters, ...patch }
     if ((next.category || next.topic) !== communityDropOffs) next.venue = ''
-    if ('method' in patch || 'section' in patch || 'family' in patch || 'category' in patch || 'topic' in patch) next.place = ''
+    if ('method' in patch || (!filters.listed && ('section' in patch || 'family' in patch || 'category' in patch || 'topic' in patch))) next.place = ''
+    if (next.place !== 'secondhand') next.listed = false
     setFilters(next)
-    if (guide && !('method' in patch) && !('source' in patch)) return
-    if (['method', 'source', 'section', 'family', 'category', 'topic', 'material', 'venue', 'place'].some(key => key in patch)) {
-      setGuide(null)
-      onFilter(next)
+    if (guide && !('method' in patch) && !('source' in patch)) {
+      onFilter({ ...next, itemId: initial.itemId, ruleId: initial.ruleId, donation: initial.donation })
+      return
     }
+    setGuide(null)
+    onFilter(next)
   }
   function chooseSection(label) {
     change({ section: label, family: '', topic: '', category: '', material: '' })
@@ -112,29 +131,39 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
     change({ method: id, family: nextFamily, category: '', topic, material: '' })
   }
   return <>
-    <div className="bar2 search-tools map-search">
+    <div className={'bar2 search-tools map-search' + (expanded ? ' expanded' : '')}>
       <label className="dsearch"><Search size={20} aria-hidden="true" />
         <input type="search" value={query} onChange={e => change({ query: e.target.value })} placeholder="Search places, items or ZIP" aria-label="Search places" />
       </label>
-      <select className="minput" aria-label="Borough" value={borough} onChange={e => change({ borough: e.target.value })}>
+      <button type="button" ref={trigger} className={'map-mobile btn filter-switch' + (expanded ? ' primary' : '')}
+        aria-expanded={expanded} aria-controls={guide ? 'place-filters borough-filter' : 'place-filters borough-filter source-filter'} onClick={() => setExpanded(!expanded)}>
+        <SlidersHorizontal size={16} />Filters{active.length > 0 && ' (' + active.length + ')'}
+      </button>
+      <select className="minput" id="borough-filter" aria-label="Borough" value={borough} onChange={e => change({ borough: e.target.value })}>
         <option value="">All boroughs</option>
         {boroughs.map(label => <option key={label}>{label}</option>)}
       </select>
-      {!guide && <select className="minput" aria-label="Dataset sources" value={source}
+      {!guide && <select className="minput" id="source-filter" aria-label="Dataset sources" value={source}
         onChange={e => change({ source: e.target.value })}>
         <option value="">Dataset sources</option>
         {source && !datasets[source] && <option value={source}>{sources[source]}</option>}
         {Object.entries(datasets).filter(([key]) => menu.origins.has(key) || source === key).map(([key, name]) =>
           <option value={key} key={key}>{name} ({count(menu.origins.get(key))})</option>)}
       </select>}
-      <button className="btn" disabled={distance.pending} onClick={distance.request}><LocateFixed size={16} />Near me</button>
-      <button className="btn primary" onClick={() => setForm(true)}><Plus size={16} />Suggest a place</button>
+      <button className={'btn near-me' + (distance.position ? ' primary' : '')} aria-pressed={!!distance.position}
+        disabled={distance.pending} onClick={distance.position ? distance.clear : distance.request}><LocateFixed size={16} />Near me</button>
+      <button className="btn primary map-suggest" aria-label="Suggest a place" onClick={() => setForm(true)}><Plus size={16} /><span>Suggest<span className="map-suggest-more"> a place</span></span></button>
     </div>
     {distance.message && <p className="muted small" role="status">{distance.message}</p>}
-    <div className={'filter-panel map-filters' + (giving ? ' map-giving' : '')}>
+    {!expanded && narrowed && <div className="map-mobile filter-recap">
+      <span>{active.join(' · ') || (distance.position ? 'Closest first' : 'Search results')}</span>
+      <button className="linkish" onClick={reset}>Clear filters</button>
+    </div>}
+    <div id="place-filters" className={'filter-panel map-filters' + (giving ? ' map-giving' : '') + (expanded ? ' expanded' : '')}
+      onKeyDown={e => { if (expanded && e.key === 'Escape') closeFilters() }}>
       <div className="filter-caption">
         <strong>What would you like to do?</strong>
-        {narrowed && <button className="linkish" onClick={() => change(blank)}>Clear filters</button>}
+        {narrowed && <button className="linkish" onClick={reset}>Clear filters</button>}
       </div>
       <div className="cats filter-toggles map-methods" role="group" aria-label="Filter by method">
         <Chip active={!method} number={menu.methods.get('') || 0} icon={method ? LayoutGrid : Check} onClick={() => chooseMethod('')}>All methods</Chip>
@@ -207,14 +236,19 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
           {places.map(([id, label]) => <Chip key={id} active={place === id} number={scoped.placeCounts.get(id) || 0}
             onClick={() => change({ place: id })}>{label}</Chip>)}
         </div>
+        {secondhand && <label className="intake-toggle">
+          <input type="checkbox" checked={filters.listed} onChange={e => change({ listed: e.target.checked })} />
+          Only shops with listed items ({count(listedShops.length)})
+        </label>}
         {place === 'textile' && <p className="filter-status">Check drop-off hours before visiting. Some sites have scheduled collections.</p>}
       </div>}
       {!guide && linked.length > 0 && <div className="map-selected">
         <strong>{linked.join(' · ')}</strong>
         <button className="linkish" onClick={() => change({ method, category: '', material: '', family: '', topic: '' })}>Clear linked filter</button>
       </div>}
+      <button className="map-mobile btn primary show-locations" onClick={closeFilters}>Show {count(results.length)} {results.length === 1 ? 'listing' : 'listings'}</button>
     </div>
-    <MapResults rows={results} programs={programs} section={section} family={family} topic={topic} position={distance.position} theme={theme} date={data.date} onOpenItem={onOpenItem} fromGuide={Boolean(guide)} />
+    <MapResults rows={results} programs={programs} position={distance.position} theme={theme} date={data.date} onOpenItem={onOpenItem} fromGuide={Boolean(guide)} />
     <p className="muted small map-credit">
       {data.date && <>Shop listings · {data.date} · NYC DCWP, donateNYC and <a href={data.license} target="_blank" rel="noreferrer">{data.attribution}</a>. </>}
       Confirm services and hours before visiting. Distances are straight-line.
@@ -228,7 +262,7 @@ export default function MapView({ presetLayer, presetShops, presetFilter, preset
   const [attempt, setAttempt] = useState(0)
   const [initial] = useState(() => {
     const filter = presetFilter
-      ? restoreProgramFilter(restoreFoodFilter(presetFilter)) : mapPreset({ layer: presetLayer, shops: presetShops })
+      ? restoreProgramFilter(restoreFoodFilter(presetFilter)) : presetDisposal || (presetDonation ? { donation: presetDonation } : mapPreset({ layer: presetLayer, shops: presetShops }))
     // Old household links used an intermediate family before the item subcategory.
     if (filter.section === 'Household goods' && filter.family) return { ...filter, family: '' }
     if (filter.category === 'Books & hobbies') return { ...filter, family: filter.category, category: '' }
@@ -242,17 +276,14 @@ export default function MapView({ presetLayer, presetShops, presetFilter, preset
   useEffect(() => {
     let active = true
     loadDirectory().then(result => { if (active) setData(result) })
-      .catch(() => { directoryRequest = null; if (active) setData({ rows: mapDirectory([]), failed: 'Additional' }) })
+      .catch(() => { if (active) setData({ rows: mapDirectory([]), failed: 'Additional' }) })
     return () => { active = false }
   }, [attempt])
-  function changeFilter(next) {
-    onFilter({ method: next.method, section: next.section, family: next.family, topic: next.topic, category: next.category, place: next.place, venue: next.venue, source: next.source, material: next.material })
-  }
   return <section className="map-page shop-directory">
     <h1 className="page-h">Find a place</h1>
     {!data ? <p role="status">Loading locations…</p> : <>
       {data.failed && <p role="alert">{data.failed} listings could not be loaded. <button className="btn" onClick={() => setAttempt(n => n + 1)}>Try again</button></p>}
-      <FacilityBrowser data={data} theme={theme} initial={initial} selection={selection} onFilter={changeFilter} onOpenItem={onOpenItem} />
+      <FacilityBrowser data={data} theme={theme} initial={initial} selection={selection} onFilter={onFilter} onOpenItem={onOpenItem} />
     </>}
   </section>
 }

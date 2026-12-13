@@ -6,7 +6,7 @@ import { STREAMS } from '../src/data/streams.js'
 
 const publishedGuideItems = withManualItems(generatedGuideItems)
 
-const MODEL = '@cf/meta/llama-3.1-8b-instruct'
+const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const LANGS = { English: 'en', Spanish: 'es', Chinese: 'zh', Russian: 'ru', Bengali: 'bn', 'Haitian Creole': 'ht', Yiddish: 'yi' }
 const PAMPHLET = [
   'Sort it right',
@@ -36,7 +36,7 @@ async function translateLong(env, text, lang) {
 // AI picks ONE catalog entry. It never writes rules itself.
 async function matchOne(env, text, entries = ITEMS) {
   const catalog = entries.map(i => `${i.id}: ${i.name} (${i.keywords || i.aliases.join(', ')})`).join('\n')
-  const ai = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+  const ai = await env.AI.run(MODEL, {
     messages: [
       { role: 'system', content: `You match what a New York City resident wants to throw away to exactly ONE entry in our catalog. Reply with JSON only: {"id":"<catalog id or none>","why":"<one short sentence, max 20 words>"}. Use "none" if nothing fits. Never add rules or facts.\n\nCatalog:\n${catalog}` },
       { role: 'user', content: text },
@@ -54,17 +54,21 @@ async function matchOne(env, text, entries = ITEMS) {
 
 // Fast keyword search first (free and instant).
 const STOP = new Set(['the','and','can','how','what','where','does','that','this','with','from','into','have','put','get','rid','out','throw','away','old','your','you','for','are','not','but','curb','is','it','my','do','on','in','to','of','or','an','at','be','go','goes','should','would','could','there','their','when','why','who','about','any','some','just','like','want','need'])
+function tokens(text) {
+  return (text.toLowerCase().match(/[a-z0-9]+/g) || [])
+    .map(w => w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 3 && !w.endsWith('ss') && w.endsWith('s') ? w.slice(0, -1) : w)
+}
 function keywordTop(text, n = 4) {
-  const words = (text.toLowerCase().match(/[a-z0-9]+/g) || [])
-    .filter(w => w.length > 1 && !STOP.has(w))
-    .map(w => (w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.endsWith('s') ? w.slice(0, -1) : w))
+  const words = tokens(text).filter(w => w.length > 1 && !STOP.has(w))
   if (!words.length) return []
-  return ITEMS
+  const ranked = ITEMS
     .map(i => {
-      const h = (i.name + ' ' + i.keywords).toLowerCase(), nm = i.name.toLowerCase()
+      const nm = tokens(i.name)
+      const h = [...nm, ...tokens(i.keywords)]
       return { i, s: words.reduce((a, w) => a + (h.includes(w) ? 1 : 0) + (nm.includes(w) ? 1 : 0), 0) }
     })
-    .filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map(x => x.i)
+    .filter(x => x.s > 0).sort((a, b) => b.s - a.s)
+  return ranked.filter(x => x.s === ranked[0].s).slice(0, n).map(x => x.i)
 }
 
 /* ---------------- routes ---------------- */
@@ -92,24 +96,29 @@ async function chat(request, env) {
     try { const m = await matchOne(env, qEn); if (m) items = [ITEMS.find(i => i.id === m.id)] } catch { /* fall through */ }
   }
 
-  let answerEn
+  let answerEn, fallback = false
   if (!items.length) {
+    fallback = true
     answerEn = 'I’m not sure about that one. Try the Disposal tab, check the DSNY website, or call 311.'
   } else {
     const context = items.map(i => `- ${i.name} [${STREAMS[i.stream].name}]: ${i.steps.join(' ')} Why it matters: ${i.impact}`).join('\n')
     try {
       const ai = await env.AI.run(MODEL, {
         messages: [
-          { role: 'system', content: 'You are Sorty, a friendly New York City pigeon who helps residents sort waste. Answer ONLY using the CONTEXT. Reply in at most 3 short sentences of plain spoken English: no lists, no emojis, no markdown. If the context does not answer the question, say you are not sure and suggest the DSNY website or 311. If the question is about pickup days, the map, donating, or reporting a problem, point to the Pickup, Map, Donate or Report tab. Never invent rules, dates, phone numbers or addresses.' },
+          { role: 'system', content: 'You are Sorty, a friendly New York City pigeon who helps residents sort waste. Answer ONLY using the CONTEXT. Reply in at most 3 short sentences of plain spoken English: no lists, no emojis, no markdown. If the context does not answer the question, say you are not sure and suggest the DSNY website or 311. If the question is about pickup days, the map, donating, or reporting a problem, point to Pick Up Times, Map, Disposal or Report an issue. Never invent rules, dates, phone numbers or addresses.' },
           { role: 'user', content: `CONTEXT:\n${context}\n\nQUESTION: ${qEn}` },
         ],
         max_tokens: 160, temperature: 0.2,
       })
-      answerEn = String(ai.response || '').trim() || 'I’m not sure about that one. Try the Disposal tab.'
-    } catch { return json({ error: 'AI unavailable' }, 502) }
+      answerEn = typeof ai.response === 'string' ? ai.response.trim() : ''
+    } catch { /* Keep the guide usable if the provider is unavailable. */ }
+    if (!answerEn) {
+      fallback = true
+      answerEn = 'I can’t answer right now. Open a matching item below to check the disposal guide.'
+    }
   }
   const answer = await translateLong(env, answerEn, lang)
-  return json({ answer, answerEn, ids: items.slice(0, 2).map(i => i.id), rtl: lang === 'yi' })
+  return json({ answer, answerEn, fallback, queryEn: qEn, ids: items.slice(0, 2).map(i => i.id), rtl: lang === 'yi' })
 }
 
 // POST /api/brief: facts come from our data; the AI writes 3 sentences from them; then we translate.
@@ -128,8 +137,9 @@ async function brief(request, env) {
         { role: 'user', content: `District: ${d.name}\nMonth: ${facts.month}\nCurbside waste collected: ${facts.total} tons (trash ${facts.refuse}, paper ${facts.paper}, metal/glass/plastic ${facts.mgp}, organics ${facts.organics})\nRecycled or composted: ${facts.diversion}% (citywide potential 75%)` },
       ], max_tokens: 220,
     })
-    en = ai.response
-  } catch { return json({ error: 'The AI service is not available right now. Run npx wrangler login and try again.' }, 502) }
+    en = ai.response?.trim()
+    if (!en) throw new Error('Empty response')
+  } catch { return json({ error: 'The AI service is not available right now. Please try again later.' }, 502) }
   const summary = await translateLong(env, en, lang)
   const pamphlet = await Promise.all(PAMPHLET.map(s => tr(env, s, 'en', lang)))
   return json({ facts, language, rtl: lang === 'yi', summary, pamphlet })

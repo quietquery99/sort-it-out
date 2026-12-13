@@ -2,6 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Mic, Square, Volume2, VolumeX, Send, X } from 'lucide-react'
 import { SortyArt } from './Sorty'
 import { ITEMS } from '../data/items'
+import guideIndex from 'virtual:guide-index'
+import { matchItems } from '../data/itemMatching'
+
+function matches(question, ids = []) {
+  const found = matchItems(question, guideIndex).options
+  const choices = found.length ? found : ids.map(id => ITEMS.find(i => i.id === id)).filter(Boolean)
+  return choices.slice(0, 4).map(({ id, name }) => ({ id, name }))
+}
 
 // [language name, speech code]. An empty code means browsers don't offer speech for it.
 const LANGS = [['English', 'en-US'], ['Spanish', 'es-ES'], ['Chinese', 'zh-CN'], ['Russian', 'ru-RU'], ['Bengali', 'bn-IN'], ['Haitian Creole', ''], ['Yiddish', '']]
@@ -34,6 +42,9 @@ export default function VoicePanel({ onClose, onOpenItem }) {
   const [speakOn, setSpeakOn] = useState(true)
   const [note, setNote] = useState('')
   const rec = useRef(null), endRef = useRef(null)
+  const request = useRef(null)
+  const muted = useRef(false)
+  useEffect(() => () => { request.current?.abort(); rec.current?.abort?.() }, [])
   const code = LANGS.find(l => l[0] === lang)[1]
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [log, busy])
@@ -43,7 +54,7 @@ export default function VoicePanel({ onClose, onOpenItem }) {
     if (!s) return
     const f = () => s.getVoices()
     f(); s.addEventListener('voiceschanged', f)
-    return () => { s.removeEventListener('voiceschanged', f); s.cancel(); rec.current?.abort?.() }
+    return () => { s.removeEventListener('voiceschanged', f); s.cancel() }
   }, [])
 
   async function ask(q) {
@@ -51,17 +62,28 @@ export default function VoicePanel({ onClose, onOpenItem }) {
     if (!s || busy) return
     window.speechSynthesis?.cancel(); setNote(''); setText('')
     setLog(l => [...l, { who: 'you', text: s }]); setBusy(true)
+    const controller = new AbortController()
+    request.current = controller
+    const timeout = setTimeout(() => controller.abort('timeout'), 20000)
     try {
-      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: s, language: lang }) })
+      const res = await fetch('/api/chat', { signal: controller.signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: s, language: lang }) })
       const d = await res.json()
-      if (!res.ok) throw new Error('AI unavailable')
-      setLog(l => [...l, { who: 'bot', text: d.answer, ids: d.ids, rtl: d.rtl }])
-      if (speakOn && !speak(d.answer, code))
+      if (!res.ok || !d.answer?.trim()) throw new Error('AI unavailable')
+      const options = matches(d.queryEn || s, d.ids)
+      setLog(l => [...l, { who: 'bot', text: d.answer, options, rtl: d.rtl, code, search: d.fallback || !options.length }])
+      if (d.fallback) setText(t => t || s)
+      if (!muted.current && !speak(d.answer, code))
         setNote(code ? 'This device has no voice for that language, so I’ll show the text only.' : 'Spoken replies aren’t available in this language yet. The text is above.')
     } catch {
-      setLog(l => [...l, { who: 'bot', text: 'Sorry, I couldn’t answer just now. Try the Disposal tab.' }])
+      if (controller.signal.aborted && controller.signal.reason !== 'timeout') return
+      setText(t => t || s)
+      setLog(l => [...l, { who: 'bot', code, options: matches(s), search: true,
+        text: lang === 'Chinese' ? '暂时无法回答。你可以打开物品指南，或稍后重试。' : 'I can’t answer right now. Check the disposal guide or try again.' }])
+    } finally {
+      clearTimeout(timeout)
+      request.current = null
+      setBusy(false)
     }
-    setBusy(false)
   }
 
   function listen() {
@@ -85,7 +107,7 @@ export default function VoicePanel({ onClose, onOpenItem }) {
         <select className="vsel" value={lang} onChange={e => { window.speechSynthesis?.cancel(); setLang(e.target.value); setNote('') }} aria-label="Language">
           {LANGS.map(l => <option key={l[0]}>{l[0]}</option>)}
         </select>
-        <button className="xbtn" onClick={() => { window.speechSynthesis?.cancel(); setSpeakOn(s => !s) }} aria-pressed={speakOn} aria-label={speakOn ? 'Mute spoken replies' : 'Turn on spoken replies'}>
+        <button className="xbtn" onClick={() => { window.speechSynthesis?.cancel(); muted.current = speakOn; setSpeakOn(!speakOn) }} aria-pressed={speakOn} aria-label={speakOn ? 'Mute spoken replies' : 'Turn on spoken replies'}>
           {speakOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
         </button>
         <button className="xbtn" onClick={onClose} aria-label="Close"><X size={17} /></button>
@@ -97,8 +119,9 @@ export default function VoicePanel({ onClose, onOpenItem }) {
             {m.text}
             {m.who === 'bot' && i > 0 && (
               <span className="mact">
-                <button onClick={() => { if (!speak(m.text, code)) setNote('No voice available for this language here.') }}>Replay</button>
-                {m.ids?.map(id => <button key={id} onClick={() => onOpenItem(id)}>Open: {ITEMS.find(x => x.id === id)?.name}</button>)}
+                <button onClick={() => { if (!speak(m.text, m.code)) setNote('No voice available for this language here.') }}>Replay</button>
+                {m.options?.map(item => <button key={item.id} onClick={() => onOpenItem(item.id)}>Open: {item.name}</button>)}
+                {m.search && <button onClick={() => { onClose(); onOpenItem() }}>Browse disposal guide</button>}
               </span>
             )}
           </div>

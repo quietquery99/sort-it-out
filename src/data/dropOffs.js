@@ -1,5 +1,5 @@
-import targetStores from './target-stores.generated.json'
-import retailers from './film-retailers.json'
+import targetStores from './target-stores.generated.json' with { type: 'json' }
+import retailers from './film-retailers.json' with { type: 'json' }
 import { filmPrograms, filmSources } from './filmPrograms.js'
 
 // Extend the existing KB by rule ID. These programs publish one acceptance

@@ -3,7 +3,7 @@ import Scene from './Scene'
 import ItemSearch from './ItemSearch'
 import { SortyArt } from './Sorty'
 import { STREAMS } from '../data/streams'
-import { catalog, guideItems } from '../data/disposal'
+import guideItems from 'virtual:guide-index'
 
 const IDEAS = ['Old fridge', 'Lithium battery', 'Greasy pizza box', 'Sofa', 'Paint']
 
@@ -38,8 +38,8 @@ function BinIcon({ color }) {
   )
 }
 
-export default function Home({ onLookup, onTab, onSorty }) {
-  const journey = catalog.items.length > 0
+export default function Home({ prepareMap, onLookup, onTab, onSorty }) {
+  const journey = guideItems.length > 0
 
   return (
     <>
@@ -65,7 +65,7 @@ export default function Home({ onLookup, onTab, onSorty }) {
       <h2 className="h2">Everything in one place</h2>
       <section className="tiles">
         {TILES.map(([id, title, desc, Icon, color]) => (
-          <button key={id} className="tile" style={{ '--c': color }} onClick={() =>
+          <button key={id} className="tile" onFocus={id === 'map' ? prepareMap : undefined} onMouseEnter={id === 'map' ? prepareMap : undefined} style={{ '--c': color }} onClick={() =>
             id === 'district' || id === 'quiz' ? onTab('learn', id) : onTab(id)}>
             <span className="ic"><Icon size={24} aria-hidden="true" /></span>
             <b>{title}</b>

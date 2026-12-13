@@ -1,16 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, CalendarDays, ExternalLink, MapPin, Search, Trash2, Recycle, Leaf, Armchair, Refrigerator } from 'lucide-react'
 import { CircleMarker, MapContainer, Polygon, Tooltip, useMapEvents } from 'react-leaflet'
 import { areas, boroughs, districts, daysOfWeek, nextDate, pickupDays, streams, collectionData, collectionGuide } from '../data/zones'
 import { addressChoices, areaAt, loadAreas } from '../lib/collectionAreas'
 import BasemapTiles from './BasemapTiles'
 
-// Only the schedule area is shared between guides. Street addresses stay in the search controls.
-const AreaContext = createContext(null)
-export function PickupProvider({ theme, children }) {
-  const [areaId, setAreaId] = useState('')
-  return <AreaContext.Provider value={{ areaId, setAreaId, theme }}>{children}</AreaContext.Provider>
-}
+import { AreaContext } from './PickupProvider'
 
 // Keep the highlighted area and address candidates in the same Leaflet instance.
 function BlockPicker({ point, choices, onPoint, polygons, areaId, draft }) {

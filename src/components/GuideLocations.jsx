@@ -6,21 +6,29 @@ import { hasCoordinates, placeDirections, placeHours } from '../lib/guideOptions
 export function usePlaceDistance() {
   const [position, setPosition] = useState(null)
   const [message, setMessage] = useState('')
-  const pending = useRef(false)
+  const pending = useRef(null)
   function request() {
     if (pending.current) return
-    pending.current = true
+    const id = Symbol()
+    pending.current = id
     setMessage('Finding your location…')
     locate(point => {
-      pending.current = false
+      if (pending.current !== id) return
+      pending.current = null
       setPosition(point)
       setMessage('')
     }, error => {
-      pending.current = false
+      if (pending.current !== id) return
+      pending.current = null
       setMessage(error)
     })
   }
-  return { position, message, request, pending: pending.current }
+  function clear() {
+    pending.current = null
+    setPosition(null)
+    setMessage('')
+  }
+  return { position, message, request, clear, pending: Boolean(pending.current) }
 }
 
 // Preserve source order until the visitor requests directions by distance.

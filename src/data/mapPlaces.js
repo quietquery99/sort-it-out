@@ -1,7 +1,8 @@
 import { compostVenue, smartBin, venues } from './compostVenues'
 import { SITES } from './sites'
 import { methodDirectory } from './methodPlaces'
-import { methods } from './guideCatalog'
+import { mapMethods, communityDropOffs } from './mapOptions'
+export { mapMethods, sources, communityDropOffs } from './mapOptions'
 import { categoryGroups, itemsById } from './disposal'
 import { hasCoordinates } from '../lib/guideOptions'
 import { communityListing } from './communityListings'
@@ -11,10 +12,6 @@ import electronics from './electronics-directory.generated.json'
 // Recyclables stays in the guide and in item searches, but has no map filter.
 export const mapSections = [...categoryGroups.keys()].filter(label => label !== 'Recyclables')
 
-// Only methods with physical locations or directory contacts belong on the map.
-export const mapMethods = methods.filter(m => m.id !== 'collection')
-  .map(m => ({ ...m, label: m.id === 'disposal' ? 'DSNY Special Drop-Off' : m.label }))
-  .concat({ id: 'goods', label: 'Find goods' })
 export const programMethod = { id: 'programs', label: 'Ongoing events & programs' }
 export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
   .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' }
@@ -44,11 +41,6 @@ export function mostCommonPinColor(rows) {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]
 }
 
-export const sources = {
-  scraps: 'NYC food scrap directory', facility: 'Verified facilities', donation: 'Community directory',
-  program: 'Operator programs', shop: 'Shop directory', electronics: 'NYC electronics directory',
-  textiles: 'DSNY textile directory',
-}
 export const textilesSource = 'https://www.nyc.gov/site/dsny/collection/get-rid-of/clothing-household-fabrics-accessories.page'
 export const electronicsSource = 'https://data.cityofnewyork.us/Environment/Electronics-Drop-Off-Locations-in-NYC/wshr-5vic'
 
@@ -90,7 +82,6 @@ const categories = {
 }
 // A family is the resident-facing category. Its narrower topics retain the original
 // service evidence, so a place selling used books need not accept book donations.
-export const communityDropOffs = 'Community drop-offs'
 export const compostTypes = [communityDropOffs, smartBin.label]
 export const foodFamily = 'Food & beverages'
 export const families = {
@@ -383,6 +374,23 @@ const bump = (counts, values) => {
   for (const key of new Set(values)) counts.set(key, (counts.get(key) || 0) + 1)
 }
 
+// Only matched donation or resale services can establish listed intake.
+// A dealer license, items for sale, or an unrelated repair service cannot.
+export function hasListedIntake(row) {
+  return row.services.some(s => isGiving(s.method) && s.items.length > 0 &&
+    s.material !== 'Check with store' && (s.source !== 'shop' || s.datasets.includes('donatenyc')))
+}
+
+export function prioritizeIntake(rows) {
+  const first = [], unconfirmed = []
+  for (const row of rows) {
+    const resale = row.place === 'secondhand' && row.services.every(s => isGiving(s.method))
+    if (resale && !hasListedIntake(row)) unconfirmed.push(row)
+    else first.push(row)
+  }
+  return first.concat(unconfirmed)
+}
+
 // Counts are per branch, never per tag, per record or per rule.
 export function filterMap(rows, { method, via, section, family, topic, category, material, place, venue, source, borough, query, scope } = {}) {
   const terms = normalize(query || '').split(' ').filter(Boolean)
@@ -450,17 +458,4 @@ export function filterMap(rows, { method, via, section, family, topic, category,
   return { results, methods, sections, groups, topics, categories, materials, origins, venueCounts, placeCounts }
 }
 
-export function mapPreset({ layer, shops, method }) {
-  if (layer === 'coat') return { method: 'programs', place: 'drive' }
-  if (shops) return {
-    method: shops === 'all' ? '' : shops === 'repair' ? 'repair' : 'reuse',
-    category: shops === 'resale' ? 'Secondhand dealers' : shops === 'thrift' ? 'Thrift & consignment' : '',
-    source: 'shop',
-  }
-  const preset = {
-    food: ['donate', 'Food'], donation: ['donate'],
-    textile: ['donate', 'Clothing & shoes'], ecycle: ['recycle', 'Electronics'],
-    compost: ['compost'], safe: ['disposal'], repair: ['repair'], resale: ['reuse'],
-  }[layer]
-  return { method: preset?.[0] || method || '', category: preset?.[1] || '', source: '' }
-}
+export { mapPreset } from './mapOptions'

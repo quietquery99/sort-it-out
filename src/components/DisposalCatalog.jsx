@@ -40,18 +40,15 @@ function Rule({ item, option, expanded, distance, onMap }) {
   const facts = optionFacts(option)
   const pickup = ruleStreams(rule)
   const links = optionLinks(option)
-  if (!rule && restricted) return <div className="disposal-rule">
-    <b>{option.title}</b><p className="journey-description">{donation.caution}</p>
-  </div>
   return (
     <details className="disposal-rule" open={show} onToggle={event => setShow(event.currentTarget.open)}>
       <summary><b>{option.title}</b> <span className={prohibited || restricted ? 'disposal-warning' : 'muted'}>{rule?.status || (restricted ? 'Restricted' : 'Check acceptance')}</span>
-        {places.length > 0 && !(show && donation) && <span className="rule-place-count"><MapPin size={14} aria-hidden="true" />
-          {places.length} {places.some(place => place.directory) ? (places.length === 1 ? 'listing' : 'listings') : places.length === 1 ? 'location' : 'locations'}
-        </span>}
-        <small className="journey-description">{optionDescription(option)}</small>
       </summary>
       {show && <div className="guide-rule-body">
+        <p className="journey-step">{optionDescription(option)}</p>
+        {places.length > 0 && !donation && <span className="rule-place-count"><MapPin size={14} aria-hidden="true" />
+          {places.length} {places.some(place => place.directory) ? (places.length === 1 ? 'listing' : 'listings') : places.length === 1 ? 'location' : 'locations'}
+        </span>}
         {(facts.length > 0 || pickup.length > 0) && <div className="guide-facts">
           {facts.length > 0 && <dl>{facts.map(([field, value]) =>
             <div key={value}><dt>{fieldLabels[field] || field}</dt><dd>{value}</dd></div>)}</dl>}
@@ -114,10 +111,10 @@ function ItemDetail({ item: open, onBackToMap, method, onClose, autoFocus, onMap
   )
 }
 
-export default function DisposalCatalog({ onBackToMap, initial, initialId, initialMethod, onMap, onItemUrl, onMethodUrl, onGuide }) {
-  const [q, setQ] = useState(initial || '')
-  const [category, setCategory] = useState(itemsById.get(initialId)?.category || '')
-  const [subcategory, setSubcategory] = useState(itemsById.get(initialId)?.subcategory || '')
+export default function DisposalCatalog({ onBackToMap, saved, initialId, initialMethod, onMap, onChange, onGuide }) {
+  const [q, setQ] = useState(saved?.query || '')
+  const [category, setCategory] = useState(saved?.category ?? itemsById.get(initialId)?.category ?? '')
+  const [subcategory, setSubcategory] = useState(saved?.subcategory ?? itemsById.get(initialId)?.subcategory ?? '')
   const [open, setOpen] = useState(() => itemsById.get(initialId) || null)
   const detail = useRef(null)
   useEffect(() => {
@@ -125,10 +122,14 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
     detail.current.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [initialId])
   const [method, setMethod] = useState(initialMethod || '')
-  const [sort, setSort] = useState('subcategory')
+  const [sort, setSort] = useState(saved?.sort || 'subcategory')
   const [busy, setBusy] = useState(false)
-  const [layout, setLayout] = useState('list')   // 'list' or 'tiles' (the switch above the items)
+  const [layout, setLayout] = useState(saved?.layout || 'list')   // 'list' or 'tiles' (the switch above the items)
   const [message, setMessage] = useState('')
+  // A browser history entry keeps the search private to this tab, including on reload.
+  useEffect(() => {
+    onChange({ item: open?.id, method, query: q, category, subcategory, sort, layout })
+  }, [open, method, q, category, subcategory, sort, layout, onChange])
   const matches = useMemo(() => searchItems(guideItems, q), [q])
   const methodMatches = method ? matches.filter(item => item.methods.includes(method)) : matches
   const counts = groupItems(methodMatches)
@@ -149,18 +150,15 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
   function filterMethod(value) {
     close()
     setMethod(value)
-    onMethodUrl(value)
     setMessage('')
   }
 
   function select(item) {
     setOpen(item)
-    onItemUrl(item.id)
   }
 
   function close() {
     setOpen(null)
-    onItemUrl(null)
   }
 
   function switchLayout(next) {
@@ -174,7 +172,7 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
     const escape = event => { if (event.key === 'Escape') close() }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [open, onItemUrl])
+  }, [open])
 
   async function ask(event) {
     event.preventDefault()

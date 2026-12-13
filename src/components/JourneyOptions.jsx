@@ -49,21 +49,18 @@ function QuickOption({ item, option, distance, onMap, startOpen }) {
   const preparation = rule?.details.Preparation || donation?.preparation_tip
   const links = optionLinks(option)
   const action = rule?.collection && rule.status !== 'prohibited' ? [rule.collection[1], rule.collection[0]] : links[0]
-  if (!rule && restricted) return <div className="disposal-rule">
-    <b>{option.title}</b><p className="journey-description">{description}</p>
-  </div>
   return <details className="disposal-rule" name={'journey-' + item.id} open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary>
       <b>{option.title}</b> <span className={restricted ? 'disposal-warning' : 'muted'}>{rule?.status || (restricted ? 'Restricted' : 'Check acceptance')}</span>
-      <small className="journey-description">{description}</small>
-      {condition && condition !== description && !rule?.summary && <small className="journey-condition"><b>{guidance ? 'DSNY rule' : 'Applies to'}</b> · {condition}</small>}
-      {restriction && restriction !== condition && <small className="journey-condition"><b>Limits</b> · {restriction}</small>}
-      {place && !expanded && <small className="journey-place-preview"><MapPin size={14} aria-hidden="true" />
-        {place.site.type === 'Smart Composting Bin' ? places.length + ' city bins · Check availability in the NYC Compost app' :
-          [place.directory && 'Directory listing', place.site.name, place.site.borough, place.site.callFirst && 'Call first'].filter(Boolean).join(' · ')}</small>}
     </summary>
     {expanded && <div className={'journey-body' + (place && hasCoordinates(place.site) ? ' has-place' : '')}>
-      {guidance && <p className="journey-step"><b>What to do instead</b> · {rule.details['What to do instead']}</p>}
+      <div className="journey-text">
+        <p className="journey-step">{description}</p>
+        {condition && condition !== description && !rule?.summary && <p className="journey-step"><b>{guidance ? 'DSNY rule' : 'Applies to'}</b> · {condition}</p>}
+        {restriction && restriction !== condition && <p className="journey-step"><b>Limits</b> · {restriction}</p>}
+        {place?.site.type === 'Smart Composting Bin' && <p className="journey-step">{places.length} city bins · Check availability in the NYC Compost app</p>}
+      </div>
+      {guidance && rule.details['What to do instead'] && <p className="journey-step"><b>What to do instead</b> · {rule.details['What to do instead']}</p>}
       {preparation && !restricted && preparation !== condition && preparation !== restriction && <p className="journey-step"><b>Prepare</b> · {preparation}</p>}
       {rule?.details['Return limits'] && <p className="journey-step">{rule.details['Return limits']}</p>}
       {donation?.eligibility_display_key.startsWith('special_') && <p className="journey-step">{donation.caution}</p>}

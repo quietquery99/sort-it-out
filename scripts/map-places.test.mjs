@@ -628,3 +628,30 @@ test('dataset counts follow the active filters and show only sources behind each
   assert.equal(query({ method: 'give', source: 'coats' }).length, 0)
   assert.equal(query({ method: 'compost', source: 'bins' }).length, 390)
 })
+
+test('secondhand intake ranking uses item evidence for the selected service, not licenses', () => {
+  const shops = query({ method: 'give', place: 'secondhand' })
+  const listed = shops.filter(map.hasListedIntake)
+  assert.equal(listed.length, 61)
+  const ranked = map.prioritizeIntake(shops)
+  assert.deepEqual(ranked.slice(0, listed.length).map(r => r.key), listed.map(r => r.key))
+  assert.equal(ranked.length, shops.length)
+  assert.deepEqual(keys(ranked), keys(shops))
+  assert.ok(ranked.slice(listed.length).every(row => !map.hasListedIntake(row)))
+  assert.equal(query({ method: 'give', place: 'secondhand', source: 'dcwp-resale' }).filter(map.hasListedIntake).length, 0)
+  assert.equal(map.hasListedIntake({ services: [
+    { method: 'reuse', items: [] },
+    { method: 'repair', items: ['Electronics'] },
+  ] }), false)
+})
+
+test('home search index has the same names, categories and aliases as the full guide', async () => {
+  const { default: lightweight } = await server.ssrLoadModule('virtual:guide-index')
+  const project = ({ id, name, aliases, category, subcategory, donation }) =>
+    [id, name, ...aliases, category, subcategory, donation?.slug]
+  assert.deepEqual(lightweight.map(project), disposal.guideItems.map(project))
+  for (const q of ['laptop', 'coffee cup', 'rechargeable battery', 'batteries', 'where can I donate a shirt?']) {
+    assert.deepEqual(disposal.journeyMatches(q, lightweight).options.map(i => i.id),
+      disposal.journeyMatches(q).options.map(i => i.id))
+  }
+})
