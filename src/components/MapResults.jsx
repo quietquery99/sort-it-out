@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CircleMarker, MapContainer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { ChevronRight, Clock, ExternalLink, MapPin, Navigation, Phone, X } from 'lucide-react'
 import BasemapTiles from './BasemapTiles'
 import { methodIcons } from './methodIcons'
 import { directionsUrl, distMiles } from '../lib/geo'
+import { placePins, pinSlices } from '../lib/placePins'
+import { smartBin, venues } from '../data/compostVenues'
 import { placeHours } from '../lib/guideOptions'
 import { sourceLink } from '../data/shopDirectory'
 import { electronicsSource, textilesSource, mapMethods, methodColors, sources } from '../data/mapPlaces'
@@ -12,7 +14,10 @@ import { electronicsSource, textilesSource, mapMethods, methodColors, sources } 
 const batch = 40
 const count = n => n.toLocaleString('en-US')
 const point = row => [row.site.lat, row.site.lng]
-const color = row => methodColors[row.services[0].method]
+const methodSymbols = Object.fromEntries(mapMethods.map(({ id, label }) => [id, { label, color: methodColors[id] }]))
+const symbol = row => row.site.venue ? venues[row.site.venue]
+  : row.site.type === 'Smart Composting Bin' ? smartBin : methodSymbols[row.services[0].method]
+const color = row => symbol(row).color
 const unique = values => [...new Set(values.filter(Boolean))]
 const methodLabel = Object.fromEntries(mapMethods.map(m => [m.id, m.label]))
 const summary = row => unique(row.services.map(s => s.method)).map(id => methodLabel[id]).join(' · ')
@@ -31,30 +36,43 @@ function PlacePins({ groups, focus, select, position }) {
       layer.clearLayers()
       const bounds = map.getBounds().pad(.06)
       const zoom = map.getZoom()
-      const cells = new Map()
-      for (const group of groups.values()) {
-        const center = point(group[0])
-        if (!bounds.contains(center)) continue
-        const pixel = map.project(center, zoom)
-        const key = zoom >= 16 ? center.join() : Math.floor(pixel.x / 46) + '/' + Math.floor(pixel.y / 46)
-        if (!cells.has(key)) cells.set(key, [])
-        cells.get(key).push(...group)
-      }
-      for (const rows of cells.values()) {
+      const pins = placePins(groups.values(), row => {
+        const coords = point(row)
+        return bounds.contains(coords) ? map.project(coords, zoom) : null
+      })
+      for (const { rows, x, y, offset: [dx, dy] = [0, 0] } of pins) {
         const first = rows[0]
-        const cluster = rows.some(row => row.site.lat !== first.site.lat || row.site.lng !== first.site.lng)
-        const center = cluster ? L.latLngBounds(rows.map(point)).getCenter() : point(first)
-        const label = cluster ? 'Zoom in to ' + count(rows.length) + ' listings' : first.site.name
+        const cluster = rows.length > 1
+        const coords = cluster ? L.latLngBounds(rows.map(point)) : null
+        const center = cluster ? map.unproject([x, y], zoom) : point(first)
+        const zoomIn = cluster && zoom < map.getMaxZoom() && !coords.getNorthEast().equals(coords.getSouthWest())
         const badge = document.createElement('span')
         badge.className = cluster ? 'map-cluster' : 'map-single'
-        if (cluster) badge.textContent = count(rows.length)
-        else badge.style.background = color(first)
-        const size = cluster ? 36 : 26
-        const icon = L.divIcon({ className: 'map-marker', html: badge, iconSize: [size, size] })
+        let label = first.site.name + ' · ' + symbol(first).label
+        if (cluster) {
+          const { background, slices } = pinSlices(rows, symbol)
+          badge.style.background = background
+          const number = document.createElement('b')
+          number.textContent = count(rows.length)
+          if (slices.length > 1) number.className = 'mixed-count'
+          badge.append(number)
+          const breakdown = slices.map(([type, n]) => type.label + ' (' + n + ')').join(', ')
+          label = (zoomIn ? 'Zoom in to ' : 'Browse ') + count(rows.length) + ' listings · ' + breakdown
+        } else {
+          badge.style.background = color(first)
+          if (dx || dy) {
+            badge.style.setProperty('--reach', Math.hypot(dx, dy) + 'px')
+            badge.style.setProperty('--angle', Math.atan2(-dy, -dx) + 'rad')
+          }
+        }
+        const size = cluster ? 40 : 24
+        const icon = L.divIcon({ className: 'map-marker', html: badge, iconSize: [size, size],
+          iconAnchor: [size / 2 - dx, size / 2 - dy] })
         const marker = L.marker(center, { icon, title: label, alt: label, keyboard: true }).on('click', () => {
           if (!cluster) return select(first)
+          if (!zoomIn) return select(first, rows)
           select(null)
-          map.setView(center, Math.min(zoom + 2, 16))
+          map.setView(coords.getCenter(), Math.min(zoom + 2, map.getMaxZoom()))
         }).addTo(layer)
         marker.getElement()?.setAttribute('aria-label', label)
       }
@@ -76,6 +94,18 @@ function PlacePins({ groups, focus, select, position }) {
   return null
 }
 
+
+function MapKey({ rows }) {
+  const entries = useMemo(() => unique(rows.map(symbol)), [rows])
+  if (entries.length < 2) return null
+  return <details className="map-key">
+    <summary>Map key</summary>
+    {entries.map(({ color, label }) => <div key={label}>
+      <span className="venue-dot" style={{ background: color }} aria-hidden="true" />{label}
+    </div>)}
+    <small>Circles group 10 or more listings. Each color shows its share of the total.</small>
+  </details>
+}
 
 function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
   const { site, services, mapped } = row
@@ -120,18 +150,19 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
       {intake.note && <p>{intake.note}</p>}
       {intake.website && intake.website !== website && <a href={intake.website} target="_blank" rel="noreferrer">Textile program</a>}
     </div>)}
-    {commonHours && <span><Clock size={14} /> {commonHours}</span>}
+    {commonHours && !site.closed && <span><Clock size={14} /> {commonHours}</span>}
     {phone && <span><Phone size={14} /> {phone}</span>}
     {site.email && <a href={'mailto:' + site.email}>{site.email}</a>}
     <div className="actions">
-      {mapped && <a className="btn primary" href={directionsUrl(site)} target="_blank" rel="noreferrer"><Navigation size={14} />Directions</a>}
+      {mapped && !site.closed && <a className="btn primary" href={directionsUrl(site)} target="_blank" rel="noreferrer"><Navigation size={14} />Directions</a>}
       {website && <a className="btn" href={website} target="_blank" rel="noreferrer"><ExternalLink size={14} />Website</a>}
     </div>
     {available.length > 0 && <div className="place-contact"><b>Available here</b> · {available.join(', ')}<br />Intake is unconfirmed. Ask before bringing items.</div>}
     {community && site.listingNote && <span>{site.listingNote}</span>}
     {!site.programOnly && !available.length && (shop || community || !mapped) && <span className="place-contact">{mapped
       ? 'Confirm services, hours and item acceptance before visiting.' : 'Contact only · Confirm the service address directly.'}</span>}
-    {site.layer === 'compost' && <div><b>Community drop-off</b><p>{site.accepts}</p>Confirm hours and accepted scraps with the host. Seasonal schedules may vary.</div>}
+    {site.layer === 'compost' && <div><b>{symbol(row).label}</b><p>{site.accepts}</p>
+      {site.closed ? 'Listed as temporarily closed. Check with the host before visiting.' : 'Confirm hours and accepted scraps with the host. Seasonal schedules may vary.'}</div>}
     {isDonation && site.accepts && site.accepts !== 'Check with site' && <div><b>Listed materials</b><br />{site.accepts}</div>}
     {isDonation && site.description && <div>{site.description}</div>}
     {shop && <div><b>Shop listing</b><br />{unique(services.filter(s => s.source === 'shop').map(s => s.material)).join(' · ')}</div>}
@@ -164,7 +195,7 @@ function PlaceRow({ row, miles, selected, onClick }) {
   const { site, services } = row
   const Icon = methodIcons[services[0].method]
   const labels = unique(services.map(s => s.category))
-  const mainLabel = services.every(s => s.intake) ? 'Textiles · ' + services[0].intake.kind :
+  const mainLabel = site.venue ? symbol(row).label : services.every(s => s.intake) ? 'Textiles · ' + services[0].intake.kind :
     site.type && !site.name.includes(site.type) ? site.type :
     (services.every(s => s.method === 'goods') ? 'Available · ' : '') + labels.slice(0, 2).join(' · ') + (labels.length > 2 ? ' +' + (labels.length - 2) : '')
   return <button className="msite" aria-pressed={selected} onClick={onClick} style={{ '--place-color': color(row) }}>
@@ -180,7 +211,9 @@ function PlaceRow({ row, miles, selected, onClick }) {
 
 export default function MapResults({ rows, position, theme, date, onOpenItem, fromGuide }) {
   const [limit, setLimit] = useState(batch)
-  const [selected, select] = useState(null)
+  const [selection, setSelection] = useState(null)
+  const select = useCallback((row, group) => setSelection(row ? { row, group } : null), [])
+  const selected = selection?.row
   const list = useRef(null)
   const box = useRef(null)
   const focus = selected && rows.includes(selected) ? selected : null
@@ -219,16 +252,17 @@ export default function MapResults({ rows, position, theme, date, onOpenItem, fr
       {ranked.length > limit && <button className="btn" onClick={() => setLimit(n => n + batch)}>Show more places</button>}
     </div>
     <div className="shop-map" ref={box}>
-      <MapContainer center={[40.7, -73.95]} zoom={11} zoomSnap={0.5} className="mapbox" preferCanvas>
+      <MapContainer center={[40.7, -73.95]} zoom={11} zoomSnap={0.5} maxZoom={19} className="mapbox" preferCanvas>
         <BasemapTiles theme={theme} />
         <PlacePins groups={groups} position={position} focus={focus} select={select} />
         {position && <CircleMarker center={position} radius={8} pathOptions={{ color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }} />}
         {focus?.mapped && <CircleMarker center={point(focus)} radius={10} interactive={false}
           pathOptions={{ color: '#fff', weight: 3, fillColor: color(focus), fillOpacity: 1 }} />}
       </MapContainer>
+      {!focus && <MapKey rows={locations} />}
       {!locations.length && !focus && <span className="map-empty">{rows.length ? 'Contact listings only · No mapped addresses' : 'No matching locations'}</span>}
-      {focus && <LocationDetails key={focus.key} row={focus} group={groups.get(point(focus).join()) || [focus]}
-        select={select} date={date} onOpenItem={onOpenItem} fromGuide={fromGuide} />}
+      {focus && <LocationDetails key={focus.key} row={focus} group={selection.group || groups.get(point(focus).join()) || [focus]}
+        select={next => select(next, selection.group)} date={date} onOpenItem={onOpenItem} fromGuide={fromGuide} />}
     </div>
   </div>
 }

@@ -1,3 +1,4 @@
+import { compostVenue, venues } from './compostVenues'
 import { SITES } from './sites'
 import { methodDirectory } from './methodPlaces'
 import { methods } from './guideCatalog'
@@ -56,12 +57,13 @@ const categories = {
 }
 // A family is the resident-facing category. Its narrower topics retain the original
 // service evidence, so a place selling used books need not accept book donations.
+export const compostTypes = ['Community drop-offs', 'Smart composting bins']
 export const families = {
   'Clothing & textiles': ['Textiles', 'Clothing & shoes', 'Clothing resale', 'Coat drive', 'Shoes'],
   'Electronics & appliances': ['Electronics', 'Electronics & appliances', 'Phones & computers', 'Audio equipment'],
   Furniture: ['Furniture'], 'Household goods': ['Home & tools', 'Jewelry', 'General repair'],
   'Books & hobbies': ['Books & media', 'Book resale', 'Music & movies', 'Arts & music', 'Toys & sports'],
-  'Food & compost': ['Food', 'Smart composting bins', 'Community drop-offs'],
+  'Food & compost': ['Food', ...compostTypes],
   'Health & care': ['Care supplies', 'Medication', 'Wheelchairs'],
   'Bikes & auto': ['Bicycles', 'Tires', 'Motor oil & fluids'],
   'Special waste': ['Batteries', 'Light bulbs', 'Paint'],
@@ -201,8 +203,9 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
       bin.scrapId = site.id
       continue
     }
-    const service = serviceFields('compost', 'Food scraps', 'scraps', [site.name, site.address], 'Community drop-offs')
-    rows.push({ key: site.id, site, services: [service] })
+    const venue = compostVenue(site.name)
+    const service = serviceFields('compost', 'Food scraps', 'scraps', [site.name, site.address, venues[venue].label], 'Community drop-offs')
+    rows.push({ key: site.id, site: { ...site, venue, closed: /temporarily closed/i.test(site.name) }, services: [service] })
   }
   addDirectories(rows, textiles)
   return rows.map(row => {
@@ -217,8 +220,9 @@ const bump = (counts, values) => {
 }
 
 // Counts are per branch, never per tag, per record or per rule.
-export function filterMap(rows, { method, family, category, material, source, borough, query, scope } = {}) {
+export function filterMap(rows, { method, family, category, material, venue, source, borough, query, scope } = {}) {
   const terms = normalize(query || '').split(' ').filter(Boolean)
+  const venueCounts = new Map()
   const methods = new Map(), groups = new Map(), categories = new Map(), materials = new Map(), origins = new Map()
   const results = []
   for (const row of rows) {
@@ -240,11 +244,13 @@ export function filterMap(rows, { method, family, category, material, source, bo
     bump(categories, ['', ...services.map(service => service.category)])
     if (category) services = services.filter(service => service.category === category)
     if (!services.length) continue
+    if (row.site.venue) bump(venueCounts, [row.site.venue])
+    if (venue && row.site.venue !== venue) continue
     bump(materials, services.map(service => service.material).filter(Boolean))
     if (material) services = services.filter(service => service.material === material)
     if (services.length) results.push({ ...row, services })
   }
-  return { results, methods, groups, categories, materials, origins }
+  return { results, methods, groups, categories, materials, origins, venueCounts }
 }
 
 export function mapPreset({ layer, shops, method }) {

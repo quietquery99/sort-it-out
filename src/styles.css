@@ -467,6 +467,9 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
   .map-page .map-filters .minput { font-size: 1rem; padding-inline: 8px; }
   .map-page .map-search .linkish { margin-inline: 0; }
 }
+@media (max-width: 24rem) {
+  .map-page .map-search .minput { grid-column: 1 / -1; width: 100%; max-width: none; }
+}
 .map-page .mapgrid { height: clamp(520px, calc(100dvh - 340px), 850px); grid-template-columns: clamp(320px, 27vw, 435px) minmax(0, 1fr); }
 .map-page .mcount { position: sticky; top: 0; background: var(--card); font-size: 14px; }
 .map-page .msite { gap: 11px; align-items: center; padding: 13px 14px; }
@@ -478,9 +481,17 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 .map-credit { margin-top: 9px; }
 .map-marker, .map-cluster, .map-single { display: grid; place-items: center; }
 .map-cluster, .map-single { border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px #051b3944; }
-.map-single { width: 15px; height: 15px; }
-.map-cluster { width: 36px; height: 36px; font-size: 13px; font-weight: 700; color: #fff; background: #087c69; font-variant-numeric: tabular-nums; }
-.map-marker:hover span, .map-marker:focus-visible span { outline: 3px solid #0b7a6859; }
+.map-single { position: relative; width: 15px; height: 15px; }
+.map-single::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--reach, 0); height: 1px; background: #29375999; transform-origin: left; transform: rotate(var(--angle, 0rad)); pointer-events: none; z-index: -1; }
+.map-cluster { width: 40px; height: 40px; font-size: 13px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.map-cluster b { text-shadow: 0 1px 2px #0006; }
+.mixed-count { display: grid; place-items: center; border-radius: 50%; background: #162342; width: 26px; height: 26px; font-size: 12px; box-shadow: 0 0 0 1px #fff8; }
+.map-marker:hover span, .map-marker:focus-visible span { outline: 3px solid #162342a0; }
+.venue-dot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px #ffffffb0; }
+.map-key { position: absolute; top: 12px; right: 12px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 2px 8px #051b3926; background: var(--card); font-size: .875rem; max-width: min(260px, 100% - 70px); max-height: calc(100% - 50px); overflow: auto; }
+.map-key summary { cursor: pointer; padding: 10px 13px; font-weight: 700; }
+.map-key div { display: flex; align-items: center; gap: 8px; margin: 0 12px 7px; }
+.map-key small { display: block; color: var(--muted); font-size: .8125rem; margin: 12px; }
 .map-page .shop-info { width: min(308px, calc(100% - 28px)); gap: 8px; }
 .shop-info .btn { padding: 7px 11px; font-size: 14px; }
 .shop-info .place-contact { color: var(--muted); font-size: 13px; }
@@ -684,8 +695,8 @@ main :where(.chip svg, .filter-icon) { --symbol: #1467c7; }
 main svg:is(.lucide-monitor, .lucide-wrench, .lucide-graduation-cap) { --symbol: #7940de; }
 main svg:is(.lucide-gift, .lucide-armchair, .lucide-heart-pulse) { --symbol: #ce216d; }
 main svg:is(.lucide-battery-charging, .lucide-shopping-bag, .lucide-store) { --symbol: #bd5500; }
-main svg:is(.lucide-recycle, .lucide-leaf) { --symbol: #10824d; }
-main svg:is(.lucide-repeat-2, .lucide-map-pin, .lucide-shirt) { --symbol: #007f81; }
+main svg:is(.lucide-recycle, .lucide-leaf, .lucide-sprout) { --symbol: #10824d; }
+main svg:is(.lucide-repeat-2, .lucide-map-pin, .lucide-shirt, .lucide-archive) { --symbol: #007f81; }
 main svg:is(.lucide-trash-2, .lucide-shield-check) { --symbol: #b64445; }
 main svg:is(.lucide-book-open, .lucide-truck, .lucide-house) { --symbol: #465bd8; }
 main .chip:not(.on) svg, main .filter-caption .filter-icon { color: var(--symbol); }

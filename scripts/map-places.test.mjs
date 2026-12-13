@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { createServer } from 'vite'
+import { compostVenue, venues } from '../src/data/compostVenues.js'
+import { placePins, pinSlices } from '../src/lib/placePins.js'
 
 const json = name => JSON.parse(readFileSync(new URL('../src/data/' + name, import.meta.url), 'utf8'))
 const { shops } = json('shop-directory.generated.json')
@@ -179,6 +181,59 @@ test('single-letter autocomplete returns selectable names without unrelated subs
     assert.ok(hits.every(i => i.name.toLowerCase().startsWith(query.trim().toLowerCase())))
   }
   assert.deepEqual(disposal.suggestItems(disposal.guideItems, ' '), [])
+})
+
+test('compost filters split the map into community sites and smart bins without overlap', () => {
+  const all = query({ method: 'compost' })
+  assert.deepEqual(map.compostTypes, ['Community drop-offs', 'Smart composting bins'])
+  const [community, smart] = map.compostTypes.map(category => query({ method: 'compost', category }))
+  assert.equal(community.length, 136)
+  assert.equal(smart.length, 390)
+  assert.equal(community.length + smart.length, all.length)
+  assert.deepEqual(keys([...community, ...smart]), keys(all))
+  assert.deepEqual(keys(query({ method: 'compost', source: 'scraps' })), keys(community))
+  assert.deepEqual(keys(query({ method: 'compost', source: 'facility' })), keys(smart))
+  assert.deepEqual(keys(query({ method: 'compost', query: 'community' })), keys(community))
+})
+
+test('community venues partition the 136 sites without assigning Smart Bin permissions', () => {
+  const filters = { method: 'compost', category: 'Community drop-offs' }
+  const { results, venueCounts } = map.filterMap(rows, filters)
+  const combined = Object.keys(venues).flatMap(venue => {
+    const group = query({ ...filters, venue })
+    assert.equal(group.length, venueCounts.get(venue))
+    assert.ok(group.every(r => r.site.venue === venue && r.site.layer === 'compost'))
+    return group
+  })
+  assert.equal(combined.length, results.length)
+  assert.deepEqual(keys(combined), keys(results))
+  assert.equal(compostVenue('Carroll Gardens Greenmarket'), 'market')
+  assert.equal(compostVenue('Kew Gardens Food Scrap Drop-off'), 'neighborhood')
+  assert.equal(compostVenue('Farmers Garden'), 'garden')
+  assert.equal(compostVenue('The Garden at Preston'), 'garden')
+  assert.equal(compostVenue('St. James Compost'), 'faith')
+  assert.equal(compostVenue('PS 90 Coney Island'), 'school')
+  assert.equal(query({ ...filters, venue: 'market', borough: 'Brooklyn' }).some(r => r.site.name === 'Fort Greene Greenmarket'), true)
+  assert.equal(query({ ...filters, venue: 'school', material: 'Pizza box' }).length, 0)
+  assert.equal(results.filter(r => r.site.closed).length, 1)
+})
+
+test('two to nine nearby pins stay separate, ten cluster, and zoom reveals individual places', () => {
+  const points = Array.from({ length: 10 }, (_, x) => [{ x }])
+  const project = ({ x }) => ({ x, y: 0 })
+  for (const n of [2, 3, 9]) {
+    const pins = placePins(points.slice(0, n), project)
+    assert.equal(pins.length, n)
+    assert.ok(pins.every(p => p.rows.length === 1))
+  }
+  assert.equal(placePins(points, project)[0].rows.length, 10)
+  assert.equal(placePins(points, ({ x }) => ({ x: 100 * x, y: 0 })).length, 10)
+  const shared = placePins([points.slice(0, 3).flat()], project)
+  assert.equal(new Set(shared.map(pin => pin.offset.join())).size, 3)
+  const mixed = pinSlices(points.flat(), row => row.x < 7 ? venues.garden : venues.market)
+  assert.deepEqual(mixed.slices.map(([, n]) => n), [7, 3])
+  assert.ok(mixed.background.includes('70%'))
+  assert.equal(pinSlices(points.flat(), () => venues.school).background, venues.school.color)
 })
 
 test('all four eligible Smart Bin rules point to the same 390 DSNY bins without repeated pins', () => {

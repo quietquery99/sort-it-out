@@ -8,6 +8,7 @@ import DisposalCatalog from './components/DisposalCatalog'
 import { itemsById, methods } from './data/disposal'
 import MapView from './components/MapView'
 import { shopTypes } from './data/shopDirectory'
+import { venues } from './data/compostVenues'
 import { mapMethods, sources } from './data/mapPlaces'
 import Report from './components/Report'
 import Learn from './components/Learn'
@@ -31,6 +32,7 @@ function guideFromUrl() {
   const mapEntry = mapMethods.some(m => m.id === map) || ['all', 'baskets'].includes(map)
     ? { map: true, method: map === 'all' ? '' : map, family: params.get('family') || '', category: params.get('category') || '',
         material: params.get('material') || '',
+        venue: params.get('category') === 'Community drop-offs' && Object.hasOwn(venues, params.get('venue')) ? params.get('venue') : '',
         ...(ruleId && itemsById.has(id) ? { itemId: id, ruleId } : donation ? { donation } : {}),
         source: Object.hasOwn(sources, params.get('source')) ? params.get('source') : '' }
     : null
@@ -53,10 +55,10 @@ function updateGuideUrl(changes) {
 }
 const updateItemUrl = item => updateGuideUrl({ item })
 const updateMethodUrl = method => updateGuideUrl({ method })
-const clearMap = { shops: null, map: null, family: null, category: null, source: null, rule: null, donation: null, material: null, learn: null, events: null }
+const clearMap = { shops: null, map: null, family: null, category: null, venue: null, source: null, rule: null, donation: null, material: null, learn: null, events: null }
 const entryTab = entry => entry.mapEntry ? 'map' : entry.item || entry.method ? 'sort' : entry.page ? 'learn' : entry.events ? 'events' : 'home'
-const updateMapUrl = ({ method, family, category, source, itemId, ruleId, donation, material }) =>
-  updateGuideUrl({ ...clearMap, item: itemId, rule: ruleId, donation, method: null, map: method || 'all', family, category, source, material })
+const updateMapUrl = ({ method, family, category, venue, source, itemId, ruleId, donation, material }) =>
+  updateGuideUrl({ ...clearMap, item: itemId, rule: ruleId, donation, method: null, map: method || 'all', family, category, venue, source, material })
 
 export default function App() {
   const [guideEntry, setGuideEntry] = useState(() => ({ ...guideFromUrl(), visit: 0 }))
