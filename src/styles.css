@@ -633,7 +633,6 @@ main .map-filters .filter-caption .linkish { min-height: 0; margin-left: auto; }
 .vp-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .vp-head b { font-family: var(--font-display); font-size: 18px; }
 .vp-head .sp { flex: 1; }
-.vsel { padding: 5px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; max-width: 120px; }
 .vp-log { flex: 1; min-height: 0; grid-template-columns: minmax(0,1fr); overscroll-behavior: contain; overflow: auto; padding: 12px; display: grid; gap: 8px; align-content: start; }
 .msg { max-width: 96%; min-width: 0; overflow-wrap: anywhere; padding: 9px 12px; border-radius: 14px; font-size: 15px; line-height: 1.4; }
 .msg.you { justify-self: end; background: var(--accent-fill); color: var(--on-accent); border-bottom-right-radius: 4px; }
@@ -675,7 +674,6 @@ main .map-filters .filter-caption .linkish { min-height: 0; margin-left: auto; }
 @media (max-width: 860px) { .vp { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); height: min(650px, calc(100dvh - 100px - env(safe-area-inset-bottom, 0px))); } }
 @media (max-width: 420px) {
   .vp .vp-foot, .vp .vp-head { padding: 8px; gap: 4px; }
-  .vp .vsel { min-width: 0; }
   .vp .vp-log { padding: 9px; }
   .vp .msg { max-width: 100%; }
 }

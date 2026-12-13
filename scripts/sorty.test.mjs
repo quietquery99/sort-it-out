@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test, { after, before } from 'node:test'
 import { createServer } from 'vite'
-
+import { bestVoice, speechLocale, speechPlayer } from '../src/lib/sortySpeech.js'
+import { detectLanguage, prompts } from '../src/lib/sortyLanguage.js'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 
@@ -82,6 +83,80 @@ test('Chinese follow-ups retain the last item, and replies stay in Chinese', asy
     assert.deepEqual(bad.ids, [prev.previousId])
     assert.match(bad.answer, /指南/)
   }
+})
+
+test('the current question overrides the previous reply and legacy browser language', async () => {
+  const laptop = item('Laptop').id
+  for (const [q, language, target, answer] of [
+    ['我的 laptop 怎么回收？', 'zh', '简体中文', '请送到回收点。'],
+    ['¿Dónde puedo reciclar mi laptop?', 'es', 'Spanish', 'Lleva tu portátil a un centro de reciclaje.'],
+    ['Can I donate it?', 'en', 'English', 'Check the donation guide.'],
+    ['Où puis-je recycler mon laptop ?', 'fr', 'French', 'Vérifiez le guide.'],
+    ['Где сдать laptop?', 'ru', 'Russian', 'Откройте справочник.'],
+    ['この laptop はどこに持って行く？', 'ja', 'Japanese', 'ガイドをご覧ください。'],
+  ]) {
+    let system
+    const result = await post('chat', { q, previousId: laptop, language: 'English', previousLanguage: 'bn' },
+      async (_, args) => { system = args.messages[0].content; return reply(answer) })
+    assert.ok(system.includes('Reply only in ' + target))
+    assert.equal(result.language, language)
+    assert.equal(result.answer, answer)
+    assert.deepEqual(result.ids, [laptop])
+    if (language === 'es') assert.ok(result.nearby && result.method === 'recycle')
+  }
+})
+
+test('photo choices, ZIPs and bare guide labels keep the prior language, new languages can be inferred inline', async () => {
+  const id = item('Laptop').id
+  for (const input of [{ q: 'Laptop', selectedId: id }, { q: '11201', previousId: id }, { q: 'Laptop' }]) {
+    const result = await post('chat', { ...input, previousLanguage: 'zh' }, async () => reply('请送到回收点。'))
+    assert.equal(result.language, 'zh')
+    assert.equal(result.answer, '请送到回收点。')
+  }
+  const answer = await post('chat', { q: 'Hoe lever ik mijn laptop in?' }, async () => reply('[nl] Raadpleeg de gids.'))
+  assert.equal(answer.language, 'nl')
+  assert.equal(answer.answer, 'Raadpleeg de gids.')
+  assert.equal(detectLanguage('কোথায় দিতে পারি?'), 'bn')
+  assert.equal(detectLanguage('Kote mwen kapab resikle li?'), 'ht')
+  assert.equal(detectLanguage('וווּ קען איך עס געבן?'), 'yi')
+})
+
+test('ambiguous and unavailable answers use the input language without a language selector', async () => {
+  const question = await post('chat', { q: '电池怎么处理？' })
+  assert.ok(question.choose)
+  assert.equal(question.answer, prompts('zh').choose)
+  const unavailable = await post('chat', { q: '¿Dónde puedo reciclar mi laptop?' }, async () => ({}))
+  assert.equal(unavailable.answer, prompts('es').unavailable)
+  const unknown = await post('chat', { q: 'Bonjour' }, async () => reply('0'))
+  assert.equal(unknown.answer, prompts('fr').unknown)
+})
+
+test('voice priority, delayed loading, cancellation and replay use each reply language', () => {
+  const en = { name: 'Default', lang: 'en-US', default: true }
+  const zh = { name: 'Natural', lang: 'zh-CN' }
+  const voices = [en, { name: 'Standard', lang: 'zh-CN' }, zh]
+  assert.equal(bestVoice(voices, 'zh-CN'), zh)
+  assert.equal(bestVoice(voices, 'fr-CA'), undefined)
+  assert.equal(speechLocale('es', 'es-MX'), 'es-MX')
+  let available = [], canceled = 0
+  const spoken = []
+  const synth = Object.assign(new EventTarget(), {
+    getVoices: () => available, speak: u => spoken.push(u), cancel: () => { canceled++ },
+  })
+  const player = speechPlayer(synth, class { constructor(text) { this.text = text } }, 'en-US')
+  player.play('旧消息', 'zh', assert.fail)
+  player.stop()
+  player.play('新消息', 'zh', assert.fail)
+  available = voices
+  synth.dispatchEvent(new Event('voiceschanged'))
+  assert.equal(spoken.length, 1)
+  assert.equal(spoken[0].voice, zh)
+  assert.equal(spoken[0].text, '新消息')
+  player.play('Next', 'en', assert.fail)
+  assert.equal(canceled, 1)
+  assert.equal(spoken[1].voice, en)
+  player.stop()
+  assert.equal(canceled, 2)
 })
 
 test('unclear items require a choice, including a laptop battery rather than a laptop', async () => {
