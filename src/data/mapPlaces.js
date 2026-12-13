@@ -14,8 +14,7 @@ export const mapSections = [...categoryGroups.keys()].filter(label => label !== 
 
 export const programMethod = { id: 'programs', label: 'Ongoing events & programs' }
 export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
-  .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' }
-    : m.id === 'compost' ? { ...m, label: 'Food scraps & compost' } : m)
+  .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' } : m)
   .concat(programMethod)
 export const foodMethods = browseMethods.map(m => m.id === 'give' ? { ...m, label: 'Donate food' } : m)
 export const methodColors = {
@@ -110,6 +109,10 @@ export function restoreProgramFilter(filter) {
 export function restoreFoodFilter(filter) {
   const { family, topic, category } = filter
   const location = compostTypes.find(type => type === topic || type === category)
+  if (filter.section === 'Other waste' && (filter.method === 'compost' || location || topic === 'Plant waste')) {
+    return { ...filter, method: 'compost', section: 'Food and yard', family: '', topic: '',
+      category: topic === 'Plant waste' ? smartBin.label : location || '' }
+  }
   if (family === 'Food scraps & compost' || location) {
     return { ...filter, method: 'compost', family: family ? foodFamily : '', topic: '', category: location || '' }
   }
@@ -452,8 +455,7 @@ export function filterMap(rows, { method, via, section, family, topic, category,
     if (place && row.place !== place) continue
     results.push({ ...row, services })
   }
-  // A bin's separate Plant waste listing or a pantry's non-food services
-  // should not offer an Other waste switch while browsing food.
+  // A pantry's non-food services shouldn't offer an Other waste switch while browsing food.
   if (section === 'Food and yard' || family === foodFamily) sections.delete('Other waste')
   return { results, methods, sections, groups, topics, categories, materials, origins, venueCounts, placeCounts }
 }

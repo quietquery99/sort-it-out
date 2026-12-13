@@ -254,6 +254,21 @@ test('compost locations stay directly selectable with independent counts and pin
   assert.equal(onlyBins.results.length, bins.results.length)
 })
 
+test('all smart bin services belong to Food and yard, including older plant waste links', () => {
+  const compost = map.filterMap(rows, { method: 'compost' })
+  assert.equal(compost.sections.get('Food and yard'), 526)
+  assert.equal(compost.sections.get('Other waste') || 0, 0)
+  assert.equal(query({ method: 'compost', section: 'Other waste' }).length, 0)
+  const bins = query({ category: smartBin.label })
+  assert.equal(bins.length, 390)
+  for (const row of bins) for (const s of row.services) for (const i of s.items) {
+    assert.deepEqual(i.sections, ['Food and yard'])
+  }
+  assert.deepEqual(keys(query({ material: 'Plant waste' })), keys(bins))
+  assert.deepEqual(keys(query(map.restoreFoodFilter({ section: 'Other waste', topic: 'Plant waste' }))), keys(bins))
+  assert.equal(query(map.restoreFoodFilter({ section: 'Other waste', method: 'compost' })).length, 526)
+})
+
 test('Other waste remains available outside Food and yard without borrowing food location counts', () => {
   const other = query({ section: 'Other waste' })
   assert.ok(map.mapSections.includes('Other waste'))
@@ -417,7 +432,7 @@ test('resident filters skip material menus and retain specific service evidence'
 
 test('one food item supports three actions, keeping compost, food donation and pickup separate', () => {
   assert.ok(!Object.hasOwn(map.families, 'Food scraps & compost'))
-  assert.equal(map.browseMethods.find(m => m.id === 'compost').label, 'Food scraps & compost')
+  assert.equal(map.browseMethods.find(m => m.id === 'compost').label, 'Compost')
   assert.deepEqual(map.foodMethods.map(m => m.id), map.browseMethods.map(m => m.id))
   assert.equal(map.foodMethods.find(m => m.id === 'give').label, 'Donate food')
   const yard = map.filterMap(rows, { section: 'Food and yard', method: 'give' })
@@ -529,7 +544,11 @@ test('map filters omit Recyclables without removing guide categories or branch d
     }
   }
   for (const row of rows) for (const s of row.services) {
-    if (s.itemId) assert.ok(s.items.some(i => i.sections.includes(disposal.itemsById.get(s.itemId).category)))
+    if (!s.itemId) continue
+    const item = disposal.itemsById.get(s.itemId)
+    assert.ok(item)
+    const section = s.category === smartBin.label ? 'Food and yard' : item.category
+    assert.ok(s.items.some(i => i.sections.includes(section)))
   }
   assert.equal(query({ section: 'Other waste', topic: 'Plastic bags & film' }).length, 69)
   assert.equal(query({ section: 'Special waste', topic: 'Medication' }).length, 4)
