@@ -7,6 +7,8 @@ const state = ['https://dec.ny.gov/environmental-protection/recycling-composting
 const locator = ['https://batterynetwork.org/Locator/', 'Find a battery drop-off']
 const recycling = ['https://portal.311.nyc.gov/article/?kanumber=KA-02013', 'Recycling rules']
 const film = ['https://portal.311.nyc.gov/article/?kanumber=KA-02080', 'Plastic bag and film recycling']
+const filmLaw = ['https://dec.ny.gov/environmental-protection/recycling-composting/plastic-bag-and-film-plastic-recycling', 'NYS DEC · Film recycling rules']
+export const targetPolicy = ['https://www.target.com/help/article/000062024', 'Target · In-store recycling']
 const store = 'Retailer Take-Back'
 const special = 'Special Waste Drop-Off'
 const rechargeable = new Set(['ITEM_7e1b4930a9d1', 'ITEM_62886c79848b'])
@@ -76,7 +78,7 @@ function extraRules(id) {
     Preparation: 'Call to confirm the drop-off procedure before visiting.',
     Restrictions: 'Keep mercury out of trash, recycling and drains.',
   }, [[dsny + 'mercury.page', 'Thermostats']], { title: 'Thermostat take-back' })]
-  if (id === 'manual-plastic-film') return [add(store, {
+  if (id === 'manual-plastic-film' || id === 'ITEM_fa9b679f48d6') return [add(store, {
     Restrictions: 'Check which films the store accepts. Keep all flexible wrap out of curbside recycling.',
   }, [film])]
   if (id === 'ITEM_fd8a45d3a59e') return [add(store, { Conditions: 'Used passenger car tire' },
@@ -125,11 +127,13 @@ function enhance(id, rule) {
     Conditions: 'Many large hardware chains collect compact fluorescent bulbs (CFLs).',
     Restrictions: 'Check the specific store before visiting. Its CFL program may exclude long tubes.',
   })
-  if (['manual-plastic-film', 'ITEM_c30166f35759'].includes(id) && method === store) return update({
-    Conditions: 'Look for the film recycling bin at large stores, shopping malls and participating chain stores.',
-    Preparation: 'Remove debris and check the bin label for accepted bags and films.',
-    'Store requirements': 'New York requires collection at stores with at least 10,000 sq ft of retail space and at chains with five or more stores over 5,000 sq ft each.',
-  })
+  if (['manual-plastic-film', 'ITEM_c30166f35759', 'ITEM_fa9b679f48d6'].includes(id) && method === store) return update({
+    Conditions: 'Target lists a film recycling station near each store entrance. Check the bin label or call the store before visiting.',
+    Preparation: 'Bring clean, dry plastic bags, bubble wrap or accepted stretchy film. Remove receipts, labels and tape.',
+    Restrictions: 'Keep film out of curbside recycling. Do not bring food-soiled wrap or snack wrappers.',
+    'New York store rules': 'Covered retailers must take eligible film without a purchase. Coverage depends on store size, chain size and whether the retailer provides plastic carryout bags or provided them before March 1, 2020.',
+  }, { summary: 'Return clean, dry bags and eligible plastic film to a store collection bin.',
+    sources: [...rule.sources, filmLaw, targetPolicy], recyclingReturn: true })
   if (id === 'ITEM_c339fb7706a7' && method === store) return update({
     Conditions: 'Any store that sells mobile service plans accepts cell phones for recycling.',
     Preparation: 'Ask the store about its phone return process before visiting.',

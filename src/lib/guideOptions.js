@@ -110,11 +110,14 @@ export function optionFacts({ rule, donation }) {
   }
   // Some sources repeat the same instruction under preparation, collection and size limits.
   const seen = new Set()
-  return fields.filter(([, value]) => {
-    if (!value || seen.has(value)) return false
+  const grouped = new Map()
+  for (const [field, value] of fields) {
+    if (!value || seen.has(value)) continue
     seen.add(value)
-    return true
-  })
+    const previous = grouped.get(field)
+    grouped.set(field, previous ? previous.replace(/([^.!?])$/, '$1.') + ' ' + value : value)
+  }
+  return [...grouped]
 }
 
 export function optionLinks({ rule, donation }) {
@@ -126,7 +129,7 @@ export function optionLinks({ rule, donation }) {
       links.set(url, section || 'Operator service information')
       continue
     }
-    if (hostname === 'dec.ny.gov' || hostname === 'batterynetwork.org') {
+    if (hostname === 'dec.ny.gov' || hostname === 'batterynetwork.org' || hostname === 'www.target.com') {
       links.set(url, section || hostname)
       continue
     }

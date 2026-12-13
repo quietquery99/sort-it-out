@@ -1,0 +1,12 @@
+{
+  // nyc.sort-it-out.workers.dev forwards to the current production Worker.
+  // Only deploy this separately when the short URL configuration changes.
+  "name": "nyc",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [
+    { "binding": "SITE", "service": "sort-it-out" }
+  ]
+}

@@ -64,27 +64,26 @@ export function Location({ place, children }) {
   </details>
 }
 
-export default function GuideLocations({ places, onMap, distance }) {
+export default function GuideLocations({ places, onMap, distance, contactMap }) {
   const ownDistance = usePlaceDistance()
   const { position, message, pending, request } = distance || ownDistance
-  const [limit, setLimit] = useState(6)
   if (!places.length) return null
   const ranked = rankPlaces(places, position)
   const directory = places.find(place => place.directory)
-  const matched = places.find(place => !place.directory && place.map)
+  const target = directory?.map || places.find(place => place.map)?.map || contactMap
   const canLocate = places.some(place => hasCoordinates(place.site))
   return <section className="guide-locations" aria-label="Locations for this option">
-    <h4>{places.length} {places.length === 1 ? 'location' : 'locations'}{position && canLocate && ' · closest first'}</h4>
-    {directory && <p className="muted small">These organizations list the same material category. Ask whether they accept {directory.map.donation.toLowerCase()} as a donation and in its current condition.</p>}
+    {directory && <p className="muted small">These places list the broader category. Confirm they accept your item in its current condition.</p>}
     <div className="bar2">
       {canLocate && !position && <button type="button" className="btn" disabled={pending} onClick={request}><LocateFixed size={16} aria-hidden="true" />Sort by distance</button>}
-      {matched && <button type="button" className="btn" onClick={() => onMap(matched.map)}><MapPin size={16} aria-hidden="true" />View facilities on map</button>}
-      {directory && <button type="button" className="btn" onClick={() => onMap(directory.map)}><MapPin size={16} aria-hidden="true" />View donation locations on map</button>}
+      {position && canLocate && <span className="small" role="status">Closest first</span>}
+      {target && <button type="button" className="btn" onClick={() => onMap(target)}><MapPin size={16} aria-hidden="true" />
+        {directory ? 'View donation locations on map' : canLocate ? 'View facilities on map' : 'View all contacts'}
+      </button>}
     </div>
     {message && <p role="status" className="muted small">{message}</p>}
     <div className="repair-sites">
-      {ranked.slice(0, limit).map(place => <Location key={place.site.id || place.site.name} place={place} />)}
-      {ranked.length > limit && <button type="button" className="btn more-btn" onClick={() => setLimit(current => current + 6)}>Show more locations ({ranked.length - limit} more)</button>}
+      {ranked.slice(0, 3).map(place => <Location key={place.site.id || place.site.name} place={place} />)}
     </div>
   </section>
 }

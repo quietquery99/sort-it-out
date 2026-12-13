@@ -297,8 +297,7 @@ main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; 
 .disposal-page .sheet .x { height: 40px; width: 40px; }
 @media (min-width: 861px) {
   .disposal-page .disposal-dialog .body { padding: 22px clamp(22px, 2.2vw, 36px); }
-  .disposal-page .disposal-dialog .repair-sites { grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; gap: 10px; }
-  .disposal-dialog .repair-sites .more-btn { grid-column: 1 / -1; }
+  .disposal-page .disposal-dialog .repair-sites { grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); align-items: start; gap: 10px; }
 }
 @media (max-width: 520px) {
   .disposal-page .sheet .body { padding: 12px; }
@@ -324,7 +323,7 @@ main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; 
 .disposal-rule dd { margin: 2px 0 0; }
 .disposal-rule summary span { text-transform: capitalize; margin-inline-start: 6px; }
 .guide-rule-body { display: grid; gap: 14px; margin-top: 12px; }
-.guide-rule-body > dl, .guide-rule-body > p, .guide-locations h4 { margin: 0; }
+.guide-rule-body > dl, .guide-rule-body > p, .guide-directory-title { margin: 0; }
 .guide-facts { padding: 12px 14px; border-radius: 10px; background: var(--bg); min-width: 0; }
 .guide-facts dl { margin: 0; }
 .guide-rule-body { grid-template-columns: minmax(0, 1fr); }
@@ -378,8 +377,20 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 .compact .pickup-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
 .compact .pickup-schedule { margin-top: 0; }
 .guide-locations .repair-site summary span { text-transform: none; }
-.guide-locations h4 { font-size: 1rem; }
-.guide-locations .bar2 { margin-top: 8px; }
+.guide-directory-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.guide-directory-title span { color: var(--muted); font-size: 1rem; font-weight: 600; }
+.guide-official h4 { margin: 0 0 8px; font-size: 1rem; }
+.guide-locations .bar2 { margin: 0 0 10px; }
+.guide-locations > p { margin: 0 0 10px; }
+.guide-locations .bar2 .btn {
+  border: 1.5px solid var(--item-color); color: var(--item-color);
+  background: var(--card); font-weight: 700;
+}
+.guide-locations .bar2 .btn:hover { background: color-mix(in srgb, var(--item-color) 9%, var(--card)); }
+.guide-locations .bar2 .btn:focus-visible { outline: 3px solid var(--item-color); outline-offset: 3px; }
+:root[data-theme='dark'] .guide-locations .bar2 .btn {
+  color: color-mix(in srgb, var(--item-color), white 48%); border-color: currentColor;
+}
 .repair-sites { display: grid; gap: 6px; margin: 4px 0 12px; }
 .repair-site { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .repair-site summary { cursor: pointer; }
@@ -454,6 +465,7 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 .place-search:focus-within { outline: 2px solid var(--accent); }
 .place-search input { background: none; border: 0; outline: none; color: var(--ink); flex: 1; min-width: 0; }
 .map-chip-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-filters .chip .venue-dot { display: inline-block; margin-right: 6px; }
 .map-page .map-search .minput { max-width: min(235px, 100%); }
 :root[data-theme='dark'] .map-page .place-icon { color: color-mix(in srgb, var(--place-color), white 65%); }
 @media (max-width: 700px) {
@@ -715,6 +727,23 @@ main .cats.filter-toggles .chip:disabled { border-style: dashed; }
 @media (pointer: fine) {
   main :is(.disposal-page, .map-page) .filter-panel .cats.filter-toggles .chip,
   main .map-page .map-scope .chip { min-height: 38px; }
+}
+main .map-page .map-giving .cats.filter-toggles { column-gap: 6px; }
+main .map-page .map-giving .cats.filter-toggles .chip { padding-inline: 8px; }
+@media (max-width: 620px) {
+  main .map-giving .cats.filter-toggles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+    gap: 6px;
+  }
+  main .map-page .map-giving .cats.filter-toggles .chip {
+    border-radius: 16px;
+    min-height: 44px;
+    padding: 6px;
+    text-wrap: balance;
+    overflow-wrap: normal;
+  }
+  .map-page .map-search .btn.primary { grid-column: 1 / -1; }
 }
 main .filter-panel :is(.minput, .btn, .linkish), main .bar2 .minput, main .guide-sort .minput {
   min-height: 44px; font-size: 1rem;

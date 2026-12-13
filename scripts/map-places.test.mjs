@@ -8,7 +8,7 @@ import { placePins, pinSlices } from '../src/lib/placePins.js'
 const json = name => JSON.parse(readFileSync(new URL('../src/data/' + name, import.meta.url), 'utf8'))
 const { shops } = json('shop-directory.generated.json')
 const textiles = json('textiles-directory.generated.json')
-let server, map, directory, rows, disposal, contacts, branches
+let server, map, facets, directory, rows, disposal, contacts, branches
 const query = filters => map.filterMap(rows, filters).results
 const keys = places => new Set(places.map(place => place.key))
 
@@ -16,6 +16,7 @@ before(async () => {
   server = await createServer({ mode: 'guide-preview', server: { middlewareMode: true, hmr: false }, appType: 'custom' })
   const mod = name => server.ssrLoadModule('/src/data/' + name + '.js')
   map = await mod('mapPlaces')
+  facets = await mod('mapFacets')
   directory = (await mod('methodPlaces')).methodDirectory
   disposal = await mod('disposal')
   contacts = (await mod('donationLocations')).donationDirectory
@@ -35,8 +36,8 @@ test('a single letter offers up to six items, preferring names and word starts',
 })
 
 test('the combined map represents every source ID without duplicating a shared branch', () => {
-  const merged = rows.filter(row => row.shop && row.shop !== row.site)
-  assert.equal(merged.length, 58)
+  const merged = rows.filter(row => row.shop && !row.site.records)
+  assert.equal(merged.length, 59)
   for (const name of ['Mr. Fixsmith - Greenpoint', 'iFixScreens Williamsburg']) {
     const row = merged.find(row => row.site.name === name)
     assert.ok(Math.abs(row.shop.lat - row.site.lat) < 0.001 && Math.abs(row.shop.lng - row.site.lng) < 0.001)
@@ -48,11 +49,11 @@ test('the combined map represents every source ID without duplicating a shared b
   const scraps = query({ source: 'scraps' })
   assert.equal(scraps.length, 136)
   assert.equal(rows.filter(row => row.scrapId).length, 185)
-  assert.equal(rows.length, scraps.length + directory().places.length + shops.length - merged.length + newElectronics.length + newTextiles.length)
+  const imported = query({ source: 'shop' })
+  assert.equal(rows.length, scraps.length + directory().places.length + imported.length - merged.length + newElectronics.length + newTextiles.length)
   assert.equal(rows.filter(row => !row.mapped && !row.site.programOnly).length, 20)
   assert.equal(rows.filter(row => !row.mapped && row.site.programOnly).length, 3)
-  const imported = query({ source: 'shop' })
-  assert.equal(imported.length, 4943)
+  assert.equal(imported.length, 4921)
   assert.deepEqual(imported.flatMap(row => row.shop.records).sort(), shops.flatMap(shop => shop.records).sort())
   assert.deepEqual(keys(query({ source: 'donation' })), new Set(contacts.map(site => site.id)))
   assert.deepEqual(keys(query({ source: 'facility' })), new Set(Object.keys(disposal.catalog.facilities)))
@@ -92,7 +93,7 @@ test('every disposal method retains the guide records and all categories are rea
 })
 
 test('shop shortcuts retain all exported listings and support borough and search', () => {
-  for (const [type, size] of [['all', 4943], ['repair', 1189], ['thrift', 148], ['resale', 3920]]) {
+  for (const [type, size] of [['all', 4921], ['repair', 1188], ['thrift', 146], ['resale', 3920]]) {
     const results = query(map.mapPreset({ shops: type }))
     assert.equal(results.length, size)
     assert.ok(results.every(r => r.services.every(s => s.source === 'shop')))
@@ -107,7 +108,7 @@ test('shop shortcuts retain all exported listings and support borough and search
 test('DSNY directory tags keep clothing separate from fabric and never imply confirmed item acceptance', () => {
   const entries = query({ source: 'textiles' })
   assert.equal(entries.length, 502)
-  assert.equal(entries.filter(r => !r.key.startsWith('textile:')).length, 55)
+  assert.equal(entries.filter(r => !r.key.startsWith('textile:')).length, 60)
   const services = entries.flatMap(row => row.services)
   assert.deepEqual(new Set(services.map(s => s.site.id)), new Set(textiles.map(site => site.id)))
   assert.equal(new Set(services.map(s => s.intake)).size, 504)
@@ -255,6 +256,30 @@ test('all four eligible Smart Bin rules point to the same 390 DSNY bins without 
   }
 })
 
+test('film take-back matches only supported items at 42 distinct NYC Target stores', () => {
+  const stores = query({ method: 'take-back', family: 'Plastic bags & film' })
+  assert.equal(stores.length, 42)
+  assert.equal(keys(stores).size, 42)
+  assert.equal(new Set(stores.map(r => r.site.borough)).size, 5)
+  assert.equal(new Set(stores.map(r => [r.site.lat, r.site.lng].join())).size, 42)
+  assert.deepEqual(keys(query({ source: 'target' })), keys(stores))
+  assert.ok(stores.every(r => r.mapped && r.site.operator === 'Target' && r.site.address && r.site.phone &&
+    r.site.website.startsWith('https://www.target.com/sl/')))
+  const items = ['Plastic bag', 'Plastic wrap and film', 'Bubble wrap']
+  for (const row of stores) {
+    assert.deepEqual(new Set(row.services.map(s => s.itemName)), new Set(items))
+  }
+  for (const name of items) {
+    const item = disposal.guideItems.find(i => i.name === name)
+    const rule = item.rules.find(r => r.method === 'Retailer Take-Back')
+    assert.equal(rule.status, 'conditional')
+    assert.ok(rule.sources.some(([url]) => url.startsWith('https://dec.ny.gov/')))
+    assert.ok(rule.sources.some(([url]) => url.startsWith('https://www.target.com/help/')))
+    assert.deepEqual(new Set(disposal.matchingFacilities(item.id, rule.id).map(s => s.id)), keys(stores))
+    assert.deepEqual(keys(query({ method: 'take-back', material: name })), keys(stores))
+  }
+})
+
 test('families cover all source records and count each branch once per filter', () => {
   for (const method of ['', ...map.mapMethods.map(m => m.id)]) {
     const selection = map.filterMap(rows, { method })
@@ -264,12 +289,77 @@ test('families cover all source records and count each branch once per filter', 
       assert.ok(map.families[family], family)
       const match = query({ method, family })
       assert.equal(keys(match).size, count)
-      assert.ok(match.every(r => r.services.every(s => s.family === family)))
+      assert.ok(match.every(r => r.services.every(s => s.items.some(item => item.family === family))))
     }
   }
   const media = map.filterMap(rows, { family: 'Books & hobbies' })
   for (const topic of ['Book resale', 'Music & movies', 'Books & media']) assert.ok(media.categories.get(topic))
   assert.equal(query({ method: 'reuse', family: 'Books & hobbies', category: 'Book resale' })[0].site.name, 'Book Culture (112th Street)')
+})
+
+test('every guide preview opens the complete set of branches for the same item and pathway', async () => {
+  const { guideOptions, optionPlaces } = await server.ssrLoadModule('/src/lib/guideOptions.js')
+  const siteKey = site => site.id || JSON.stringify([site.name, site.address])
+  for (const item of disposal.guideItems) {
+    for (const option of guideOptions(item)) {
+      const places = optionPlaces(item, option)
+      if (!places.length) continue
+      const expected = new Set(places.map(p => siteKey(p.site)))
+      assert.equal(expected.size, places.length, item.name)
+      const directory = places.some(p => p.directory)
+      const matched = query({ scope: (row, s) => s.itemId === item.id && (directory
+        ? s.directory && expected.has(row.key) && s.method === 'donate'
+        : s.ruleId === option.rule.id && !s.directory) })
+      assert.deepEqual(keys(matched), expected, item.name + ' / ' + option.title)
+    }
+  }
+})
+
+test('resident filters skip material menus and retain specific service evidence', () => {
+  const topicsFor = family => [...map.filterMap(rows, { family }).topics.keys()].filter(Boolean).sort()
+  assert.deepEqual(topicsFor('Health & care'), ['Baby care', 'Healthcare', 'Medication',
+    'Personal care & hygiene', 'Pet care & food', 'Wheelchairs'])
+  const apparel = topicsFor('Clothing & textiles')
+  assert.ok(apparel.includes('Clothing') && apparel.includes('Shoes') && !apparel.includes('Clothing & shoes'))
+  const shoes = query({ family: 'Clothing & textiles', topic: 'Shoes', method: 'repair' })
+  assert.equal(shoes.length, 83)
+  assert.ok(shoes.every(r => r.services.every(s => s.material === 'Shoe repair')))
+  assert.deepEqual(topicsFor('Electronics & appliances'), [])
+  const repair = query({ family: 'Electronics & appliances', method: 'repair' })
+  assert.equal(repair.length, 1028)
+  for (const material of ['DJ equipment', 'Computer repair', 'Mobile phone', 'Phone repair']) {
+    assert.ok(repair.some(r => r.services.some(s => s.material === material)))
+  }
+  assert.deepEqual(topicsFor('Furniture'), ['Household furniture', 'Office furniture'])
+  const sofas = query({ family: 'Furniture', method: 'give', topic: 'Household furniture', query: 'sofa' })
+  assert.equal(sofas.length, 1)
+  assert.ok(sofas[0].services.some(s => s.material === 'Sofa'))
+  assert.deepEqual(keys(sofas), keys(query({ material: 'Sofa' })))
+  assert.ok(!topicsFor('Books & hobbies').includes('Music & movies'))
+})
+
+test('item-first and method-first filters count the same unique locations for each service', () => {
+  for (const filter of [
+    { family: 'Health & care', topic: 'Baby care' },
+    { family: 'Clothing & textiles', topic: 'Shoes' },
+    { family: 'Furniture', topic: 'Household furniture' },
+    { family: 'Electronics & appliances' },
+    { family: 'Food & compost', topic: 'Smart composting bins' },
+    { family: 'Clothing & textiles', topic: 'Clothing', borough: 'Brooklyn', source: 'donatenyc' },
+  ]) {
+    const { family, topic, ...area } = filter
+    const items = map.filterMap(rows, filter)
+    for (const method of ['', ...map.browseMethods.map(m => m.id)]) {
+      const result = map.filterMap(rows, { ...filter, method })
+      const n = keys(result.results).size
+      assert.equal(n, items.methods.get(method) || 0)
+      const byMethod = map.filterMap(rows, { ...area, family, method })
+      assert.equal(n, byMethod.topics.get(topic || '') || 0)
+      for (const row of result.results) {
+        assert.ok(row.services.every(s => s.items.some(i => i.family === family && (!topic || i.topic === topic))))
+      }
+    }
+  }
 })
 
 test('community contacts separate offered goods, actual intake and repair services', () => {
@@ -283,4 +373,63 @@ test('community contacts separate offered goods, actual intake and repair servic
   assert.equal(query({ method: 'donate', category: 'Books & media', query: 'Brooklyn Book Bodega' }).length, 3)
   assert.equal(query({ method: 'repair', query: 'DJ Fix' })[0].site.address, '361 Broadway, Brooklyn, NY')
   assert.equal(query({ family: 'Bikes & auto', method: 'repair', query: 'Greenpath' }).length, 1)
+})
+
+test('the map combines donation and resale once per branch and separates shopping for goods', () => {
+  assert.deepEqual(map.browseMethods.filter(m => facets.isGiving(m.id)).map(m => m.id), ['give'])
+  const options = map.filterMap(rows, { method: 'give' })
+  const combined = keys([...query({ method: 'donate' }), ...query({ method: 'reuse' })])
+  assert.deepEqual(keys(options.results), combined)
+  assert.equal(options.methods.get('give'), combined.size)
+  assert.equal(options.results.length, combined.size)
+  assert.ok(options.results.every(r => r.services.every(s => ['donate', 'reuse'].includes(s.method))))
+  assert.equal(options.groups.has('Secondhand shops'), false)
+  const places = Object.keys(facets.givePlaces).flatMap(place => {
+    const found = query({ method: 'give', place })
+    assert.equal(found.length, options.placeCounts.get(place))
+    return found
+  })
+  assert.equal(places.length, combined.size)
+  assert.deepEqual(keys(places), combined)
+  assert.equal(query({ method: 'give', query: 'City Opera Thrift Shop' }).length, 1)
+  assert.equal(query({ method: 'give', query: 'Mobile Pantry Coney Island' }).length, 0)
+  assert.equal(query({ method: 'give', via: 'donate', category: 'Coat drive' }).length, 51)
+  assert.equal(query({ method: 'give', place: 'specialty', family: 'Books & hobbies' }).length, 2)
+})
+
+test('item and place filters require evidence for the same service and keep untyped shops under All items', () => {
+  for (const [family, n] of map.filterMap(rows, { method: 'give' }).groups) {
+    if (!family) continue
+    const scoped = map.filterMap(rows, { method: 'give', family })
+    assert.equal(scoped.results.length, n)
+    assert.ok(scoped.results.every(r => r.services.every(s => s.items.some(item => item.family === family))))
+    for (const [place, total] of scoped.placeCounts) {
+      assert.equal(query({ method: 'give', family, place }).length, total)
+    }
+  }
+  assert.ok(query({ method: 'give', family: 'Books & hobbies', place: 'school' }).some(r => r.site.name === 'Brooklyn Music School'))
+  assert.equal(query({ method: 'give', source: 'dcwp-resale', family: 'Furniture' }).length, 0)
+  assert.equal(query({ method: 'give', source: 'dcwp-resale' }).length, 3920)
+  assert.equal(query({ method: 'give', source: 'dcwp-repair' }).length, 0)
+  assert.equal(query({ method: 'repair', source: 'dcwp-resale' }).length, 0)
+})
+
+test('dataset counts follow the active filters and show only sources behind each service', () => {
+  assert.ok(rows.every(row => row.services.every(s => (s.directory || s.datasets.length) && s.datasets.every(id => facets.datasets[id]))))
+  assert.ok(!Object.hasOwn(facets.datasets, 'sheet'))
+  assert.equal(query({ source: 'sheet' }).length, 0)
+  assert.ok(query({ method: 'give' }).some(row => row.services.every(s => !s.datasets.length)))
+  for (const filter of [{}, { method: 'give' }, { method: 'give', place: 'thrift', family: 'Furniture' },
+    { method: 'compost', category: 'Community drop-offs', venue: 'school' }, { method: 'repair', borough: 'Brooklyn' }]) {
+    const { origins } = map.filterMap(rows, filter)
+    for (const [source, count] of origins) {
+      const results = query({ ...filter, source })
+      assert.equal(results.length, count, source)
+      if (source) assert.ok(results.every(row => row.services.every(s => s.datasets.includes(source))))
+    }
+  }
+  const joined = query({ method: 'give', query: 'City Opera Thrift Shop' })[0]
+  assert.deepEqual(new Set(joined.services.flatMap(s => s.datasets)), new Set(['donatenyc', 'osm', 'dsny-textiles']))
+  assert.equal(query({ method: 'give', source: 'coats' }).length, 51)
+  assert.equal(query({ method: 'compost', source: 'bins' }).length, 390)
 })

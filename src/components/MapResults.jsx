@@ -9,7 +9,8 @@ import { placePins, pinSlices } from '../lib/placePins'
 import { smartBin, venues } from '../data/compostVenues'
 import { placeHours } from '../lib/guideOptions'
 import { sourceLink } from '../data/shopDirectory'
-import { electronicsSource, textilesSource, mapMethods, methodColors, sources } from '../data/mapPlaces'
+import { electronicsSource, textilesSource, mapMethods, methodColors } from '../data/mapPlaces'
+import { datasets, giveFamilyLabel, givePlaces, isGiving } from '../data/mapFacets'
 
 const batch = 40
 const count = n => n.toLocaleString('en-US')
@@ -110,6 +111,7 @@ function MapKey({ rows }) {
 function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
   const { site, services, mapped } = row
   const shop = services.some(s => s.source === 'shop') && row.shop
+  const shopIntake = services.some(s => s.source === 'shop' && s.datasets.includes('donatenyc'))
   const community = services.some(s => s.directory)
   const isDonation = services.some(s => s.directory && s.method === 'donate')
   const available = unique(services.filter(s => s.method === 'goods').map(s => s.material))
@@ -117,20 +119,25 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
   const textiles = unique(services.map(s => s.intake))
   const textileContact = services.find(s => s.intake)?.site
   const rules = services.filter(s => s.ruleId && !s.directory)
+  const checkWithShop = shop && !isDonation && !rules.length && services.some(s => s.source === 'shop' && s.method === 'reuse')
   const hours = unique(rules.map(s => placeHours(s.site)))
   const commonHours = hours.length === 1 ? hours[0] : (electronics || textileContact) && !isDonation ? null : site.hours || shop?.hours
   const phone = textileContact?.phone || site.phone || shop?.phone
   const website = site.website || site.href || shop?.website
   const labels = unique(services.map(s => s.material))
+  const datasetNames = unique(services.flatMap(s => s.datasets)).map(id => datasets[id])
   const links = new Map()
-  if (community) for (const url of site.sources || []) links.set(url, url.includes('data.cityofnewyork.us') ? 'City directory record' : url === site.coordinateSource ? 'Address match' : 'Service information')
+  if (community) for (const url of site.sources || []) {
+    const cityRecord = url.includes('data.cityofnewyork.us')
+    if (!cityRecord || services.some(s => s.datasets.includes('donatenyc'))) links.set(url, cityRecord ? 'City directory record' : url === site.coordinateSource ? 'Address match' : 'Service information')
+  }
   if (site.layer === 'compost') links.set('https://data.cityofnewyork.us/d/if26-z6xq', 'NYC food scrap drop-offs')
   if (electronics) links.set(electronicsSource, 'NYC electronics drop-off directory')
   if (textileContact) links.set(textilesSource, 'DSNY clothing and textile directory')
   for (const service of rules) {
     for (const url of service.site.sources || []) links.set(url, service.source === 'program' ? 'Operator information' : 'Facility guidance')
   }
-  for (const record of shop?.records || []) links.set(...sourceLink(record))
+  for (const record of services.flatMap(s => s.records || [])) links.set(...sourceLink(record))
   const index = group.indexOf(row)
   return <section className="shop-info" aria-label="Location details" aria-live="polite">
     <button className="shop-close" aria-label="Close location details" onClick={() => select(null)}><X size={18} /></button>
@@ -159,15 +166,19 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     </div>
     {available.length > 0 && <div className="place-contact"><b>Available here</b> · {available.join(', ')}<br />Intake is unconfirmed. Ask before bringing items.</div>}
     {community && site.listingNote && <span>{site.listingNote}</span>}
-    {!site.programOnly && !available.length && (shop || community || !mapped) && <span className="place-contact">{mapped
+    {!site.programOnly && !available.length && !checkWithShop && (shop || community || !mapped) && <span className="place-contact">{mapped
       ? 'Confirm services, hours and item acceptance before visiting.' : 'Contact only · Confirm the service address directly.'}</span>}
     {site.layer === 'compost' && <div><b>{symbol(row).label}</b><p>{site.accepts}</p>
       {site.closed ? 'Listed as temporarily closed. Check with the host before visiting.' : 'Confirm hours and accepted scraps with the host. Seasonal schedules may vary.'}</div>}
     {isDonation && site.accepts && site.accepts !== 'Check with site' && <div><b>Listed materials</b><br />{site.accepts}</div>}
     {isDonation && site.description && <div>{site.description}</div>}
     {shop && <div><b>Shop listing</b><br />{unique(services.filter(s => s.source === 'shop').map(s => s.material)).join(' · ')}</div>}
-    {shop?.accepts && !isDonation && <div><b>Listed intake</b><br />{shop.accepts}</div>}
-    {shop?.available && shop.available !== shop.accepts && <div><b>Available</b><br />{shop.available}</div>}
+    {checkWithShop &&
+      <span className="place-contact">Ask whether the shop buys items, takes donations or offers store credit.</span>}
+    {shop?.accepts && !isDonation && shopIntake &&
+      <div><b>Listed intake</b><br />{shop.accepts}</div>}
+    {shop?.available && shop.available !== shop.accepts && shopIntake &&
+      <div><b>Available</b><br />{shop.available}</div>}
     {rules.length > 0 && <div><b>Item guidance</b>
       {rules.map(s => {
         const notes = unique([...(s.site.notes || []), ...[].concat(s.site.note || [])])
@@ -182,22 +193,37 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
       })}
     </div>}
     {site.layer !== 'compost' && !rules.length && !shop && !isDonation && !textileContact && labels.length > 0 && <span>{labels.join(', ')}</span>}
-    <details><summary>Sources</summary>
-      <span>{unique(services.map(s => s.source === 'donation' ? site.source || sources.donation : sources[s.source])).join(' · ')}</span>
+    {(datasetNames.length > 0 || links.size > 0) && <details><summary>Sources</summary>
+      {datasetNames.length > 0 && <span>{datasetNames.join(' · ')}</span>}
       {site.verified && <small>Last verified {site.verified}</small>}
       {shop && <small>Shop directory · {date}</small>}
       {[...links].map(([url, label]) => <a key={url} href={url} target="_blank" rel="noreferrer">{label}</a>)}
-    </details>
+    </details>}
   </section>
 }
 
-function PlaceRow({ row, miles, selected, onClick }) {
+function listingLabels(row, family, topic) {
+  const giving = row.place && row.services.every(s => isGiving(s.method))
+  const labels = unique(row.services.flatMap(s => {
+    if (s.family === 'Electronics & appliances' && s.method === 'repair') return ['Device & appliance repair']
+    const matches = s.items.filter(item => (!family || item.family === family) && (!topic || item.topic === topic))
+    return matches.map(item => {
+      if (giving && !family) return giveFamilyLabel(item.family)
+      return item.topic || (s.source === 'shop' ? giveFamilyLabel(item.family) : s.material)
+    })
+  }))
+  if (!labels.length && row.place) return givePlaces[row.place] + ' · Confirm items'
+  const label = labels.slice(0, 2).join(' · ')
+  return labels.length > 2 ? label + ' +' + (labels.length - 2) : label
+}
+
+function PlaceRow({ row, family, topic, miles, selected, onClick }) {
   const { site, services } = row
   const Icon = methodIcons[services[0].method]
-  const labels = unique(services.map(s => s.category))
-  const mainLabel = site.venue ? symbol(row).label : services.every(s => s.intake) ? 'Textiles · ' + services[0].intake.kind :
+  const mainLabel = site.venue ? symbol(row).label :
+    services.every(s => s.intake) && !topic ? 'Textiles · ' + services[0].intake.kind :
     site.type && !site.name.includes(site.type) ? site.type :
-    (services.every(s => s.method === 'goods') ? 'Available · ' : '') + labels.slice(0, 2).join(' · ') + (labels.length > 2 ? ' +' + (labels.length - 2) : '')
+    (services.every(s => s.method === 'goods') ? 'Available · ' : '') + listingLabels(row, family, topic)
   return <button className="msite" aria-pressed={selected} onClick={onClick} style={{ '--place-color': color(row) }}>
     <span className="place-icon"><Icon size={17} aria-hidden="true" /></span>
     <span className="place-copy">
@@ -209,7 +235,7 @@ function PlaceRow({ row, miles, selected, onClick }) {
   </button>
 }
 
-export default function MapResults({ rows, position, theme, date, onOpenItem, fromGuide }) {
+export default function MapResults({ rows, family, topic, position, theme, date, onOpenItem, fromGuide }) {
   const [limit, setLimit] = useState(batch)
   const [selection, setSelection] = useState(null)
   const select = useCallback((row, group) => setSelection(row ? { row, group } : null), [])
@@ -248,7 +274,7 @@ export default function MapResults({ rows, position, theme, date, onOpenItem, fr
         {rows.length !== locations.length && ' · ' + count(locations.length) + ' mapped'}
         {position && ' · closest first'}</p>
       {!rows.length && <p className="muted pad">No matches. Try another category or clear the filters.</p>}
-      {ranked.slice(0, limit).map(({ row, miles }) => <PlaceRow key={row.key} row={row} miles={miles} selected={focus === row} onClick={() => select(row)} />)}
+      {ranked.slice(0, limit).map(({ row, miles }) => <PlaceRow key={row.key} row={row} family={family} topic={topic} miles={miles} selected={focus === row} onClick={() => select(row)} />)}
       {ranked.length > limit && <button className="btn" onClick={() => setLimit(n => n + batch)}>Show more places</button>}
     </div>
     <div className="shop-map" ref={box}>

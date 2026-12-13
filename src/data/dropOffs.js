@@ -1,9 +1,16 @@
+import stores from './target-stores.generated.json'
+import { targetPolicy } from './dsnyGuidance'
+
 // Extend the existing KB by rule ID. These programs publish one acceptance
 // policy for all their NYC sites. An ordinary store directory has no such policy.
 const textileSource = 'https://www.nyc.gov/site/dsny/collection/get-rid-of/clothing-household-fabrics-accessories.page'
 const specialSource = 'https://www.nyc.gov/site/dsny/what-we-do/programs/special-waste-drop-off.page'
 const electronicsSource = 'https://www.nyc.gov/site/dsny/collection/get-rid-of/electronics.page'
 const checked = '2026-12-12'
+const filmProgram = {
+  type: 'Plastic bag & film return', operator: 'Target', source: targetPolicy[0],
+  notes: ['Bring clean, dry bags and eligible film to the recycling station near the entrance. Call ahead to check bin availability.'],
+}
 const bronx = {
   id: 'dsny-textile-eastchester', name: 'DSNY Textile Drop-Off — Eastchester',
   type: 'Textile Drop-Off Site', operator: 'DSNY', borough: 'Bronx', address: '1635 East 233rd Street', zip: '10475',
@@ -40,6 +47,7 @@ const binRules = new Map([
 
 function programFor(item, rule) {
   if (rule.status === 'prohibited') return
+  if (rule.method === 'Retailer Take-Back' && rule.sources?.some(([url]) => url === filmProgram.source)) return filmProgram
   if (rule.method === 'Compost Drop-Off' && binRules.get(rule.id) === item.name) return smartBins
   if (rule.method === 'Textile Recycling' && binMaterials.has(item.name)) return textile
   if (rule.method === 'Electronics Recycling' && rule.sources.some(([url]) => url === electronicsSource)) return special
@@ -88,6 +96,9 @@ function supplement(item) {
 
 export function withDropOffs(base) {
   const facilities = { ...base.facilities, [bronx.id]: bronx }
+  for (const store of stores) {
+    facilities[store.id] = { ...store, type: filmProgram.type, operator: filmProgram.operator }
+  }
   const matches = { ...base.matches }
   const items = base.items.map(supplement)
   for (const item of items) {
@@ -98,7 +109,7 @@ export function withDropOffs(base) {
       const ids = new Set(existing.map(([id]) => id))
       const additional = Object.values(facilities).filter(site =>
         site.type === program.type && site.operator === (program.operator || 'DSNY') && !ids.has(site.id))
-      const notes = [...program.notes, ...Object.values(rule.details).filter(Boolean)]
+      const notes = program === filmProgram ? program.notes : [...program.notes, ...Object.values(rule.details).filter(Boolean)]
       matches[rule.id] = [...existing, ...additional.map(site => [site.id, notes, program.source, program.hours])]
     }
   }

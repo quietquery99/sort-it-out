@@ -10,6 +10,7 @@ import MapView from './components/MapView'
 import { shopTypes } from './data/shopDirectory'
 import { venues } from './data/compostVenues'
 import { mapMethods, sources } from './data/mapPlaces'
+import { datasets, givePlaces } from './data/mapFacets'
 import Report from './components/Report'
 import Learn from './components/Learn'
 import { PickupProvider } from './components/Pickup'
@@ -29,12 +30,13 @@ function guideFromUrl() {
   const page = params.get('learn')
   const ruleId = params.get('rule')
   const donation = params.get('donation')
-  const mapEntry = mapMethods.some(m => m.id === map) || ['all', 'baskets'].includes(map)
+  const mapEntry = mapMethods.some(m => m.id === map) || ['all', 'give', 'baskets'].includes(map)
     ? { map: true, method: map === 'all' ? '' : map, family: params.get('family') || '', category: params.get('category') || '',
-        material: params.get('material') || '',
-        venue: params.get('category') === 'Community drop-offs' && Object.hasOwn(venues, params.get('venue')) ? params.get('venue') : '',
+        material: params.get('material') || '', topic: params.get('topic') || '',
+        venue: [params.get('category'), params.get('topic')].includes('Community drop-offs') && Object.hasOwn(venues, params.get('venue')) ? params.get('venue') : '',
         ...(ruleId && itemsById.has(id) ? { itemId: id, ruleId } : donation ? { donation } : {}),
-        source: Object.hasOwn(sources, params.get('source')) ? params.get('source') : '' }
+        place: ['give', 'donate', 'reuse'].includes(map) && Object.hasOwn(givePlaces, params.get('place')) ? params.get('place') : '',
+        source: Object.hasOwn(datasets, params.get('source')) || Object.hasOwn(sources, params.get('source')) ? params.get('source') : '' }
     : null
   return {
     page: ['pickup', 'district', 'quiz', 'guides'].includes(page) ? page : '',
@@ -55,10 +57,10 @@ function updateGuideUrl(changes) {
 }
 const updateItemUrl = item => updateGuideUrl({ item })
 const updateMethodUrl = method => updateGuideUrl({ method })
-const clearMap = { shops: null, map: null, family: null, category: null, venue: null, source: null, rule: null, donation: null, material: null, learn: null, events: null }
+const clearMap = { shops: null, map: null, family: null, category: null, topic: null, place: null, venue: null, source: null, rule: null, donation: null, material: null, learn: null, events: null }
 const entryTab = entry => entry.mapEntry ? 'map' : entry.item || entry.method ? 'sort' : entry.page ? 'learn' : entry.events ? 'events' : 'home'
-const updateMapUrl = ({ method, family, category, venue, source, itemId, ruleId, donation, material }) =>
-  updateGuideUrl({ ...clearMap, item: itemId, rule: ruleId, donation, method: null, map: method || 'all', family, category, venue, source, material })
+const updateMapUrl = ({ method, family, topic, category, place, venue, source, itemId, ruleId, donation, material }) =>
+  updateGuideUrl({ ...clearMap, item: itemId, rule: ruleId, donation, method: null, map: method || 'all', family, topic, category, place, venue, source, material })
 
 export default function App() {
   const [guideEntry, setGuideEntry] = useState(() => ({ ...guideFromUrl(), visit: 0 }))

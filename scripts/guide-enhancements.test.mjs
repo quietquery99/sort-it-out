@@ -47,7 +47,21 @@ test('preserves original IDs, methods, sources and statuses and adds independent
   }
   const ids = updated.flatMap(item => item.rules.map(rule => rule.id))
   assert.equal(new Set(ids).size, ids.length)
-  assert.equal(ids.filter(id => id.includes('-dsny-')).length, 7)
+  assert.equal(ids.filter(id => id.includes('-dsny-')).length, 8)
+})
+
+test('guide field headings are unique and preserve donation restrictions from both sources', () => {
+  for (const item of guideItems) {
+    for (const option of options.guideOptions(item)) {
+      const facts = options.optionFacts(option)
+      assert.equal(new Set(facts.map(([field]) => field)).size, facts.length)
+      if (item.name === 'Computer monitor' && option.donation) {
+        const { Restrictions } = Object.fromEntries(facts)
+        assert.ok(Restrictions.includes(option.rule.details.Restrictions))
+        assert.ok(Restrictions.includes(option.donation.caution))
+      }
+    }
+  }
 })
 
 test('battery chemistry and e-bike eligibility affect the options in Home and Disposal', () => {

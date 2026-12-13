@@ -4,12 +4,15 @@ import { methodDirectory } from './methodPlaces'
 import { methods } from './guideCatalog'
 import { hasCoordinates } from '../lib/guideOptions'
 import { communityListing } from './communityListings'
+import { givePlace, givePlaces, isGiving, itemGroup, serviceDatasets, shopRecords } from './mapFacets'
 import electronics from './electronics-directory.generated.json'
 
 // Only methods with physical locations or directory contacts belong on the map.
 export const mapMethods = methods.filter(m => m.id !== 'collection')
   .map(m => ({ ...m, label: m.id === 'disposal' ? 'DSNY Special Drop-Off' : m.label }))
   .concat({ id: 'goods', label: 'Find goods' })
+export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
+  .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' } : m)
 export const methodColors = {
   donate: '#b33674', recycle: '#21834f', 'take-back': '#126dac', disposal: '#af6300',
   compost: '#784e26', repair: '#6741be', reuse: '#087c69', goods: '#bd4c20',
@@ -30,13 +33,16 @@ const categories = {
     Food: ['Food / Beverage'],
     Furniture: ['Household Furniture', 'Office Furniture', 'Sofa'],
     'Home & tools': ['Kitchen Items', 'Storage Containers', 'Cleaning Products', 'Office Supplies',
-      'Tools / Equipment', 'Building Products', 'Lawn / Garden Supplies', 'Automotive', 'Appliances'],
-    Electronics: ['Electronics'],
+      'Tools / Equipment', 'Building Products', 'Lawn / Garden Supplies'],
+    Electronics: ['Electronics', 'Appliances'], Automotive: ['Automotive'],
     'Books & media': ['Books / Media'], 'Arts & music': ['Arts / Crafts', 'Musical Instruments'],
     'Toys & sports': ['Toys / Games', 'Sports Equipment', 'Camping / Outdoor Equipment'],
     'Care supplies': ['HealthCare', 'Personal Care / Hygiene', 'Baby Care', 'Pet Care / Food'],
   },
-  'take-back': { Paint: ['House paint', 'Stain', 'Varnish'], Medication: ['Expired medication'] },
+  'take-back': {
+    Paint: ['House paint', 'Stain', 'Varnish'], Medication: ['Expired medication'],
+    'Plastic bags & film': ['Plastic bag', 'Plastic wrap and film', 'Bubble wrap'],
+  },
   disposal: {
     Batteries: ['Rechargeable battery', 'Lithium-ion battery', 'Alkaline battery', 'Button-cell battery', 'Car battery'],
     Tires: ['Car tire', 'Passenger car tire'],
@@ -65,17 +71,13 @@ export const families = {
   'Books & hobbies': ['Books & media', 'Book resale', 'Music & movies', 'Arts & music', 'Toys & sports'],
   'Food & compost': ['Food', ...compostTypes],
   'Health & care': ['Care supplies', 'Medication', 'Wheelchairs'],
-  'Bikes & auto': ['Bicycles', 'Tires', 'Motor oil & fluids'],
+  'Bikes & auto': ['Bicycles', 'Automotive', 'Tires', 'Motor oil & fluids'],
   'Special waste': ['Batteries', 'Light bulbs', 'Paint'],
+  'Plastic bags & film': ['Plastic bags & film'],
   'Secondhand shops': ['Secondhand dealers', 'Thrift & consignment'],
 }
 const familyByTopic = new Map(Object.entries(families).flatMap(([family, topics]) => topics.map(topic => [topic, family])))
 export const familyOf = category => familyByTopic.get(category) || category || ''
-export const topicLabel = {
-  Shoes: 'Shoe repair', 'Electronics & appliances': 'Device & appliance repair',
-  Electronics: 'Electronics', 'Books & media': 'Books & media', 'Book resale': 'Sell books',
-  'Music & movies': 'Sell music & movies', Food: 'Food & beverages',
-}
 const categoryByMethod = Object.fromEntries(Object.entries(categories).map(([method, groups]) =>
   [method, new Map(Object.entries(groups).flatMap(([category, tags]) => tags.map(tag => [tag, category])))]))
 const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -96,6 +98,20 @@ function serviceFields(method, material, source, terms, group) {
   return { method, material, source, category, family, text: normalize([category, material, ...terms].join(' ')) }
 }
 
+// A license, a store type or an offer of goods is not an intake list. Only
+// use explicit accepted tags from the donateNYC thrift export for shop rows.
+function itemGroups(service, shop) {
+  if (service.family !== 'Secondhand shops') return [itemGroup(service.family, service.category, service.material)]
+  if (service.material !== 'Thrift & consignment' || !shop.accepts) return []
+  const tags = shop.accepts.split(',').map(tag => tag.trim().replace('/Furnishings', '')
+    .replace('Storage/Haulage Containers', 'Storage Containers').replace('Office Supplies/Stationary', 'Office Supplies')
+    .replaceAll('/', ' / '))
+  return tags.flatMap(tag => {
+    const category = categoryByMethod.donate.get(tag)
+    return category ? [itemGroup(familyOf(category), category, tag)] : []
+  })
+}
+
 // City licenses and DSNY use different legal names and street abbreviations.
 // Merge only an unambiguous branch at the same street address and a nearby point.
 function directoryKey(site) {
@@ -106,7 +122,31 @@ function directoryKey(site) {
   const street = streetKey(site.address.split('(')[0].replace(/^(\d+)-(\d+)/, '$1$2'))
     .replace(/\b(\d+)(st|nd|rd|th)\b/g, '$1').replace(/\b(west|east|boulevard|terrace)\b/g,
       part => ({ west: 'w', east: 'e', boulevard: 'blvd', terrace: 'ter' })[part])
+    .replace(/\bplace$/, 'pl').replace(/\blane$/, 'ln')
+    .replace(/^1 12 st extension$/, '1 12 st')
   return [site.borough, operator, street].join('|')
+}
+
+// A thrift shop can have a city license, a donateNYC entry and an OSM pin.
+// Preserve each source on its own service, including service-specific links.
+function joinShops(rows) {
+  const indexed = new Map()
+  const keep = []
+  for (const row of rows) {
+    const key = directoryKey(row.site)
+    const target = key && indexed.get(key)
+    if (target && row.shop === row.site && row.shop && row.services.some(s => s.method === 'reuse') &&
+        nameKey(target.site.name) === nameKey(row.site.name) &&
+        Math.abs(row.site.lat - target.site.lat) < 0.001 && Math.abs(row.site.lng - target.site.lng) < 0.001) {
+      const other = target.shop
+      target.shop = other ? { ...row.shop, ...other, records: [...other.records, ...row.shop.records] } : row.shop
+      target.services.push(...row.services)
+      continue
+    }
+    if (key) indexed.set(key, indexed.has(key) ? null : row)
+    keep.push(row)
+  }
+  return keep
 }
 
 const textileMethods = {
@@ -189,7 +229,8 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
     row.shop = shop
     for (const label of shop.labels) {
       const method = categoryByMethod.reuse.has(label) ? 'reuse' : 'repair'
-      row.services.push(serviceFields(method, label, 'shop', [shop.name, shop.address, shop.accepts, method === 'reuse' ? shop.available : null]))
+      row.services.push({ ...serviceFields(method, label, 'shop', [shop.name, shop.address, shop.accepts]),
+        records: shopRecords(shop, label) })
     }
   }
   // The food-scrap export overlaps the citywide smart-bin inventory. Keep community
@@ -207,10 +248,18 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
     const service = serviceFields('compost', 'Food scraps', 'scraps', [site.name, site.address, venues[venue].label], 'Community drop-offs')
     rows.push({ key: site.id, site: { ...site, venue, closed: /temporarily closed/i.test(site.name) }, services: [service] })
   }
-  addDirectories(rows, textiles)
-  return rows.map(row => {
+  const branches = joinShops(rows)
+  addDirectories(branches, textiles)
+  return branches.map(row => {
     const { site } = row
-    return { ...row, mapped: hasCoordinates(site),
+    const place = givePlace(row)
+    for (const service of row.services) {
+      service.datasets = serviceDatasets(service, site)
+      service.items = itemGroups(service, row.shop)
+      service.text += ' ' + normalize([isGiving(service.method) ? givePlaces[place] : '',
+        ...service.items.flatMap(item => [item.family, item.topic])].join(' '))
+    }
+    return { ...row, place, mapped: hasCoordinates(site),
       text: normalize([site.name, site.address, site.nta, site.zip, site.borough, site.operator].join(' ')) }
   })
 }
@@ -220,10 +269,15 @@ const bump = (counts, values) => {
 }
 
 // Counts are per branch, never per tag, per record or per rule.
-export function filterMap(rows, { method, family, category, material, venue, source, borough, query, scope } = {}) {
+export function filterMap(rows, { method, via, family, topic, category, material, place, venue, source, borough, query, scope } = {}) {
   const terms = normalize(query || '').split(' ').filter(Boolean)
-  const venueCounts = new Map()
+  const venueCounts = new Map(), placeCounts = new Map(), topics = new Map()
   const methods = new Map(), groups = new Map(), categories = new Map(), materials = new Map(), origins = new Map()
+  const giving = method === 'give'
+  const inFamily = s => s.family === family || s.items.some(item => item.family === family)
+  const inTopic = s => s.items.some(item => item.family === family && item.topic === topic)
+  const matchesItem = s => (!family || inFamily(s)) && (!topic || inTopic(s))
+  const matchesSource = s => !source || s.datasets.includes(source) || s.source === source
   const results = []
   for (const row of rows) {
     if (borough && row.site.borough !== borough) continue
@@ -232,15 +286,29 @@ export function filterMap(rows, { method, family, category, material, venue, sou
     if (terms.length) services = services.filter(service =>
       terms.every(term => row.text.includes(term) || service.text.includes(term)))
     if (!services.length) continue
-    bump(methods, ['', ...services.map(service => service.method)])
-    if (method) services = services.filter(service => service.method === method)
+    // Method and item are independent. Compute each count with the other
+    // selection applied, on the same service, and count a branch only once.
+    const available = services.filter(s => matchesSource(s) && matchesItem(s) &&
+      (!compostTypes.includes(category) || s.category === category) && (!venue || row.site.venue === venue))
+    if (available.length) bump(methods, ['', ...available.map(s => s.method), ...(available.some(s => isGiving(s.method)) ? ['give'] : [])])
+    if (method) services = services.filter(s => giving && !via ? isGiving(s.method) : s.method === (via || method))
     if (!services.length) continue
-    bump(origins, services.map(service => service.source))
-    if (source) services = services.filter(service => service.source === source)
+    // Count the other datasets using the same item and venue, without the current source.
+    if ((!place || place === row.place) && (!venue || venue === row.site.venue)) {
+      const matches = services.filter(s => matchesItem(s) && (!category || s.category === category) &&
+        (!material || s.material === material))
+      if (matches.length) bump(origins, ['', ...matches.flatMap(s => s.datasets)])
+    }
+    if (source) services = services.filter(matchesSource)
     if (!services.length) continue
-    bump(groups, ['', ...services.map(service => service.family)])
-    if (family) services = services.filter(service => service.family === family)
+    bump(groups, ['', ...services.flatMap(s => s.items.map(item => item.family))])
+    if (family) services = services.filter(inFamily)
     if (!services.length) continue
+    if (family) {
+      bump(topics, ['', ...services.flatMap(s => s.items.filter(item => item.family === family && item.topic).map(item => item.topic))])
+      if (topic) services = services.filter(inTopic)
+      if (!services.length) continue
+    }
     bump(categories, ['', ...services.map(service => service.category)])
     if (category) services = services.filter(service => service.category === category)
     if (!services.length) continue
@@ -248,9 +316,12 @@ export function filterMap(rows, { method, family, category, material, venue, sou
     if (venue && row.site.venue !== venue) continue
     bump(materials, services.map(service => service.material).filter(Boolean))
     if (material) services = services.filter(service => service.material === material)
-    if (services.length) results.push({ ...row, services })
+    if (!services.length) continue
+    if (giving) bump(placeCounts, ['', row.place])
+    if (place && row.place !== place) continue
+    results.push({ ...row, services })
   }
-  return { results, methods, groups, categories, materials, origins, venueCounts }
+  return { results, methods, groups, topics, categories, materials, origins, venueCounts, placeCounts }
 }
 
 export function mapPreset({ layer, shops, method }) {

@@ -58,7 +58,7 @@ function Rule({ item, option, expanded, distance, onMap }) {
   return (
     <details className="disposal-rule" open={show} onToggle={event => setShow(event.currentTarget.open)}>
       <summary><b>{option.title}</b> <span className={prohibited || restricted ? 'disposal-warning' : 'muted'}>{rule?.status || (restricted ? 'Restricted' : 'Check acceptance')}</span>
-        {places.length > 0 && <span className="rule-place-count"><MapPin size={14} aria-hidden="true" />
+        {places.length > 0 && !(show && donation) && <span className="rule-place-count"><MapPin size={14} aria-hidden="true" />
           {places.length} {places.some(place => place.directory) ? (places.length === 1 ? 'listing' : 'listings') : places.length === 1 ? 'location' : 'locations'}
         </span>}
         <small className="journey-description">{optionDescription(option)}</small>
@@ -69,14 +69,20 @@ function Rule({ item, option, expanded, distance, onMap }) {
             <div key={value}><dt>{fieldLabels[field] || field}</dt><dd>{value}</dd></div>)}</dl>}
           {pickup.length > 0 && <Pickup only={pickup} />}
         </div>}
-        {option.directory && <div className="guide-directory">
+        {option.directory && rule?.method !== 'Electronics Recycling' && <div className="guide-directory">
           <button className="btn" onClick={() => onMap(option.directory.filter)}><MapPin size={16} aria-hidden="true" />{option.directory.label}</button>
           <small className="muted">{option.directory.note}</small>
         </div>}
-        {donation && !restricted && <h3>Donation directory for {donation.name.toLowerCase()}</h3>}
-        {places.length > 0 && <GuideLocations places={places} onMap={onMap} distance={distance} />}
+        {donation && !restricted && <h3 className="guide-directory-title">Donation directory for {donation.name.toLowerCase()}
+          <span>{places.length} {places.length === 1 ? 'location' : 'locations'}</span>
+        </h3>}
+        {places.length > 0 && <GuideLocations places={places} onMap={onMap} distance={distance}
+          contactMap={rule && { itemId: item.id, ruleId: rule.id }} />}
         {!places.length && !option.directory && !prohibited && !restricted && !rule?.action && (donation || rule?.facilityType) && <p className="small muted">No item-specific location is listed. Check the linked guidance for participating sites.</p>}
-        {links.length > 0 && <div className="actions">{links.map(([url, label]) => <OfficialLink key={url} url={url}>{label}</OfficialLink>)}</div>}
+        {links.length > 0 && <div className="guide-official">
+          <h4>{donation ? 'Official donation guidance' : 'Official guidance and services'}</h4>
+          <div className="actions">{links.map(([url, label]) => <OfficialLink key={url} url={url}>{label}</OfficialLink>)}</div>
+        </div>}
         {rule?.reviewed && <small className="muted">Source reviewed {rule.reviewed}</small>}
       </div>}
     </details>
@@ -91,13 +97,14 @@ function MapReturn({ onBack }) {
 function ItemDetail({ item: open, onBackToMap, method, onClose, autoFocus, onMap, onGuide }) {
   const distance = usePlaceDistance()
   const options = useMemo(() => guideOptions(open, method), [open, method])
+  const color = (categoryStyles[open.category] || categoryStyles['Other waste'])[0]
   return (
     <>
-      <header className="lid" style={{ background: (categoryStyles[open.category] || categoryStyles['Other waste'])[0] }}>
+      <header className="lid" style={{ background: color }}>
         <h2>{open.name}</h2><span>{open.category} · {open.subcategory}</span>
         <button className="x" onClick={onClose} aria-label="Close" ref={button => autoFocus && button?.focus()}><X size={18} /></button>
       </header>
-      <div className="body">
+      <div className="body" style={{ '--item-color': color }}>
         {onBackToMap && <MapReturn onBack={onBackToMap} />}
         {open.material && <p className="muted small">DSNY material classification: {open.material}</p>}
         {options.map((option, index) => <Rule key={option.id} item={open} option={option} expanded={index === 0}
@@ -167,6 +174,12 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
   function close() {
     setOpen(null)
     onItemUrl(null)
+  }
+
+  function switchLayout(next) {
+    if (layout === next) return
+    if (open) close()
+    setLayout(next)
   }
 
   useEffect(() => {
@@ -264,8 +277,8 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
       </div>
       {message && <p className="note" role="status">{message}</p>}
       <div className="layout-switch" role="group" aria-label="Show items as">
-        <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={16} aria-hidden="true" />List</button>
-        <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => setLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
+        <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => switchLayout('list')}><List size={16} aria-hidden="true" />List</button>
+        <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => switchLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
         <label className="guide-sort"><span>Sort by</span>
           <select className="minput" aria-label="Sort by" value={sort} onChange={event => setSort(event.target.value)}>
             <option value="subcategory">Subcategory A–Z</option>
