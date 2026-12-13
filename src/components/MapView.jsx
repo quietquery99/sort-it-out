@@ -3,21 +3,21 @@ import { Check, LayoutGrid, LocateFixed, MapPin, Plus, Search, SlidersHorizontal
 import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
-import { filterMap, mapDirectory, mapSections, browseMethods, methodColors, mostCommonPinColor, mapPreset, sources, families, familyOf,
-  compostTypes, foodMethods, foodFamily, restoreFoodFilter, restoreProgramFilter } from '../data/mapPlaces'
-import { datasets, giveFamilyLabel, givePlaces, isGiving, programPlaces } from '../data/mapFacets'
+import { filterMap, mapDirectory, mapSections, browseMethods, methodColors, mostCommonPinColor, mapPreset, sources, familyOf,
+  communityDropOffs, foodMethods, foodFamily, restoreFoodFilter, restoreProgramFilter } from '../data/mapPlaces'
+import { datasets, givePlaces, isGiving, programPlaces } from '../data/mapFacets'
 import { smartBin, venues } from '../data/compostVenues'
 import { loadDirectory } from '../data/loadDirectory'
 import { usePlaceDistance } from './GuideLocations'
-import { categoryStyles, methodIcons, categoryIcons } from './methodIcons'
+import { categoryStyles, methodIcons } from './methodIcons'
 import MapResults from './MapResults'
 import SuggestForm from './SuggestForm'
 
 const count = n => (n || 0).toLocaleString('en-US')
 const blank = { method: '', section: '', family: '', topic: '', category: '', material: '', place: '', venue: '', source: '', borough: '', query: '' }
 const boroughs = ['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island']
+const compostLocations = { bin: smartBin, ...venues }
 
-const familyLabel = label => label === 'Household goods' ? 'Home & tools' : giveFamilyLabel(label)
 function FoodHint({ method }) {
   if (method === 'compost') return 'Bring food scraps like fruit peels and coffee grounds. Check what each site accepts.'
   if (method === 'goods') return 'Check pickup hours and eligibility before you go.'
@@ -75,31 +75,23 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const scoped = useMemo(() => guide ? filterMap(data.rows, { ...criteria, scope: guide.scope }) : menu,
     [data.rows, guide, criteria, menu])
   const results = scoped.results
-  // Keep the combined action donation pink even when resale pins outnumber donations.
-  const pinColor = useMemo(() => method && method !== 'give' ? mostCommonPinColor(results) : undefined, [method, results])
   const compost = method === 'compost'
+  const compostColor = useMemo(() => compost ? mostCommonPinColor(results) : undefined, [compost, results])
   const programs = method === 'programs'
   const food = (section === 'Food and yard' || family === foodFamily) && !guide
-  const household = section === 'Household goods'
-  const choices = Object.keys(families).filter(label =>
-    label !== 'Secondhand shops' && (scoped.groups.has(label) || label === family))
-  const showFamilies = household && (choices.length > 1 || family) && !programs
-  const showLocations = compost && (compostTypes.every(label => scoped.categories.has(label)) || category)
-  const linked = [programPlaces[place], !showFamilies && family, via && (via === 'donate' ? 'Donation only' : 'Resale only'),
-    material || (!compost && category)].filter(Boolean)
-  // Never offer the whole result set again as a narrower choice. Singletons
-  // remain searchable and a selected filter always has a way back to All.
-  const topics = [...scoped.topics].filter(([label, n]) => label && n > 1 && n < scoped.topics.get(''))
+  const linked = [programPlaces[place], family, via && (via === 'donate' ? 'Donation only' : 'Resale only'),
+    material || (!compost && category), category === communityDropOffs && !venue && category].filter(Boolean)
+  // Offer direct refinements only when they narrow the current result set.
+  const topics = [...scoped.topics].filter(([label, n]) => label && n < scoped.topics.get(''))
     .sort(([a], [b]) => a.localeCompare(b))
   const selectedOnly = topic && !topics.some(([label]) => label === topic)
   if (selectedOnly && topics.length) topics.push([topic, scoped.topics.get(topic) || 0])
-  const showTopics = !guide && !compost && !programs && !food && (family || (section && !showFamilies)) && topics.length > 0
+  const showTopics = !guide && !compost && !programs && !food && topics.length > 0
   const places = Object.entries(givePlaces).filter(([id]) => scoped.placeCounts.has(id) || id === place)
-  const community = (category || topic) === 'Community drop-offs'
   const narrowed = method || section || family || category || source || query || borough || material || guide
   function change(patch) {
     const next = { ...filters, ...patch }
-    if ((next.category || next.topic) !== 'Community drop-offs') next.venue = ''
+    if ((next.category || next.topic) !== communityDropOffs) next.venue = ''
     if ('method' in patch || 'section' in patch || 'family' in patch || 'category' in patch || 'topic' in patch) next.place = ''
     setFilters(next)
     if (guide && !('method' in patch) && !('source' in patch)) return
@@ -110,6 +102,9 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   }
   function chooseSection(label) {
     change({ section: label, family: '', topic: '', category: '', material: '' })
+  }
+  function chooseTopic(label) {
+    change({ family, topic: label, category: '', material: '' })
   }
   function chooseMethod(id) {
     if (id === method && !guide && !via && (compost || !category) && !material && !(programs && place)) return
@@ -144,7 +139,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
       <div className="cats filter-toggles map-methods" role="group" aria-label="Filter by method">
         <Chip active={!method} number={menu.methods.get('') || 0} icon={method ? LayoutGrid : Check} onClick={() => chooseMethod('')}>All methods</Chip>
         {(food ? foodMethods : browseMethods).map(m => <Chip key={m.id} active={method === m.id} icon={methodIcons[m.id]} number={menu.methods.get(m.id) || 0}
-          color={(method === m.id && pinColor) || methodColors[m.id === 'give' ? 'donate' : m.id]}
+          color={(m.id === 'compost' && compostColor) || methodColors[m.id]}
           disabled={method !== m.id && !menu.methods.has(m.id)}
           onClick={() => chooseMethod(m.id)}>{m.label}</Chip>)}
       </div>
@@ -166,26 +161,21 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
             number={scoped.sections.get(label) || 0} icon={section === label ? Check : categoryStyles[label]?.[1]}
             disabled={section !== label && !scoped.sections.has(label)} onClick={() => chooseSection(label)}>{label}</Chip>)}
         </div>
-        {showFamilies && <div>
-          <div className="filter-caption filter-sub"><strong>Type of household goods</strong></div>
-          <div className="cats filter-toggles" role="group" aria-label="Type of household goods">
-            <Chip active={!family} icon={family ? LayoutGrid : Check}
-              onClick={() => chooseSection(section)}>All</Chip>
-            {choices.map(label => <Chip key={label} active={family === label} number={scoped.groups.get(label) || 0}
-              icon={categoryIcons[label]} disabled={family !== label && !scoped.groups.has(label)}
-              onClick={() => change({ family: label, category: '', topic: '', material: '' })}>{familyLabel(label)}</Chip>)}
-          </div>
-        </div>}
-        {showLocations && <div>
+        {compost && <div>
           <div className="filter-caption filter-sub"><strong>Where would you like to compost?</strong></div>
-          <div className="cats filter-toggles" role="group" aria-label="Composting location">
-            <Chip active={!category} icon={category ? LayoutGrid : Check}
-              onClick={() => change({ category: '', material: '' })}>All locations</Chip>
-            {compostTypes.map(label => <Chip key={label} active={category === label}
-              color={category === label ? pinColor : undefined}
-              number={scoped.categories.get(label) || 0} icon={categoryIcons[label]}
-              disabled={category !== label && !scoped.categories.has(label)}
-              onClick={() => change({ category: label, material: '' })}>{label}</Chip>)}
+          <div className="cats filter-toggles compost-locations" role="group" aria-label="Composting location">
+            <Chip active={!category} icon={category ? LayoutGrid : Check} number={scoped.categories.get('') || 0}
+              onClick={() => change({ category: '', venue: '', material: '' })}>All locations</Chip>
+            {Object.entries(compostLocations).map(([id, type]) => {
+              const bin = id === 'bin'
+              const active = bin ? category === smartBin.label : venue === id
+              const number = (bin ? scoped.categories.get(smartBin.label) : scoped.venueCounts.get(id)) || 0
+              return <Chip key={id} active={active} color={type.color}
+                number={number} disabled={!active && !number}
+                onClick={() => change({ category: bin ? smartBin.label : communityDropOffs, venue: bin ? '' : id, material: '' })}>
+                <span className="venue-dot" aria-hidden="true" />{type.label}
+              </Chip>
+            })}
           </div>
         </div>}
       </>}
@@ -196,18 +186,22 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
         <p className="filter-status">Some shops have a combined electronics and appliance repair license. Ask whether they repair your item.</p>}
       {(family === 'Plastic bags & film' || topic === 'Plastic bags & film' || (section === 'Other waste' && method === 'take-back')) &&
         <p className="filter-status">Bring clean, dry bags. Check the bin label for other film. Call first where marked to confirm the branch has a bin.</p>}
-      {showTopics && <div>
+      {showTopics && <div className={topics.length > 10 ? 'many-topics' : undefined}>
         <div className="filter-caption filter-sub"><strong>Subcategory</strong></div>
-        <div className="cats filter-toggles" role="group" aria-label="Subcategory">
-          <Chip active={!topic} icon={topic ? LayoutGrid : Check}
-            onClick={() => change({ family, topic: '', category: '', material: '' })}>All</Chip>
+        <div className="cats filter-toggles map-topics" role="group" aria-label="Subcategory">
+          <Chip active={!topic} icon={topic ? LayoutGrid : Check} onClick={() => chooseTopic('')}>All</Chip>
           {topics.map(([label, n]) => <Chip key={label} active={topic === label} number={n}
-            onClick={() => change({ family, topic: label, category: '', material: '' })}>{label}</Chip>)}
+            onClick={() => chooseTopic(label)}>{label}</Chip>)}
         </div>
+        {topics.length > 10 && <select className="minput topic-select" aria-label="Subcategory" value={topic}
+          onChange={event => chooseTopic(event.target.value)}>
+          <option value="">All subcategories</option>
+          {topics.map(([label, n]) => <option key={label} value={label}>{label} ({count(n)})</option>)}
+        </select>}
       </div>}
       {giving && (places.length > 1 || place) && <div>
         <div className="filter-caption filter-sub"><strong>Where would you like to go?</strong></div>
-        <div className="cats filter-toggles map-places" role="group" aria-label="Type of place">
+        <div className="cats filter-toggles map-places" role="group" aria-label="Where would you like to go?">
           <Chip active={!place} icon={place ? MapPin : Check}
             onClick={() => change({ place: '' })}>All places</Chip>
           {places.map(([id, label]) => <Chip key={id} active={place === id} number={scoped.placeCounts.get(id) || 0}
@@ -218,19 +212,6 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
       {!guide && linked.length > 0 && <div className="map-selected">
         <strong>{linked.join(' · ')}</strong>
         <button className="linkish" onClick={() => change({ method, category: '', material: '', family: '', topic: '' })}>Clear linked filter</button>
-      </div>}
-      {community && <div>
-        <div className="filter-caption filter-sub"><strong>What kind of place?</strong></div>
-        <div className="cats filter-toggles" role="group" aria-label="Community venue">
-          <Chip active={!venue} icon={venue ? LayoutGrid : Check} number={scoped.categories.get('Community drop-offs') || 0}
-            onClick={() => change({ venue: '' })}>All venues</Chip>
-          {Object.entries(venues).map(([id, type]) => <Chip key={id} active={venue === id}
-            color={venue === id ? type.color : undefined} icon={venue === id ? Check : undefined}
-            number={scoped.venueCounts.get(id) || 0} disabled={!scoped.venueCounts.has(id) && venue !== id}
-            onClick={() => change({ venue: id })}>
-            {venue !== id && <span className="venue-dot" style={{ background: type.color }} aria-hidden="true" />}{type.label}
-          </Chip>)}
-        </div>
       </div>}
     </div>
     <MapResults rows={results} programs={programs} section={section} family={family} topic={topic} position={distance.position} theme={theme} date={data.date} onOpenItem={onOpenItem} fromGuide={Boolean(guide)} />
@@ -248,6 +229,8 @@ export default function MapView({ presetLayer, presetShops, presetFilter, preset
   const [initial] = useState(() => {
     const filter = presetFilter
       ? restoreProgramFilter(restoreFoodFilter(presetFilter)) : mapPreset({ layer: presetLayer, shops: presetShops })
+    // Old household links used an intermediate family before the item subcategory.
+    if (filter.section === 'Household goods' && filter.family) return { ...filter, family: '' }
     if (filter.category === 'Books & hobbies') return { ...filter, family: filter.category, category: '' }
     if (filter.category === 'Food scraps' || filter.category === smartBin.label) {
       return { ...filter, category: smartBin.label, material: '' }

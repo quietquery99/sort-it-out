@@ -9,7 +9,7 @@ import { itemsById, methods } from './data/disposal'
 import MapView from './components/MapView'
 import { shopTypes } from './data/shopDirectory'
 import { venues } from './data/compostVenues'
-import { mapMethods, mapSections, sources } from './data/mapPlaces'
+import { communityDropOffs, mapMethods, mapSections, sources } from './data/mapPlaces'
 import { datasets, givePlaces, isGiving, programPlaces } from './data/mapFacets'
 import Report from './components/Report'
 import Learn from './components/Learn'
@@ -40,7 +40,7 @@ function guideFromUrl() {
   const mapEntry = mapMethods.some(m => m.id === map) || ['all', 'give', 'programs'].includes(map)
     ? { map: true, method: map === 'all' ? '' : map, family: params.get('family') || '', category: params.get('category') || '',
         section: validSection ? section : '', material: params.get('material') || '', topic,
-        venue: [params.get('category'), topic].includes('Community drop-offs') && Object.hasOwn(venues, params.get('venue')) ? params.get('venue') : '',
+        venue: [params.get('category'), topic].includes(communityDropOffs) && Object.hasOwn(venues, params.get('venue')) ? params.get('venue') : '',
         ...(ruleId && itemsById.has(id) ? { itemId: id, ruleId } : donation ? { donation } : {}),
         place: validPlace ? place : '',
         source: Object.hasOwn(datasets, params.get('source')) || Object.hasOwn(sources, params.get('source')) ? params.get('source') : '' }

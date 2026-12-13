@@ -22,14 +22,15 @@ export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
   .concat(programMethod)
 export const foodMethods = browseMethods.map(m => m.id === 'give' ? { ...m, label: 'Donate food' } : m)
 export const methodColors = {
-  donate: '#b33674', recycle: '#21834f', 'take-back': '#126dac', disposal: '#af6300',
-  compost: smartBin.color, repair: '#6741be', reuse: '#e980ab', goods: '#bd4c20',
+  give: '#b33674', recycle: '#21834f', 'take-back': '#126dac', disposal: '#af6300',
+  compost: smartBin.color, repair: '#6741be', goods: '#bd4c20',
   programs: '#00747b',
 }
-const methodSymbols = Object.fromEntries([...mapMethods, programMethod].map(({ id, label }) => [id, { label, color: methodColors[id] }]))
+// Group pins and legend entries by the combined action, keeping each listing's own icon.
+const methodSymbols = Object.fromEntries(browseMethods.map(({ id, label }) => [id, { label, color: methodColors[id] }]))
 export const displayMethod = service => service.browseMethod === 'programs' ? 'programs' : service.method
 export const mapSymbol = row => row.site.venue ? venues[row.site.venue]
-  : row.site.type === 'Smart Composting Bin' ? smartBin : methodSymbols[displayMethod(row.services[0])]
+  : row.site.type === 'Smart Composting Bin' ? smartBin : methodSymbols[row.services[0].browseMethod]
 
 // Combined methods can have several pin colors. Count mapped branches only,
 // independent of zoom level and the order of the visible list.
@@ -89,7 +90,8 @@ const categories = {
 }
 // A family is the resident-facing category. Its narrower topics retain the original
 // service evidence, so a place selling used books need not accept book donations.
-export const compostTypes = ['Community drop-offs', 'Smart composting bins']
+export const communityDropOffs = 'Community drop-offs'
+export const compostTypes = [communityDropOffs, smartBin.label]
 export const foodFamily = 'Food & beverages'
 export const families = {
   'Clothing & textiles': ['Textiles', 'Clothing & shoes', 'Clothing resale', 'Coat drive', 'Shoes'],
@@ -293,7 +295,7 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
       continue
     }
     const venue = compostVenue(site.name)
-    const service = serviceFields('compost', 'Food scraps', 'scraps', [site.name, site.address, venues[venue].label], 'Community drop-offs')
+    const service = serviceFields('compost', 'Food scraps', 'scraps', [site.name, site.address, venues[venue].label], communityDropOffs)
     rows.push({ key: site.id, site: { ...site, venue, closed: /temporarily closed/i.test(site.name) }, services: [service] })
   }
   const branches = joinShops(rows)
@@ -369,9 +371,10 @@ export function filterMap(rows, { method, via, section, family, topic, category,
       if (!services.length) continue
     }
     bump(categories, ['', ...services.map(service => service.category)])
+    // Smart bins and individual venues are peers. Count both before narrowing to one.
+    if (row.site.venue) bump(venueCounts, [row.site.venue])
     if (category) services = services.filter(service => service.category === category)
     if (!services.length) continue
-    if (row.site.venue) bump(venueCounts, [row.site.venue])
     if (venue && row.site.venue !== venue) continue
     bump(materials, services.map(service => service.material).filter(Boolean))
     if (material) services = services.filter(service => service.material === material)
@@ -380,6 +383,9 @@ export function filterMap(rows, { method, via, section, family, topic, category,
     if (place && row.place !== place) continue
     results.push({ ...row, services })
   }
+  // A bin's separate Plant waste listing or a pantry's non-food services
+  // should not offer an Other waste switch while browsing food.
+  if (section === 'Food and yard' || family === foodFamily) sections.delete('Other waste')
   return { results, methods, sections, groups, topics, categories, materials, origins, venueCounts, placeCounts }
 }
 

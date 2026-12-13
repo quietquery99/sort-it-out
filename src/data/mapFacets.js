@@ -147,8 +147,7 @@ export function itemGroup(family, category, material, item) {
     ? 'Household furniture' : material === 'Office Furniture' ? 'Office furniture' : ''
   if (category === 'Food' || category === 'Community drop-offs' || category === 'Smart composting bins') topic = ''
   const sections = sectionsFor(family, category, material, item)
-  // Household goods has enough types for a second level. Elsewhere only
-  // offer refinements that distinguish actual materials in this category.
+  // Use the specific material as a direct subcategory where the topic is too broad.
   let detail = topic
   if (sections.includes('Recyclables')) detail = category === 'Book resale' ? 'Books' : item?.name
   if (sections.includes('Other waste') && !topic) detail = family === 'Plastic bags & film' ? family : material

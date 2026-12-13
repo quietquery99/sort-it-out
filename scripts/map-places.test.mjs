@@ -36,15 +36,17 @@ test('the most common pin color excludes contact-only listings', () => {
   assert.equal(map.mostCommonPinColor([repair, ...markets]), venues.market.color)
   assert.equal(map.mostCommonPinColor([...markets, repair]), venues.market.color)
   assert.equal(map.mostCommonPinColor(query({ method: 'compost' })), map.methodColors.compost)
-  assert.equal(map.mostCommonPinColor(query({ method: 'give' })), map.methodColors.reuse)
+  assert.equal(map.mostCommonPinColor(query({ method: 'give' })), map.methodColors.give)
 })
 
-test('donation and resale pins have distinct shades of pink', () => {
+test('donation and resale use one pink symbol for pins, clusters and the map key', () => {
   const donation = query({ method: 'give' }).find(row => row.mapped && row.services[0].method === 'donate')
   const resale = query({ method: 'give' }).find(row => row.mapped && row.services[0].method === 'reuse')
   assert.equal(map.mapSymbol(donation).color, '#b33674')
-  assert.equal(map.mapSymbol(resale).color, '#e980ab')
-  assert.equal(pinSlices([donation, resale], map.mapSymbol).slices.length, 2)
+  assert.equal(map.mapSymbol(resale), map.mapSymbol(donation))
+  assert.equal(map.mapSymbol(resale).label, 'Donate or resell')
+  assert.equal(pinSlices([donation, resale], map.mapSymbol).background, '#b33674')
+  assert.ok(query({ method: 'give' }).every(row => map.mapSymbol(row).color === '#b33674'))
 })
 
 test('a single letter offers up to six items, preferring names and word starts', () => {
@@ -217,6 +219,38 @@ test('compost filters split the map into community sites and smart bins without 
   assert.deepEqual(keys(query({ method: 'compost', source: 'scraps' })), keys(community))
   assert.deepEqual(keys(query({ method: 'compost', source: 'facility' })), keys(smart))
   assert.deepEqual(keys(query({ method: 'compost', query: 'community' })), keys(community))
+})
+
+test('compost locations stay directly selectable with independent counts and pin colors', () => {
+  const filters = { section: 'Food and yard', method: 'compost' }
+  const all = map.filterMap(rows, filters)
+  const bins = map.filterMap(rows, { ...filters, category: 'Smart composting bins' })
+  assert.equal(bins.results.length, 390)
+  assert.deepEqual(bins.venueCounts, all.venueCounts)
+  assert.equal(all.venueCounts.size, Object.keys(venues).length)
+  assert.equal(all.results.length, bins.results.length + [...all.venueCounts.values()].reduce((a, b) => a + b, 0))
+  for (const [venue, symbol] of Object.entries(venues)) {
+    const selected = map.filterMap(rows, { ...filters, category: 'Community drop-offs', venue })
+    assert.deepEqual(selected.venueCounts, all.venueCounts)
+    assert.equal(selected.categories.get('Smart composting bins'), bins.results.length)
+    assert.equal(selected.results.length, all.venueCounts.get(venue))
+    for (const row of selected.results) assert.deepEqual(map.mapSymbol(row), symbol)
+  }
+  const onlyBins = map.filterMap(rows, { ...filters, source: 'bins' })
+  assert.equal(onlyBins.venueCounts.size, 0)
+  assert.equal(onlyBins.results.length, bins.results.length)
+})
+
+test('Other waste remains available outside Food and yard without borrowing food location counts', () => {
+  const other = query({ section: 'Other waste' })
+  assert.ok(map.mapSections.includes('Other waste'))
+  assert.ok(other.length > 0)
+  assert.equal(map.filterMap(rows).sections.get('Other waste'), other.length)
+  for (const [method, total] of [['', 908], ['compost', 526], ['give', 374], ['goods', 8]]) {
+    const filtered = map.filterMap(rows, { section: 'Food and yard', method })
+    assert.equal(filtered.sections.get('Other waste') || 0, 0)
+    assert.equal(filtered.results.length, total)
+  }
 })
 
 test('community venues partition the 136 sites without assigning Smart Bin permissions', () => {
@@ -490,6 +524,19 @@ test('map filters omit Recyclables without removing guide categories or branch d
   assert.equal(query({ section: 'Appliances', method: 'repair' }).length, 1021)
   assert.ok(query({ section: 'Household goods', family: 'Clothing & textiles', topic: 'Shoes' }).length > 0)
   assert.equal(query({ section: 'Electronics', family: 'Clothing & textiles' }).length, 0)
+})
+
+test('household subcategories work directly for repairs, donations and resale', () => {
+  const section = 'Household goods'
+  for (const [method, topic, n] of [['repair', 'General repair', 10], ['repair', 'Shoes', 83],
+    ['repair', 'Jewelry', 1], ['give', 'Shoes', 412], ['give', 'Clothing', 461], ['give', 'Office furniture', 120]]) {
+    const filters = { section, method }
+    assert.equal(map.filterMap(rows, filters).topics.get(topic), n)
+    const matches = query({ ...filters, topic })
+    assert.equal(keys(matches).size, n)
+    assert.ok(matches.every(row => row.services.every(s =>
+      s.items.some(item => item.sections.includes(section) && item.detail === topic))))
+  }
 })
 
 test('the map combines donation and resale once per branch and separates shopping and events', () => {

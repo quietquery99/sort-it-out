@@ -8,7 +8,7 @@ import { directionsUrl, distMiles } from '../lib/geo'
 import { placePins, pinSlices } from '../lib/placePins'
 import { placeHours } from '../lib/guideOptions'
 import { sourceLink } from '../data/shopDirectory'
-import { electronicsSource, textilesSource, mapMethods, methodColors, displayMethod, mapSymbol as symbol, foodFamily } from '../data/mapPlaces'
+import { electronicsSource, textilesSource, mapMethods, displayMethod, mapSymbol as symbol, foodFamily } from '../data/mapPlaces'
 import { datasets, giveFamilyLabel, givePlaces, isGiving } from '../data/mapFacets'
 
 const batch = 40
@@ -52,7 +52,6 @@ function PlacePins({ groups, focus, select, position }) {
           const number = document.createElement('b')
           number.textContent = count(rows.length)
           if (slices.length > 1) number.className = 'mixed-count'
-          else if (slices[0][0].color === methodColors.reuse) number.className = 'resale-count'
           badge.append(number)
           const breakdown = slices.map(([type, n]) => type.label + ' (' + n + ')').join(', ')
           label = (zoomIn ? 'Zoom in to ' : 'Browse ') + count(rows.length) + ' listings · ' + breakdown
@@ -221,9 +220,7 @@ function listingLabels(row, section, family, topic) {
 
 function PlaceRow({ row, section, family, topic, miles, selected, onClick }) {
   const { site, services } = row
-  const method = displayMethod(services[0])
-  const Icon = methodIcons[method]
-  const iconColor = method === 'reuse' ? methodColors.donate : color(row)
+  const Icon = methodIcons[displayMethod(services[0])]
   const mainLabel = site.venue ? symbol(row).label :
     site.callFirst ? site.type + ' · Call first' :
     row.place === 'textile' ? 'Textile drop-off' :
@@ -235,7 +232,7 @@ function PlaceRow({ row, section, family, topic, miles, selected, onClick }) {
     services.every(s => s.intake) && !topic ? 'Textiles · ' + services[0].intake.kind :
     site.type && !site.name.includes(site.type) ? site.type :
     (services.every(s => s.method === 'goods') ? 'Available · ' : '') + listingLabels(row, section, family, topic)
-  return <button className="msite" aria-pressed={selected} onClick={onClick} style={{ '--place-color': iconColor }}>
+  return <button className="msite" aria-pressed={selected} onClick={onClick} style={{ '--place-color': color(row) }}>
     <span className="place-icon"><Icon size={17} aria-hidden="true" /></span>
     <span className="place-copy">
       <b>{site.name}</b>
