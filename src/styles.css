@@ -254,19 +254,21 @@ main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; 
 .guide-directory { display: flex; flex-wrap: wrap; align-items: center; margin: 10px 0; gap: 6px 12px; }
 .guide-directory .btn { white-space: normal; text-align: left; }
 .journey-body .guide-directory { grid-column: 1 / -1; }
-.guide-toolbar { flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.guide-toolbar { align-items: center; gap: 8px 16px; }
 .guide-views, .guide-summary, .guide-sort, .guide-sort label { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .guide-summary { gap: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .guide-summary .linkish { margin: 0; min-height: 44px; }
 .guide-toolbar .guide-summary .linkish:disabled { color: var(--muted); text-decoration: none; cursor: default; }
-.guide-sort { gap: 16px; margin-left: auto; flex-wrap: wrap; max-width: 100%; }
+.guide-views, .guide-summary, .guide-sort label { flex-shrink: 0; }
+.guide-sort { gap: 16px; margin-left: auto; max-width: 100%; }
 .guide-sort label { font-weight: 600; white-space: nowrap; }
 .guide-sort .minput { min-width: 0; max-width: 100%; padding-block: 7px; text-overflow: ellipsis; }
-.guide-sort .guide-subcategory { field-sizing: content; min-width: min(13rem, 100%); }
+.guide-sort .guide-subcategory { field-sizing: content; min-width: 13rem; }
 .disposal-rule .rule-place-count { display: inline-flex; align-items: center; gap: 4px; margin-left: 9px; color: var(--accent); font-size: 14px; font-weight: 600; }
-@media (max-width: 980px) {
+@media (max-width: 61.25rem) {
+  .guide-toolbar { flex-wrap: wrap; }
   .guide-sort { width: 100%; margin: 0; gap: 8px 16px; }
-  .guide-sort .guide-subcategory { flex: 1 1 18rem; }
+  .guide-sort .guide-subcategory { flex: 1 1 18rem; min-width: 0; }
   .guide-summary { margin-left: auto; }
 }
 @media (max-width: 640px) {
@@ -743,6 +745,12 @@ main :is(.disposal-page, .map-page) .filter-caption strong { font-size: 1rem; }
 main :is(.map-page, .disposal-page) .chip svg { width: 18px; height: 18px; }
 main .cats.filter-toggles .chip.on, main .map-scope .chip.on, main .layout-switch .chip.on {
   background-color: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: none;
+}
+/* Use the idle outline as the fill for neutral methods and the guide's All filter. */
+main :is(.disposal-page .disposal-filters, .map-methods) .chip.on:not(.tinted) {
+  background-color: var(--control-line);
+  border-color: var(--control-line);
+  color: #08102e;
 }
 main .cats.filter-toggles .chip:disabled { border-style: dashed; }
 /* Only map methods and disposal categories share their list icons' palette. */
