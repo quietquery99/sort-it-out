@@ -10,7 +10,7 @@ const program = { address: '', lat: null, lng: null, nta: '', borough: '', hours
 const otherBranches = new Map([
   ['New York City Repair Café NYC', contact('repair', 'General repair', 'Repair events', 'https://www.repaircafe.nyc/upcoming-events',
     'Event dates and venues vary. Check the calendar before bringing an item.', program)],
-  ['refashionNYC', contact('donate', 'Textiles', 'Building collection', 'https://www.housingworks.org/donate/re-fashionnyc',
+  ['refashionNYC', contact('donate', 'Textiles', 'Building collection', 'https://www.nyc.gov/site/dsny/what-we-do/programs/refashionnyc.page',
     'Participating buildings only. Ask your building manager about enrollment.', program)],
   ['Wearable Collections', contact('recycle', 'Textiles', 'Market collection', 'https://www.wearablecollections.com/greenmarket',
     'Locations and hours vary by market. Check the organizer’s current schedule.', program)],

@@ -6,7 +6,7 @@ This inventory describes the data bundled with SortItOut NYC and the data collec
 
 The [municipal guide export](src/data/disposal.published.json) combines the Waste Knowledge Base v2 and Geospatial Database v1. It contains 297 canonical items and 391 disposal rules. Each rule retains its controlled-testing status, official sources and conditions. Of 406 source rules, 15 marked review-required were withheld. Of 310 source items, 13 have no included rule.
 
-On December 12, 2026, the local Home and Disposal guides combined this export, the project’s manual guides, the donation seed and operator policies into 348 items with 445 explicit rules. The [DSNY guidance supplement](src/data/dsnyGuidance.js) adds seven conditional routes and alternatives to 21 prohibited methods. The guide has 1,377 listings including 20 contact-only services. One branch can offer several services.
+On December 12, 2026, the Home and Disposal guides combined this export, the project’s manual guides, the donation seed and operator policies into 348 items with 446 rules. The [DSNY guidance supplement](src/data/dsnyGuidance.js) adds conditional routes and alternatives to prohibited methods. The guide directory has 1,446 listings. One branch can offer several services.
 
 Map reads 469 publication-eligible facilities and 654 item-rule-to-facility mapping records from the same export. These are mapping records, not 654 distinct facilities. The [public litter basket layer](src/data/baskets.json) contains 20,206 locations.
 
@@ -18,7 +18,13 @@ python scripts/build-disposal.py path/to/waste_knowledge_base_v2 path/to/geospat
 
 ## Citywide shop directory
 
-The map combines 1,377 guide listings with 4,943 shop listings, 98 electronics locations and 502 textile locations. Matching 58 shared shops, 51 electronics locations and 55 textile locations leaves 6,756 entries before the [food scrap directory](https://data.cityofnewyork.us/d/if26-z6xq). Of its 321 Brooklyn, Bronx and Queens records, 185 match Smart Bins by coordinates and app instructions. Another 136 community drop-offs bring the total to 6,892 entries, including 6,869 with coordinates. The other 23 are contact-only listings for 20 wheelchair repair services and three programs with no fixed drop-off point. Public litter baskets remain a separate layer.
+The map combines 1,446 guide listings and 4,921 shop entries after grouping, with 59 shared branches. The electronics and textile directories add 47 and 442 locations respectively. Of 321 records in the [food scrap directory](https://data.cityofnewyork.us/d/if26-z6xq), 185 match Smart Bins by coordinates and app instructions. The other 136 community drop-offs bring the total to 6,933 listings, including 6,910 with coordinates. The other 23 are 20 wheelchair repair contacts and three programs with no fixed drop-off point. Public litter baskets remain a separate layer.
+
+Food & beverages groups 355 donation listings, 8 food pickup listings and 526 compost locations. Donation filters distinguish 84 textile bins or drop-offs, 51 seasonal coat drive sites and one [building collection program](https://www.nyc.gov/site/dsny/what-we-do/programs/refashionnyc.page). The directory does not establish that every textile drop-off has a permanent bin.
+
+### Plastic bags and film
+
+[Store policies](src/data/filmPrograms.js) link 42 [Target branches](src/data/target-stores.generated.json) to bags, film and bubble wrap. Four [Lowe’s](https://corporate.lowes.com/newsroom/stories/fresh-thinking/lowes-answers-your-recycling-faqs-so-you-dont-have-ask) locations list bags only. [NexTrex](https://nextrex.com/jsfapp/cdocs/20260116111846_9_jsfwd_493_q2_1.pdf#page=2) identifies Stop & Shop and Wegmans as New York partners. The [additional locations](src/data/film-retailers.json) use 21 [Stop & Shop](https://stores.stopandshop.com/ny) store pages with coordinates and two [Wegmans](https://www.wegmans.com/stores) branches. These 23 entries require a call to confirm local bag and film collection. Lowe’s and Wegmans addresses use exact NYC GeoSearch matches. The Rosedale Lowe’s did not match and was excluded.
 
 The [community venue filters](src/data/compostVenues.js) use the drop-off name, address and host information from [NYC Open Data](https://data.cityofnewyork.us/d/if26-z6xq). These are local browsing labels. Each listing has one primary venue. Counts include separate drop-off schedules at the same address and one site marked temporarily closed. The 136 listings include 46 gardens, 22 markets and stands, 5 schools and colleges, 8 faith sites, 10 farms, 8 parks, 11 community and cultural centers and 26 neighborhood drop-offs. Smart bins stay separate.
 

@@ -16,6 +16,7 @@ function Place({ place, distance, onMap }) {
       <small>{miles != null ? `Nearest listed location · ${miles.toFixed(1)} mi` : directory ? 'Donation directory' : 'Listed location'}</small>
       <strong>{site.name}</strong>
       {address && <span>{address}</span>}
+      {site.callFirst && <span>Call <a href={'tel:' + site.phone}>{site.phone}</a> to confirm a bin at this branch.</span>}
       <span>{hours ? 'Hours · ' + hours : 'Hours not listed'}</span>
       {directory && <span className="small">Contact this organization to confirm it accepts {map.donation.toLowerCase()}.</span>}
       <div className="actions">
@@ -59,7 +60,7 @@ function QuickOption({ item, option, distance, onMap, startOpen }) {
       {restriction && restriction !== condition && <small className="journey-condition"><b>Limits</b> · {restriction}</small>}
       {place && !expanded && <small className="journey-place-preview"><MapPin size={14} aria-hidden="true" />
         {place.site.type === 'Smart Composting Bin' ? places.length + ' city bins · Check availability in the NYC Compost app' :
-          [place.directory && 'Directory listing', place.site.name, place.site.borough].filter(Boolean).join(' · ')}</small>}
+          [place.directory && 'Directory listing', place.site.name, place.site.borough, place.site.callFirst && 'Call first'].filter(Boolean).join(' · ')}</small>}
     </summary>
     {expanded && <div className={'journey-body' + (place && hasCoordinates(place.site) ? ' has-place' : '')}>
       {guidance && <p className="journey-step"><b>What to do instead</b> · {rule.details['What to do instead']}</p>}

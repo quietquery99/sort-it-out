@@ -9,7 +9,7 @@ import { placePins, pinSlices } from '../lib/placePins'
 import { smartBin, venues } from '../data/compostVenues'
 import { placeHours } from '../lib/guideOptions'
 import { sourceLink } from '../data/shopDirectory'
-import { electronicsSource, textilesSource, mapMethods, methodColors } from '../data/mapPlaces'
+import { electronicsSource, textilesSource, mapMethods, methodColors, foodFamily } from '../data/mapPlaces'
 import { datasets, giveFamilyLabel, givePlaces, isGiving } from '../data/mapFacets'
 
 const batch = 40
@@ -148,7 +148,8 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     <strong>{site.name}</strong>
     {!site.programOnly && <span><MapPin size={14} /> {address(site) || 'Map location only'}</span>}
     {site.type && !site.name.includes(site.type) && <span>{site.type}</span>}
-    {site.operator && <span>Operator · {site.operator}</span>}
+    {site.operator && !site.filmDataset && <span>Operator · {site.operator}</span>}
+    {site.callFirst && <span className="place-contact">NexTrex lists the chain in New York. Call to confirm a recycling bin at this branch.</span>}
     {electronics && <span className="place-contact">NYC lists this branch for e-waste. Confirm your device, fees and drop-off hours before visiting.</span>}
     {textileContact && <span className="place-contact">Confirm items and hours with the operator before visiting. Market collections may be seasonal.</span>}
     {textiles.map((intake, i) => <div key={i}>
@@ -187,7 +188,7 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
         return <details key={s.ruleId} open={fromGuide || rules.length === 1}>
           <summary>{s.itemName}</summary>
           {time && time !== commonHours && <p>{time}</p>}
-          {notes.map(note => <p key={note}>{note}</p>)}
+          {!site.callFirst && notes.map(note => <p key={note}>{note}</p>)}
           <button className="linkish" onClick={() => onOpenItem(s.itemId, s.guideMethod || s.method)}>View disposal rules</button>
         </details>
       })}
@@ -208,7 +209,7 @@ function listingLabels(row, family, topic) {
     if (s.family === 'Electronics & appliances' && s.method === 'repair') return ['Device & appliance repair']
     const matches = s.items.filter(item => (!family || item.family === family) && (!topic || item.topic === topic))
     return matches.map(item => {
-      if (giving && !family) return giveFamilyLabel(item.family)
+      if ((giving && !family) || item.family === foodFamily) return giveFamilyLabel(item.family)
       return item.topic || (s.source === 'shop' ? giveFamilyLabel(item.family) : s.material)
     })
   }))
@@ -221,6 +222,12 @@ function PlaceRow({ row, family, topic, miles, selected, onClick }) {
   const { site, services } = row
   const Icon = methodIcons[services[0].method]
   const mainLabel = site.venue ? symbol(row).label :
+    site.callFirst ? site.type + ' · Call first' :
+    row.place === 'textile' ? 'Textile drop-off' :
+    row.place === 'drive' ? 'Coat drive' :
+    row.place === 'program' ? 'Ongoing program' :
+    family === foodFamily && services.some(s => s.method === 'donate') ? 'Food donations · Confirm first' :
+    family === foodFamily && services.every(s => s.method === 'goods') ? 'Food available · Check hours' :
     services.every(s => s.intake) && !topic ? 'Textiles · ' + services[0].intake.kind :
     site.type && !site.name.includes(site.type) ? site.type :
     (services.every(s => s.method === 'goods') ? 'Available · ' : '') + listingLabels(row, family, topic)
@@ -228,8 +235,8 @@ function PlaceRow({ row, family, topic, miles, selected, onClick }) {
     <span className="place-icon"><Icon size={17} aria-hidden="true" /></span>
     <span className="place-copy">
       <b>{site.name}</b>
-      <span className="small">{site.programOnly ? "Program · Check locations online" : address(site) || 'Map location only'}</span>
-      <span className="place-label">{mainLabel}{!row.mapped && ' · Contact only'}</span>
+      <span className="small">{site.programOnly ? 'Check participation online' : address(site) || 'Map location only'}</span>
+      <span className="place-label">{mainLabel}{!row.mapped && !site.programOnly && ' · Contact only'}</span>
     </span>
     {miles != null ? <span className="small">{miles.toFixed(1)} mi</span> : <ChevronRight size={16} className="muted" aria-hidden="true" />}
   </button>

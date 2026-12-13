@@ -129,7 +129,7 @@ export function optionLinks({ rule, donation }) {
       links.set(url, section || 'Operator service information')
       continue
     }
-    if (hostname === 'dec.ny.gov' || hostname === 'batterynetwork.org' || hostname === 'www.target.com') {
+    if (['dec.ny.gov', 'batterynetwork.org', 'www.target.com', 'corporate.lowes.com', 'nextrex.com'].includes(hostname)) {
       links.set(url, section || hostname)
       continue
     }

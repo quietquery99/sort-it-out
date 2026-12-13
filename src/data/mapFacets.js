@@ -14,6 +14,9 @@ export const datasets = {
   paint: 'PaintCare site locator',
   medication: 'CVS medication disposal',
   target: 'Target store directory',
+  lowes: 'Lowe’s store directory',
+  stopshop: 'Stop & Shop store directory',
+  wegmans: 'Wegmans store directory',
   bins: 'DSNY smart composting bins',
   scraps: 'NYC food scrap drop-offs',
 }
@@ -24,7 +27,6 @@ const facilityDatasets = {
   'Textile Drop-Off Site': 'dsny-textiles',
   'Paint Recycling Location': 'paint',
   'Medical Waste Drop-Off Location': 'medication',
-  'Plastic bag & film return': 'target',
 }
 
 export function shopRecords(shop, label) {
@@ -39,7 +41,7 @@ export function serviceDatasets(service, site) {
   if (service.source === 'shop') {
     return [...new Set(service.records.map(record => record.startsWith('dsny:') ? 'donatenyc' : record.split(':')[0]))]
   }
-  if (service.source === 'facility') return [facilityDatasets[site.type]]
+  if (service.source === 'facility') return [site.filmDataset || facilityDatasets[site.type]]
   if (service.source === 'textiles') return ['dsny-textiles']
   if (service.source === 'program') return [service.material === 'Wheelchair' ? 'wheelchairs' : 'operator']
   if (!service.directory) return [service.source]
@@ -61,11 +63,12 @@ export const givePlaces = {
   pantry: 'Food pantries',
   school: 'Schools & libraries',
   community: 'Community & faith',
-  program: 'Drives & programs',
+  textile: 'Textile bins & drop-offs',
+  drive: 'Seasonal coat drives',
+  program: 'Ongoing programs',
 }
 
 export const giveFamilyLabel = family => ({
-  'Food & compost': 'Food',
   'Bikes & auto': 'Automotive',
 })[family] || family
 
@@ -76,7 +79,9 @@ export function givePlace(row) {
   if (!services.some(s => s.method === 'donate' || s.method === 'reuse')) return ''
   const name = site.name
   const textilePoint = site.wasteType === 'Textile' && (/^\d+[-\d]*\s+/.test(name) || /\bgreenmarket\b/i.test(name))
-  if (site.layer === 'coat' || site.programOnly || textilePoint) return 'program'
+  if (site.layer === 'coat') return 'drive'
+  if (site.programOnly) return 'program'
+  if (textilePoint) return 'textile'
   // A textile intake listing alone can describe a program at a non-retail site.
   if (/\b(animal|cat) hospital\b/i.test(name) || name === 'Materials for the Arts') return 'donation'
   if (/\bvintage\b/i.test(name)) return 'vintage'
@@ -122,6 +127,6 @@ export function itemGroup(family, category, material) {
   if (category === 'Home & tools') topic = material[0] + material.slice(1).toLowerCase().replace(' / ', ' & ')
   if (category === 'Furniture') topic = material === 'Sofa' || material === 'Household Furniture'
     ? 'Household furniture' : material === 'Office Furniture' ? 'Office furniture' : ''
-  if (category === 'Food') topic = 'Food & beverages'
+  if (category === 'Food' || category === 'Community drop-offs' || category === 'Smart composting bins') topic = ''
   return { family, topic }
 }

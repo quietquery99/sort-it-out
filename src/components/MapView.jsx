@@ -3,7 +3,8 @@ import { Check, LayoutGrid, LocateFixed, MapPin, Plus, Search, SlidersHorizontal
 import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
-import { filterMap, mapDirectory, browseMethods, mapPreset, sources, families, familyOf, compostTypes } from '../data/mapPlaces'
+import { filterMap, mapDirectory, browseMethods, mapPreset, sources, families, familyOf,
+  compostTypes, foodMethods, foodFamily, restoreFoodFilter } from '../data/mapPlaces'
 import { datasets, giveFamilyLabel, givePlaces, isGiving } from '../data/mapFacets'
 import { smartBin, venues } from '../data/compostVenues'
 import { loadDirectory } from '../data/loadDirectory'
@@ -25,6 +26,13 @@ const questions = {
   compost: 'Where would you like to compost?',
   repair: 'What needs fixing?',
   goods: 'What are you looking for?',
+}
+
+function FoodHint({ method }) {
+  if (method === 'compost') return 'Bring food scraps like fruit peels and coffee grounds. Check what each site accepts.'
+  if (method === 'goods') return 'Check pickup hours and eligibility before you go.'
+  if (method === 'give') return 'Check which unopened groceries, drinks or fresh produce each site accepts.'
+  return 'Share food that’s still good to eat, find food for pickup, or compost scraps like fruit peels.'
 }
 
 function guideSelection(disposal, donation) {
@@ -66,7 +74,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const method = giving ? 'give' : filters.method
   // Old donation and resale links can refer to a specific drive or guide rule.
   const via = giving && filters.method !== 'give' ? filters.method : ''
-  const itemFamily = filters.family || familyOf(category)
+  const itemFamily = filters.family || (method === 'compost' ? '' : familyOf(category))
   const family = giving && itemFamily === 'Secondhand shops' ? '' : itemFamily
   const distance = usePlaceDistance()
   const [form, setForm] = useState(false)
@@ -78,6 +86,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const results = scoped.results
   // Compost has just one item family. Go straight to its two location types.
   const compost = method === 'compost'
+  const food = family === foodFamily && !guide
   const selected = compost ? category : family
   const counts = compost ? scoped.categories : scoped.groups
   const choices = compost ? compostTypes : Object.keys(families).filter(label =>
@@ -106,28 +115,23 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   }
   function chooseCategory(label) {
     if (selected === label && !category && !material && !guide) return
-    change({ family: compost ? '' : label, category: compost ? label : '', topic: '', material: '' })
+    change({ family: compost ? family : label, category: compost ? label : '', topic: '', material: '' })
   }
   function chooseMethod(id) {
-    if (id === method && !guide && !via && !category && !material) return
-    // Keep the item selection in either order. Compost has its own location
-    // row, so move its type between that row and Food & compost when needed.
-    const compostType = compostTypes.find(type => type === topic || type === category)
+    if (id === method && !guide && !via && (compost || !category) && !material) return
     const nextFamily = family === 'Secondhand shops' ? '' : family
-    change({ method: id, family: id === 'compost' && compostType ? '' : nextFamily,
-      category: id === 'compost' ? compostType || '' : '',
-      topic: id === 'compost' ? '' : compostType || topic, material: '' })
+    change({ method: id, family: nextFamily, category: '', topic, material: '' })
   }
   return <>
     <div className={'filter-panel map-filters' + (giving ? ' map-giving' : '')}>
       <div className="filter-caption"><strong>What would you like to do?</strong></div>
       <div className="cats filter-toggles map-methods" role="group" aria-label="Filter by method">
         <Chip active={!method} number={menu.methods.get('') || 0} icon={method ? LayoutGrid : Check} onClick={() => chooseMethod('')}>All methods</Chip>
-        {browseMethods.map(m => <Chip key={m.id} active={method === m.id} icon={methodIcons[m.id]} number={menu.methods.get(m.id) || 0}
+        {(food ? foodMethods : browseMethods).map(m => <Chip key={m.id} active={method === m.id} icon={methodIcons[m.id]} number={menu.methods.get(m.id) || 0}
           disabled={method !== m.id && !menu.methods.has(m.id)}
           onClick={() => chooseMethod(m.id)}>{m.label}</Chip>)}
       </div>
-      {method === 'goods' && <p className="filter-status">These places offer goods. Check with the provider before bringing anything to donate or sell.</p>}
+      {method === 'goods' && family !== foodFamily && <p className="filter-status">These places offer goods. Check with the provider before bringing anything to donate or sell.</p>}
       {guide ? <div className="map-selected">
         <strong>Selected item</strong>
         {guide.item ? <button className="chip on" onClick={() => onOpenItem(guide.item.id, guide.guideMethod || guide.method)}>{guide.name} · View item guidance</button> : <span>{guide.name}</span>}
@@ -146,7 +150,10 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
             onClick={() => chooseCategory(label)}>{giving ? giveFamilyLabel(label) : label}</Chip>)}
         </div>
       </>}
-      {family === 'Plastic bags & film' && <p className="filter-status">Target lists film bins near store entrances. Bring clean, dry bags or eligible film. Call ahead to check bin availability.</p>}
+      {!guide && (food || compost) && results.length > 0 && <p className="filter-status">
+        <FoodHint method={method} />
+      </p>}
+      {family === 'Plastic bags & film' && <p className="filter-status">Bring clean, dry bags. Check the bin label for other film. Call first where marked to confirm the branch has a bin.</p>}
       {showTopics && <div>
         <div className="filter-caption filter-sub"><strong>Subcategory</strong></div>
         <div className="cats filter-toggles" role="group" aria-label="Subcategory">
@@ -164,6 +171,9 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
           {places.map(([id, label]) => <Chip key={id} active={place === id} number={scoped.placeCounts.get(id) || 0}
             onClick={() => change({ place: id })}>{label}</Chip>)}
         </div>
+        {place === 'textile' && <p className="filter-status">Check drop-off hours before visiting. Some sites have scheduled collections.</p>}
+        {place === 'drive' && <p className="filter-status">New York Cares coat drive dates vary by location. Check the last drop-off day.</p>}
+        {place === 'program' && <p className="filter-status">Ask your building manager about enrollment. This service has no public drop-off point.</p>}
       </div>}
       {!guide && !compost && (via || category || material) && <div className="map-selected">
         <strong>{[via && (via === 'donate' ? 'Donation only' : 'Resale only'), material || category].filter(Boolean).join(' · ')}</strong>
@@ -216,7 +226,7 @@ export default function MapView({ presetLayer, presetShops, presetFilter, preset
   const [data, setData] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const [initial, setInitial] = useState(() => {
-    const filter = presetFilter && presetFilter.method !== 'baskets' ? presetFilter : mapPreset({ layer: presetLayer, shops: presetShops })
+    const filter = presetFilter && presetFilter.method !== 'baskets' ? restoreFoodFilter(presetFilter) : mapPreset({ layer: presetLayer, shops: presetShops })
     if (filter.category === 'Books & hobbies') return { ...filter, family: filter.category, category: '' }
     if (filter.category === 'Food scraps' || filter.category === smartBin.label) {
       return { ...filter, category: smartBin.label, material: '' }

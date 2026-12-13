@@ -709,7 +709,7 @@ main svg:is(.lucide-gift, .lucide-armchair, .lucide-heart-pulse) { --symbol: #ce
 main svg:is(.lucide-battery-charging, .lucide-shopping-bag, .lucide-store) { --symbol: #bd5500; }
 main svg:is(.lucide-recycle, .lucide-leaf, .lucide-sprout) { --symbol: #10824d; }
 main svg:is(.lucide-repeat-2, .lucide-map-pin, .lucide-shirt, .lucide-archive) { --symbol: #007f81; }
-main svg:is(.lucide-trash-2, .lucide-shield-check) { --symbol: #b64445; }
+main svg:is(.lucide-trash-2, .lucide-shield-check, .lucide-apple) { --symbol: #b64445; }
 main svg:is(.lucide-book-open, .lucide-truck, .lucide-house) { --symbol: #465bd8; }
 main .chip:not(.on) svg, main .filter-caption .filter-icon { color: var(--symbol); }
 :root[data-theme='dark'] main :is(.chip:not(.on) svg, .filter-caption .filter-icon) { color: color-mix(in srgb, var(--symbol), white 45%); }

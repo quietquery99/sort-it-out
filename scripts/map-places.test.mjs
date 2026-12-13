@@ -256,18 +256,25 @@ test('all four eligible Smart Bin rules point to the same 390 DSNY bins without 
   }
 })
 
-test('film take-back matches only supported items at 42 distinct NYC Target stores', () => {
+test('film returns use each chain’s material scope and keep partner locations conditional', () => {
   const stores = query({ method: 'take-back', family: 'Plastic bags & film' })
-  assert.equal(stores.length, 42)
-  assert.equal(keys(stores).size, 42)
+  assert.equal(stores.length, 69)
+  assert.equal(keys(stores).size, 69)
   assert.equal(new Set(stores.map(r => r.site.borough)).size, 5)
-  assert.equal(new Set(stores.map(r => [r.site.lat, r.site.lng].join())).size, 42)
-  assert.deepEqual(keys(query({ source: 'target' })), keys(stores))
-  assert.ok(stores.every(r => r.mapped && r.site.operator === 'Target' && r.site.address && r.site.phone &&
-    r.site.website.startsWith('https://www.target.com/sl/')))
+  assert.equal(new Set(stores.map(r => [r.site.lat, r.site.lng].join())).size, 69)
+  assert.ok(stores.every(r => r.mapped && r.site.address && r.site.phone && r.site.website.startsWith('https://')))
   const items = ['Plastic bag', 'Plastic wrap and film', 'Bubble wrap']
-  for (const row of stores) {
-    assert.deepEqual(new Set(row.services.map(s => s.itemName)), new Set(items))
+  for (const [source, operator, size, accepted] of [
+    ['target', 'Target', 42, 3], ['lowes', 'Lowe’s', 4, 1], ['stopshop', 'Stop & Shop', 21, 2], ['wegmans', 'Wegmans', 2, 2],
+  ]) {
+    const branches = query({ source })
+    assert.equal(branches.length, size)
+    for (const row of branches) {
+      assert.equal(row.site.operator, operator)
+      assert.equal(Boolean(row.site.callFirst), accepted === 2)
+      assert.deepEqual(new Set(row.services.map(s => s.itemName)), new Set(items.slice(0, accepted)))
+      if (row.site.callFirst) assert.ok(row.services.every(s => s.site.sources.some(u => u.startsWith('https://nextrex.com/'))))
+    }
   }
   for (const name of items) {
     const item = disposal.guideItems.find(i => i.name === name)
@@ -275,8 +282,9 @@ test('film take-back matches only supported items at 42 distinct NYC Target stor
     assert.equal(rule.status, 'conditional')
     assert.ok(rule.sources.some(([url]) => url.startsWith('https://dec.ny.gov/')))
     assert.ok(rule.sources.some(([url]) => url.startsWith('https://www.target.com/help/')))
-    assert.deepEqual(new Set(disposal.matchingFacilities(item.id, rule.id).map(s => s.id)), keys(stores))
-    assert.deepEqual(keys(query({ method: 'take-back', material: name })), keys(stores))
+    const matching = query({ method: 'take-back', material: name })
+    assert.equal(matching.length, [69, 65, 42][items.indexOf(name)])
+    assert.deepEqual(new Set(disposal.matchingFacilities(item.id, rule.id).map(s => s.id)), keys(matching))
   }
 })
 
@@ -338,13 +346,44 @@ test('resident filters skip material menus and retain specific service evidence'
   assert.ok(!topicsFor('Books & hobbies').includes('Music & movies'))
 })
 
+test('one food item supports three actions, keeping compost, food donation and pickup separate', () => {
+  assert.ok(!Object.hasOwn(map.families, 'Food scraps & compost'))
+  assert.equal(map.browseMethods.find(m => m.id === 'compost').label, 'Food scraps & compost')
+  assert.deepEqual(map.foodMethods.map(m => m.id).sort(), ['compost', 'give', 'goods'])
+  const food = map.filterMap(rows, { family: 'Food & beverages' })
+  assert.equal(food.methods.get('compost'), 526)
+  assert.equal(food.categories.get('Community drop-offs'), 136)
+  assert.equal(food.categories.get('Smart composting bins'), 390)
+  assert.deepEqual([...food.topics.keys()], [''])
+  assert.equal(food.methods.get('give'), 355)
+  assert.equal(food.methods.get('goods'), 8)
+  assert.equal(food.results.length, 889)
+  assert.equal(keys(food.results).size, 889)
+  const markets = map.filterMap(rows, { family: 'Food & beverages', method: 'compost', category: 'Community drop-offs', venue: 'market' })
+  assert.equal(markets.results.length, 22)
+  assert.deepEqual(markets.methods, food.methods)
+  const pantry = { family: 'Food & beverages', query: 'Mobile Pantry Coney Island' }
+  assert.equal(query({ ...pantry, method: 'give' }).length, 0)
+  assert.equal(query({ ...pantry, method: 'goods' }).length, 1)
+})
+
+test('old food links retain the selected service and community venue', () => {
+  const old = filter => query(map.restoreFoodFilter({ family: 'Food & compost', ...filter }))
+  assert.equal(old({ topic: 'Community drop-offs', venue: 'market' }).length, 22)
+  assert.equal(old({ topic: 'Smart composting bins' }).length, 390)
+  assert.equal(old({ topic: 'Food & beverages' }).length, 889)
+  assert.equal(query(map.restoreFoodFilter({ family: 'Food scraps & compost' })).length, 526)
+  assert.equal(old({ method: 'give' }).length, 355)
+  assert.equal(old({ method: 'goods' }).length, 8)
+})
+
 test('item-first and method-first filters count the same unique locations for each service', () => {
   for (const filter of [
     { family: 'Health & care', topic: 'Baby care' },
     { family: 'Clothing & textiles', topic: 'Shoes' },
     { family: 'Furniture', topic: 'Household furniture' },
     { family: 'Electronics & appliances' },
-    { family: 'Food & compost', topic: 'Smart composting bins' },
+    { family: 'Food & beverages' },
     { family: 'Clothing & textiles', topic: 'Clothing', borough: 'Brooklyn', source: 'donatenyc' },
   ]) {
     const { family, topic, ...area } = filter
@@ -373,6 +412,18 @@ test('community contacts separate offered goods, actual intake and repair servic
   assert.equal(query({ method: 'donate', category: 'Books & media', query: 'Brooklyn Book Bodega' }).length, 3)
   assert.equal(query({ method: 'repair', query: 'DJ Fix' })[0].site.address, '361 Broadway, Brooklyn, NY')
   assert.equal(query({ family: 'Bikes & auto', method: 'repair', query: 'Greenpath' }).length, 1)
+})
+
+test('textile points, seasonal drives and the enrollment program have different venue filters', () => {
+  const filter = place => query({ method: 'give', place })
+  const bins = filter('textile'), drives = filter('drive'), programs = filter('program')
+  assert.equal(bins.length, 84)
+  assert.ok(bins.every(r => r.mapped && r.site.wasteType === 'Textile'))
+  assert.equal(drives.length, 51)
+  assert.ok(drives.every(r => r.site.layer === 'coat' && r.site.end))
+  assert.deepEqual(programs.map(r => r.site.name), ['refashionNYC'])
+  assert.equal(programs[0].mapped, false)
+  assert.equal(keys([...bins, ...drives, ...programs]).size, 136)
 })
 
 test('the map combines donation and resale once per branch and separates shopping for goods', () => {

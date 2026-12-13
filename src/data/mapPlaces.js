@@ -12,7 +12,10 @@ export const mapMethods = methods.filter(m => m.id !== 'collection')
   .map(m => ({ ...m, label: m.id === 'disposal' ? 'DSNY Special Drop-Off' : m.label }))
   .concat({ id: 'goods', label: 'Find goods' })
 export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
-  .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' } : m)
+  .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' }
+    : m.id === 'compost' ? { ...m, label: 'Food scraps & compost' } : m)
+export const foodMethods = ['give', 'goods', 'compost'].map(id =>
+  id === 'give' ? { id, label: 'Donate food' } : browseMethods.find(method => method.id === id))
 export const methodColors = {
   donate: '#b33674', recycle: '#21834f', 'take-back': '#126dac', disposal: '#af6300',
   compost: '#784e26', repair: '#6741be', reuse: '#087c69', goods: '#bd4c20',
@@ -64,12 +67,13 @@ const categories = {
 // A family is the resident-facing category. Its narrower topics retain the original
 // service evidence, so a place selling used books need not accept book donations.
 export const compostTypes = ['Community drop-offs', 'Smart composting bins']
+export const foodFamily = 'Food & beverages'
 export const families = {
   'Clothing & textiles': ['Textiles', 'Clothing & shoes', 'Clothing resale', 'Coat drive', 'Shoes'],
   'Electronics & appliances': ['Electronics', 'Electronics & appliances', 'Phones & computers', 'Audio equipment'],
   Furniture: ['Furniture'], 'Household goods': ['Home & tools', 'Jewelry', 'General repair'],
   'Books & hobbies': ['Books & media', 'Book resale', 'Music & movies', 'Arts & music', 'Toys & sports'],
-  'Food & compost': ['Food', ...compostTypes],
+  [foodFamily]: ['Food', ...compostTypes],
   'Health & care': ['Care supplies', 'Medication', 'Wheelchairs'],
   'Bikes & auto': ['Bicycles', 'Automotive', 'Tires', 'Motor oil & fluids'],
   'Special waste': ['Batteries', 'Light bulbs', 'Paint'],
@@ -78,6 +82,20 @@ export const families = {
 }
 const familyByTopic = new Map(Object.entries(families).flatMap(([family, topics]) => topics.map(topic => [topic, family])))
 export const familyOf = category => familyByTopic.get(category) || category || ''
+
+// Older links stored the compost location type in the item subcategory.
+export function restoreFoodFilter(filter) {
+  const { family, topic, category } = filter
+  const location = compostTypes.find(type => type === topic || type === category)
+  if (family === 'Food scraps & compost' || location) {
+    return { ...filter, method: 'compost', family: family ? foodFamily : '', topic: '', category: location || '' }
+  }
+  if (family === 'Food & compost' || topic === foodFamily) {
+    return { ...filter, family: foodFamily, topic: '' }
+  }
+  return filter
+}
+
 const categoryByMethod = Object.fromEntries(Object.entries(categories).map(([method, groups]) =>
   [method, new Map(Object.entries(groups).flatMap(([category, tags]) => tags.map(tag => [tag, category])))]))
 const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -260,7 +278,7 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
         ...service.items.flatMap(item => [item.family, item.topic])].join(' '))
     }
     return { ...row, place, mapped: hasCoordinates(site),
-      text: normalize([site.name, site.address, site.nta, site.zip, site.borough, site.operator].join(' ')) }
+      text: normalize([site.name, site.address, site.nta, site.zip, site.borough, site.operator, site.filmDataset].join(' ')) }
   })
 }
 
@@ -288,8 +306,9 @@ export function filterMap(rows, { method, via, family, topic, category, material
     if (!services.length) continue
     // Method and item are independent. Compute each count with the other
     // selection applied, on the same service, and count a branch only once.
-    const available = services.filter(s => matchesSource(s) && matchesItem(s) &&
-      (!compostTypes.includes(category) || s.category === category) && (!venue || row.site.venue === venue))
+    // Venue/type are local to compost, just as place is local to giving.
+    // Switching actions clears these refinements and keeps the item.
+    const available = services.filter(s => matchesSource(s) && matchesItem(s))
     if (available.length) bump(methods, ['', ...available.map(s => s.method), ...(available.some(s => isGiving(s.method)) ? ['give'] : [])])
     if (method) services = services.filter(s => giving && !via ? isGiving(s.method) : s.method === (via || method))
     if (!services.length) continue
