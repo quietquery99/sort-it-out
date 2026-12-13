@@ -121,20 +121,30 @@ const bookTopics = {
   'Toys / Games': 'Toys & games', 'Sports Equipment': 'Sports equipment',
   'Camping / Outdoor Equipment': 'Camping & outdoors',
 }
-// Linked guide items supply the category directly. For directory-only entries,
-// use the specific material tag, never a guess based on the store's name.
-function sectionsFor(family, category, material, item) {
+// Map-only refinements. The disposal guide keeps its own classifications.
+// Old links use the same destinations as the live branch counts.
+export const movedTopics = new Map([
+  ['Bicycles', 'Household goods'],
+  ['Books & media', 'Household goods'],
+  ['Household furniture', 'Household goods'],
+  ['Plastic bags & film', 'Household goods'],
+  ['Sports equipment', 'Household goods'],
+  ['Light bulbs', 'Special waste'],
+  ['Motor oil & fluids', 'Special waste'],
+])
+
+function sectionsFor(family, category, material, item, detail) {
   // A bin is a compost location even when an accepted material (e.g. plant
   // waste) lives in a different part of the disposal guide.
   if (category === smartBin.label) return ['Food and yard']
+  if ((!item || item.category === 'Other waste') && movedTopics.has(detail)) return [movedTopics.get(detail)]
   if (item) return [item.category]
   if (material === 'Electronics & appliances') return ['Electronics', 'Appliances']
   if (material === 'Appliances') return ['Appliances']
   if (family === 'Electronics & appliances') return ['Electronics']
   if (family === 'Special waste' || category === 'Medication') return ['Special waste']
-  if (family === 'Bikes & auto') return [category === 'Bicycles' ? 'Other waste' : 'Special waste']
+  if (family === 'Bikes & auto') return ['Special waste']
   if (family === 'Food & beverages') return ['Food and yard']
-  if (family === 'Plastic bags & film') return ['Other waste']
   return ['Household goods']
 }
 
@@ -148,10 +158,9 @@ export function itemGroup(family, category, material, item) {
   if (category === 'Furniture') topic = material === 'Sofa' || material === 'Household Furniture'
     ? 'Household furniture' : material === 'Office Furniture' ? 'Office furniture' : ''
   if (category === 'Food' || category === 'Community drop-offs' || category === smartBin.label) topic = ''
-  const sections = sectionsFor(family, category, material, item)
-  // Use the specific material as a direct subcategory where the topic is too broad.
-  let detail = topic
+  let detail = family === 'Plastic bags & film' ? family : topic
+  const sections = sectionsFor(family, category, material, item, detail)
   if (sections.includes('Recyclables')) detail = category === 'Book resale' ? 'Books' : item?.name
-  if (sections.includes('Other waste') && !topic) detail = family === 'Plastic bags & film' ? family : material
+  if (sections.includes('Other waste') && !detail) detail = material
   return { family, topic, sections, detail }
 }

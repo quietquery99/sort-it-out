@@ -269,16 +269,43 @@ test('all smart bin services belong to Food and yard, including older plant wast
   assert.equal(query(map.restoreFoodFilter({ section: 'Other waste', method: 'compost' })).length, 526)
 })
 
-test('Other waste remains available outside Food and yard without borrowing food location counts', () => {
+test('Other waste stays visible with zero matches after its map topics move', () => {
   const other = query({ section: 'Other waste' })
   assert.ok(map.mapSections.includes('Other waste'))
-  assert.ok(other.length > 0)
-  assert.equal(map.filterMap(rows).sections.get('Other waste'), other.length)
+  assert.equal(other.length, 0)
+  assert.ok(!map.filterMap(rows).sections.has('Other waste'))
   for (const [method, total] of [['', 908], ['compost', 526], ['give', 374], ['goods', 8]]) {
     const filtered = map.filterMap(rows, { section: 'Food and yard', method })
     assert.equal(filtered.sections.get('Other waste') || 0, 0)
     assert.equal(filtered.results.length, total)
   }
+})
+
+test('former Other waste topics merge into one subcategory per destination without losing branches', () => {
+  const household = map.filterMap(rows, { section: 'Household goods' })
+  const special = map.filterMap(rows, { section: 'Special waste' })
+  assert.equal(household.results.length, 1420)
+  assert.equal(special.results.length, 115)
+  for (const [topic, total] of [
+    ['Bicycles', 74], ['Books & media', 193], ['Household furniture', 171],
+    ['Plastic bags & film', 69], ['Sports equipment', 104], ['Light bulbs', 5], ['Motor oil & fluids', 5],
+  ]) {
+    const section = ['Light bulbs', 'Motor oil & fluids'].includes(topic) ? 'Special waste' : 'Household goods'
+    const listing = map.restoreMapFilter({ section: 'Other waste', topic })
+    assert.deepEqual(listing, { section, topic })
+    assert.equal((section === 'Household goods' ? household : special).topics.get(topic), total)
+    const expected = rows.filter(r => r.services.some(s => s.items.some(i => i.detail === topic)))
+    const matches = query(listing)
+    assert.equal(matches.length, total)
+    assert.equal(keys(matches).size, total)
+    assert.deepEqual(keys(matches), keys(expected))
+  }
+  for (const label of ['Plant waste', 'Light bulbs', 'Motor oil & fluids']) {
+    assert.ok(!household.topics.has(label))
+  }
+  assert.equal(query(map.restoreMapFilter({ section: 'Other waste', topic: 'Plant waste' })).length, 390)
+  assert.equal(map.restoreMapFilter({ section: 'Other waste' }).section, 'Household goods')
+  assert.equal(map.restoreMapFilter({ section: 'Other waste', method: 'disposal' }).section, 'Special waste')
 })
 
 test('community venues partition the 136 sites without assigning Smart Bin permissions', () => {
@@ -533,10 +560,10 @@ test('map filters omit Recyclables without removing guide categories or branch d
   assert.deepEqual(map.mapSections, categories.filter(label => label !== 'Recyclables'))
   assert.ok(result.sections.get('Recyclables') > 0)
   assert.ok(result.methods.get('recycle') > 0)
-  assert.deepEqual(new Set([...result.sections.keys()].filter(Boolean)), new Set(categories))
+  assert.deepEqual(new Set([...result.sections.keys()].filter(Boolean)), new Set(categories.filter(label => label !== 'Other waste')))
   for (const section of categories) {
     const bySection = map.filterMap(rows, { section })
-    assert.equal(keys(bySection.results).size, result.sections.get(section))
+    assert.equal(keys(bySection.results).size, result.sections.get(section) || 0)
     for (const { id: method } of map.browseMethods) {
       const matches = query({ method, section })
       assert.equal(keys(matches).size, bySection.methods.get(method) || 0)
@@ -548,9 +575,10 @@ test('map filters omit Recyclables without removing guide categories or branch d
     const item = disposal.itemsById.get(s.itemId)
     assert.ok(item)
     const section = s.category === smartBin.label ? 'Food and yard' : item.category
-    assert.ok(s.items.some(i => i.sections.includes(section)))
+    assert.ok(s.items.some(i => i.sections.includes(
+      section === 'Other waste' ? facets.movedTopics.get(i.detail) : section)))
   }
-  assert.equal(query({ section: 'Other waste', topic: 'Plastic bags & film' }).length, 69)
+  assert.equal(query({ section: 'Household goods', topic: 'Plastic bags & film' }).length, 69)
   assert.equal(query({ section: 'Special waste', topic: 'Medication' }).length, 4)
   assert.equal(query({ section: 'Electronics', method: 'repair' }).length, 1028)
   assert.equal(query({ section: 'Appliances', method: 'repair' }).length, 1021)

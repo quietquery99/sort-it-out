@@ -5,7 +5,7 @@ import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
 import { boroughs } from '../data/mapOptions'
 import { hasListedIntake, filterMap, mapDirectory, mapSections, browseMethods, methodColors, mostCommonPinColor, mapPreset, sources, familyOf,
-  communityDropOffs, foodMethods, foodFamily, restoreFoodFilter, restoreProgramFilter } from '../data/mapPlaces'
+  communityDropOffs, foodMethods, foodFamily, restoreMapFilter } from '../data/mapPlaces'
 import { datasets, givePlaces, isGiving, programPlaces } from '../data/mapFacets'
 import { smartBin, venues } from '../data/compostVenues'
 import { loadDirectory } from '../data/loadDirectory'
@@ -213,7 +213,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
       </p>}
       {!guide && (section === 'Appliances' || section === 'Electronics') && results.some(row => row.services.some(s => s.material === 'Electronics & appliances')) &&
         <p className="filter-status">Some shops have a combined electronics and appliance repair license. Ask whether they repair your item.</p>}
-      {(family === 'Plastic bags & film' || topic === 'Plastic bags & film' || (section === 'Other waste' && method === 'take-back')) &&
+      {(family === 'Plastic bags & film' || topic === 'Plastic bags & film') &&
         <p className="filter-status">Bring clean, dry bags. Check the bin label for other film. Call first where marked to confirm the branch has a bin.</p>}
       {showTopics && <div className={topics.length > 10 ? 'many-topics' : undefined}>
         <div className="filter-caption filter-sub"><strong>Subcategory</strong></div>
@@ -262,7 +262,7 @@ export default function MapView({ presetLayer, presetShops, presetFilter, preset
   const [attempt, setAttempt] = useState(0)
   const [initial] = useState(() => {
     const filter = presetFilter
-      ? restoreProgramFilter(restoreFoodFilter(presetFilter)) : presetDisposal || (presetDonation ? { donation: presetDonation } : mapPreset({ layer: presetLayer, shops: presetShops }))
+      ? restoreMapFilter(presetFilter) : presetDisposal || (presetDonation ? { donation: presetDonation } : mapPreset({ layer: presetLayer, shops: presetShops }))
     // Old household links used an intermediate family before the item subcategory.
     if (filter.section === 'Household goods' && filter.family) return { ...filter, family: '' }
     if (filter.category === 'Books & hobbies') return { ...filter, family: filter.category, category: '' }

@@ -6,7 +6,7 @@ export { mapMethods, sources, communityDropOffs } from './mapOptions'
 import { categoryGroups, itemsById } from './disposal'
 import { hasCoordinates } from '../lib/guideOptions'
 import { communityListing } from './communityListings'
-import { givePlace, givePlaces, programPlaces, isGiving, itemGroup, serviceDatasets, shopRecords } from './mapFacets'
+import { givePlace, givePlaces, programPlaces, isGiving, itemGroup, movedTopics, serviceDatasets, shopRecords } from './mapFacets'
 import electronics from './electronics-directory.generated.json'
 
 // Recyclables stays in the guide and in item searches, but has no map filter.
@@ -120,6 +120,14 @@ export function restoreFoodFilter(filter) {
     return { ...filter, family: foodFamily, topic: '' }
   }
   return filter
+}
+
+export function restoreMapFilter(saved) {
+  const filter = restoreProgramFilter(restoreFoodFilter(saved))
+  if (filter.section !== 'Other waste') return filter
+  const section = movedTopics.get(filter.topic || filter.category) ||
+    (filter.method === 'disposal' ? 'Special waste' : 'Household goods')
+  return { ...filter, section }
 }
 
 const categoryByMethod = Object.fromEntries(Object.entries(categories).map(([method, groups]) =>
