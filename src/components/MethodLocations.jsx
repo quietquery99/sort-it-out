@@ -93,8 +93,7 @@ function MaterialBrowser({ method, items, onMap }) {
       : 'No matching locations are listed for this selection. The item guides below show the available guidance.'}</p>}
     {['repair', 'reuse', 'donate'].includes(method) && <div className="places-controls">
       {method === 'repair' && <button className="btn" onClick={() => onMap({ shops: 'repair' })}><MapPin size={15} />Explore repair shops</button>}
-      {method === 'reuse' && <button className="btn" onClick={() => onMap({ shops: 'resale' })}><MapPin size={15} />Explore secondhand dealers</button>}
-      {method !== 'repair' && <button className="btn" onClick={() => onMap({ shops: 'thrift' })}><MapPin size={15} />Explore thrift shops</button>}
+      {method !== 'repair' && <button className="btn" onClick={() => onMap({ map: true, method: 'give', place: 'secondhand' })}><MapPin size={15} />Explore secondhand &amp; thrift shops</button>}
       <span className="muted small">Citywide directory · Ask the shop about your item first.</span>
     </div>}
     {!items && method === 'repair' && <p className="small"><a href="https://recyclerightny.org/repair-locator-map" target="_blank" rel="noreferrer">Browse more repairs on the NYS Repair Locator</a></p>}

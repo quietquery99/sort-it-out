@@ -162,14 +162,35 @@ function itemGroups(service, shop) {
   })
 }
 
+// Legal names on licenses and public shop names in the other directories.
+// An alias identifies an operator only. Never use it as a branch identifier.
+const retailAliases = new Map([
+  ['2ndstreetusa', '2ndstreet'], ['buffaloexchangeltd', 'buffaloexchange'],
+  ['crossroadstradingco', 'crossroadstrading'], ['laboutiqueresaleconsignments', 'laboutiqueresale'],
+  ['remixmarketnyc', 'remixmarket'], ['nothingnewthriftshopstatenisland', 'nothingnewthriftshop'],
+  ['goodwillnynj', 'goodwill'], ['goodwillindustriesofgreaternewyorknorthernnewjersey', 'goodwill'],
+  ['goodwilloutletstoredonationcenter', 'goodwill'], ['hourchildrensfancythrift', 'fancythrift'],
+  ['everythinggoesthriftvintageclothing', 'everythinggoes'],
+  ['thirdavethriftshop', '3rdavenuethrift'], ['myuniquethriftbronx', 'uniquethrift'],
+  ['myuniquethriftjamaica', 'uniquethrift'],
+])
+function retailName(site) {
+  const key = nameKey(site.name)
+  const url = site.website || site.href
+  if (key.endsWith('store') && /^https?:\/\/(www\.)?goodwillnynj\.org(\/|$)/i.test(url)) return 'goodwill'
+  if (key.endsWith('thriftshop') && (key.startsWith('housingworks') ||
+      /^https?:\/\/(www\.)?housingworks\.org\//i.test(url))) return 'housingworks'
+  return (retailAliases.get(key) || key).replace(/thrift(shop|store)$/, 'thrift')
+}
+
 // City licenses and DSNY use different legal names and street abbreviations.
-// Merge only an unambiguous branch at the same street address and a nearby point.
 function directoryKey(site) {
   if (!site.address) return
-  const operator = nameKey(site.name).replace(/^thesalvationarmy(ofgreaternewyork)?$/, 'salvationarmy')
-    .replace(/^goodwillnynj$/, 'goodwill').replace(/^staplestheoff?icesuperstore$/, 'staples')
+  const operator = retailName(site).replace(/^thesalvationarmy(ofgreaternewyork)?$/, 'salvationarmy')
+    .replace(/^staplestheoff?icesuperstore$/, 'staples')
     .replace(/^bestbuystores?(\d+|lp)?$/, 'bestbuy').replace(/^microcenterccorporation$/, 'microcenter')
   const street = streetKey(site.address.split('(')[0].replace(/^(\d+)-(\d+)/, '$1$2'))
+    .replace(/^103 west 25th steet$/, '103 west 25th st')
     .replace(/\b(\d+)(st|nd|rd|th)\b/g, '$1').replace(/\b(west|east|boulevard|terrace)\b/g,
       part => ({ west: 'w', east: 'e', boulevard: 'blvd', terrace: 'ter' })[part])
     .replace(/\bplace$/, 'pl').replace(/\blane$/, 'ln')
@@ -177,8 +198,18 @@ function directoryKey(site) {
   return [site.borough, operator, street].join('|')
 }
 
-// A thrift shop can have a city license, a donateNYC entry and an OSM pin.
-// Preserve each source on its own service, including service-specific links.
+function combineShop(target, row) {
+  const other = target.shop
+  target.shopNames ??= []
+  target.shopNames.push(row.shop.name)
+  target.shop = other ? { ...row.shop, ...other, records: [...other.records, ...row.shop.records] } : row.shop
+  target.services.push(...row.services)
+}
+
+// Approximate meters between NYC directory pins, after matching operator and borough.
+const pinDistance = (a, b) => Math.hypot((a.lat - b.lat) * 111000, (a.lng - b.lng) * 84500)
+
+// Preserve the guide's original branch key and all service-specific sources.
 function joinShops(rows) {
   const indexed = new Map()
   const keep = []
@@ -186,17 +217,42 @@ function joinShops(rows) {
     const key = directoryKey(row.site)
     const target = key && indexed.get(key)
     if (target && row.shop === row.site && row.shop && row.services.some(s => s.method === 'reuse') &&
-        nameKey(target.site.name) === nameKey(row.site.name) &&
-        Math.abs(row.site.lat - target.site.lat) < 0.001 && Math.abs(row.site.lng - target.site.lng) < 0.001) {
-      const other = target.shop
-      target.shop = other ? { ...row.shop, ...other, records: [...other.records, ...row.shop.records] } : row.shop
-      target.services.push(...row.services)
+        retailName(target.site) === retailName(row.site) &&
+        pinDistance(row.site, target.site) <= 150) {
+      combineShop(target, row)
       continue
     }
     if (key) indexed.set(key, indexed.has(key) ? null : row)
     keep.push(row)
   }
   return keep
+}
+
+// Some OSM pins have no street number. Attach only an unambiguous matching
+// retailer within 30 m, never two numbered addresses or just two tenants.
+function joinUnnumberedPins(rows) {
+  const numbered = site => /^\d+(-\d+)?\s/.test(site.address)
+  const byName = new Map()
+  const pins = []
+  for (const row of rows) {
+    if (givePlace(row) !== 'secondhand') continue
+    if (numbered(row.site)) {
+      const key = retailName(row.site)
+      if (!byName.has(key)) byName.set(key, [])
+      byName.get(key).push(row)
+    } else if (!/^\d+$/.test(row.site.address) && row.shop === row.site && row.shop.records.every(id => id.startsWith('osm:'))) pins.push(row)
+  }
+  const matched = new Set()
+  for (const pin of pins) {
+    const { site } = pin
+    const candidates = (byName.get(retailName(site)) || []).filter(({ site: branch }) =>
+      site.borough === branch.borough && pinDistance(site, branch) <= 30)
+    if (candidates.length === 1) {
+      combineShop(candidates[0], pin)
+      matched.add(pin)
+    }
+  }
+  return rows.filter(row => !matched.has(row))
 }
 
 const textileMethods = {
@@ -213,7 +269,7 @@ function addDirectories(rows, textiles) {
   for (const row of rows) register(row)
   function branch(site, key) {
     const candidate = index.get(directoryKey(site))
-    const same = candidate && Math.abs(site.lat - candidate.site.lat) < 0.001 && Math.abs(site.lng - candidate.site.lng) < 0.001
+    const same = candidate && pinDistance(site, candidate.site) <= 150
     if (same) return candidate
     const row = { key, site, services: [] }
     rows.push(row)
@@ -300,21 +356,26 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
   }
   const branches = joinShops(rows)
   addDirectories(branches, textiles)
-  return branches.map(row => {
+  return joinUnnumberedPins(branches).map(row => {
     const { site } = row
     const place = givePlace(row)
     const program = programPlaces[place]
+    // Keep old store names searchable across all services of the same branch.
+    const aliases = new Set([row.shop?.name, ...(row.shopNames || [])])
+    // Don't make every licensed dealer a search match for "thrift".
+    const placeTerms = place === 'secondhand' ? 'secondhand shops' : program || givePlaces[place]
     for (const service of row.services) {
+      if (service.intake) aliases.add(service.site.name)
       // Keep the original donation method for item guides, but count each
       // service under only one of the two public browsing options.
       service.browseMethod = isGiving(service.method) ? (program ? 'programs' : 'give') : service.method
       service.datasets = serviceDatasets(service, site)
       service.items = itemGroups(service, row.shop)
-      service.text += ' ' + normalize([isGiving(service.method) ? program || givePlaces[place] : '',
+      service.text += ' ' + normalize([isGiving(service.method) ? placeTerms : '',
         ...service.items.flatMap(item => [item.family, item.topic])].join(' '))
     }
     return { ...row, place, mapped: hasCoordinates(site),
-      text: normalize([site.name, site.address, site.nta, site.zip, site.borough, site.operator, site.filmDataset].join(' ')) }
+      text: normalize([site.name, ...aliases, site.address, site.nta, site.zip, site.borough, site.operator, site.filmDataset].join(' ')) }
   })
 }
 

@@ -30,7 +30,8 @@ function guideFromUrl() {
   const page = params.get('learn')
   const ruleId = params.get('rule')
   const donation = params.get('donation')
-  const place = params.get('place')
+  const oldPlace = params.get('place')
+  const place = ['thrift', 'vintage'].includes(oldPlace) ? 'secondhand' : oldPlace
   const section = params.get('section')
   const validSection = mapSections.includes(section)
   // A topic from a retired section would otherwise act as an invisible filter.

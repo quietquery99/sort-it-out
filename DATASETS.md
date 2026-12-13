@@ -42,7 +42,9 @@ Of 152 untagged community listings, 137 matched goods offered in the [donateNYC 
 
 Save the [electronics JSON](https://data.cityofnewyork.us/resource/wshr-5vic.json?%24limit=5000) as `nyc-ewaste-wshr-5vic.json` and the textile KML as `dsny-textiles-official.kml` beside `NYC-borough-boundaries.geojson`. Run `python scripts/import-electronics.py path/to/exports` and `python scripts/import-textiles.py path/to/exports`.
 
-The [shop directory](src/data/shop-directory.generated.json) groups 5,267 source records into 4,943 listings. These listings are separate from item-specific acceptance. The repair, secondhand and thrift filters overlap.
+The [shop directory](src/data/shop-directory.generated.json) groups 5,267 source records into 4,943 listings. The map combines secondhand dealers, thrift and consignment stores, and vintage shops under **Secondhand & thrift shops**. A license alone provides no evidence of item acceptance.
+
+The map matches branch names and operator aliases at the same normalized street address and borough, checking that pins are within 150 meters. An OpenStreetMap shop without a street number can join a single matching branch within 30 meters. Different numbered addresses remain separate. Each service retains its own dataset and item information.
 
 The December 12, 2026 snapshot includes [DCWP license records](https://data.cityofnewyork.us/d/w7w3-xahh) for 1,024 electronics and appliance dealers due for renewal and 3,925 active secondhand dealers, 47 [donateNYC](https://data.cityofnewyork.us/d/gkgs-za6m) thrift and consignment listings and 271 locations from [© OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright). The [city borough boundaries](https://data.cityofnewyork.us/d/gthc-hcne) supply missing boroughs. License status reflects the snapshot date.
 

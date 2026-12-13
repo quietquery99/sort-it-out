@@ -56,9 +56,7 @@ export function serviceDatasets(service, site) {
 
 export const givePlaces = {
   donation: 'Donation sites',
-  thrift: 'Thrift & consignment',
-  secondhand: 'Secondhand dealers',
-  vintage: 'Vintage shops',
+  secondhand: 'Secondhand & thrift shops',
   specialty: 'Specialty buyers',
   pantry: 'Food pantries',
   school: 'Schools & libraries',
@@ -88,9 +86,8 @@ export function givePlace(row) {
   if (textilePoint) return 'textile'
   // A textile intake listing alone can describe a program at a non-retail site.
   if (/\b(animal|cat) hospital\b/i.test(name) || name === 'Materials for the Arts') return 'donation'
-  if (/\bvintage\b/i.test(name)) return 'vintage'
-  if (/\b(thrift|consignment|goodwill)\b/i.test(name) ||
-      services.some(s => s.intake?.kind === 'Thrift & consignment' || ['Charity shop', 'Thrift & consignment'].includes(s.material))) return 'thrift'
+  if (/\b(vintage|thrift|consignment|goodwill)\b/i.test(name) ||
+      services.some(s => s.intake?.kind === 'Thrift & consignment' || ['Charity shop', 'Thrift & consignment'].includes(s.material))) return 'secondhand'
   if (services.some(s => s.method === 'reuse' && s.source === 'program')) return 'specialty'
   if (services.some(s => s.method === 'reuse')) return 'secondhand'
   if (/\b(school|library|university)\b/i.test(name) && !/^University Heights\b/i.test(name)) return 'school'

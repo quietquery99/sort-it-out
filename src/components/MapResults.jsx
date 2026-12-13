@@ -18,6 +18,8 @@ const color = row => symbol(row).color
 const unique = values => [...new Set(values.filter(Boolean))]
 const methodLabel = Object.fromEntries(mapMethods.map(m => [m.id, m.label]))
 const summary = row => unique(row.services.map(s => s.method)).map(id => methodLabel[id]).join(' · ')
+const confirmIntake = row => row.place === 'secondhand' && row.services.every(s =>
+  isGiving(s.method) && (!s.items.length || s.material === 'Check with store'))
 const address = site => site.address?.includes(',') ? site.address :
   [site.address || site.nta, site.borough, site.zip].filter(Boolean).join(', ')
 
@@ -229,6 +231,7 @@ function PlaceRow({ row, section, family, topic, miles, selected, onClick }) {
     site.type === 'Smart Composting Bin' && section === 'Other waste' ? 'Smart composting bin · Plant waste' :
     family === foodFamily && services.some(s => s.method === 'donate') ? 'Food donations · Confirm first' :
     family === foodFamily && services.every(s => s.method === 'goods') ? 'Food available · Check hours' :
+    confirmIntake(row) ? 'Confirm with store' :
     services.every(s => s.intake) && !topic ? 'Textiles · ' + services[0].intake.kind :
     site.type && !site.name.includes(site.type) ? site.type :
     (services.every(s => s.method === 'goods') ? 'Available · ' : '') + listingLabels(row, section, family, topic)

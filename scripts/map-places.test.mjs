@@ -61,7 +61,7 @@ test('a single letter offers up to six items, preferring names and word starts',
 
 test('the combined map represents every source ID without duplicating a shared branch', () => {
   const merged = rows.filter(row => row.shop && !row.site.records)
-  assert.equal(merged.length, 59)
+  assert.equal(merged.length, 67)
   for (const name of ['Mr. Fixsmith - Greenpoint', 'iFixScreens Williamsburg']) {
     const row = merged.find(row => row.site.name === name)
     assert.ok(Math.abs(row.shop.lat - row.site.lat) < 0.001 && Math.abs(row.shop.lng - row.site.lng) < 0.001)
@@ -74,10 +74,11 @@ test('the combined map represents every source ID without duplicating a shared b
   assert.equal(scraps.length, 136)
   assert.equal(rows.filter(row => row.scrapId).length, 185)
   const imported = query({ source: 'shop' })
-  assert.equal(rows.length, scraps.length + directory().places.length + imported.length - merged.length + newElectronics.length + newTextiles.length)
+  const shopOnly = imported.filter(row => row.key === row.shop.records[0])
+  assert.equal(rows.length, scraps.length + directory().places.length + shopOnly.length + newElectronics.length + newTextiles.length)
   assert.equal(rows.filter(row => !row.mapped && !row.site.programOnly).length, 20)
   assert.equal(rows.filter(row => !row.mapped && row.site.programOnly).length, 3)
-  assert.equal(imported.length, 4921)
+  assert.equal(imported.length, 4893)
   assert.deepEqual(imported.flatMap(row => row.shop.records).sort(), shops.flatMap(shop => shop.records).sort())
   assert.deepEqual(keys(query({ source: 'donation' })), new Set(contacts.map(site => site.id)))
   assert.deepEqual(keys(query({ source: 'facility' })), new Set(Object.keys(disposal.catalog.facilities)))
@@ -117,7 +118,7 @@ test('every disposal method retains the guide records and all categories are rea
 })
 
 test('shop shortcuts retain all exported listings and support borough and search', () => {
-  for (const [type, size] of [['all', 4921], ['repair', 1188], ['thrift', 146], ['resale', 3920]]) {
+  for (const [type, size] of [['all', 4893], ['repair', 1188], ['thrift', 132], ['resale', 3920]]) {
     const results = query(map.mapPreset({ shops: type }))
     assert.equal(results.length, size)
     assert.ok(results.every(r => r.services.every(s => s.source === 'shop')))
@@ -132,7 +133,7 @@ test('shop shortcuts retain all exported listings and support borough and search
 test('DSNY directory tags keep clothing separate from fabric and never imply confirmed item acceptance', () => {
   const entries = query({ source: 'textiles' })
   assert.equal(entries.length, 502)
-  assert.equal(entries.filter(r => !r.key.startsWith('textile:')).length, 60)
+  assert.equal(entries.filter(r => !r.key.startsWith('textile:')).length, 94)
   const services = entries.flatMap(row => row.services)
   assert.deepEqual(new Set(services.map(s => s.site.id)), new Set(textiles.map(site => site.id)))
   assert.equal(new Set(services.map(s => s.intake)).size, 504)
@@ -168,7 +169,7 @@ test('DSNY sites and city electronics contacts have distinct map actions and pre
   const ewaste = query({ method: 'recycle', category: 'Electronics' })
   assert.equal(ewaste.length, 98)
   assert.equal(new Set(ewaste.flatMap(r => r.electronics.records)).size, 99)
-  assert.equal(ewaste.filter(r => !r.key.startsWith('ewaste:')).length, 51)
+  assert.equal(ewaste.filter(r => !r.key.startsWith('ewaste:')).length, 54)
   assert.ok(ewaste.every(r => r.mapped && r.services.every(s => !s.itemId && s.source === 'electronics')))
   assert.equal(ewaste.filter(r => r.electronics.address === '1280 Lexington Ave').length, 2)
   const laptop = query({ method: 'disposal', category: 'Electronics', material: 'Laptop' })
@@ -529,7 +530,7 @@ test('map filters omit Recyclables without removing guide categories or branch d
 test('household subcategories work directly for repairs, donations and resale', () => {
   const section = 'Household goods'
   for (const [method, topic, n] of [['repair', 'General repair', 10], ['repair', 'Shoes', 83],
-    ['repair', 'Jewelry', 1], ['give', 'Shoes', 412], ['give', 'Clothing', 461], ['give', 'Office furniture', 120]]) {
+    ['repair', 'Jewelry', 1], ['give', 'Shoes', 393], ['give', 'Clothing', 442], ['give', 'Office furniture', 120]]) {
     const filters = { section, method }
     assert.equal(map.filterMap(rows, filters).topics.get(topic), n)
     const matches = query({ ...filters, topic })
@@ -562,6 +563,34 @@ test('the map combines donation and resale once per branch and separates shoppin
   assert.equal(query({ method: 'give', place: 'specialty', family: 'Books & hobbies' }).length, 2)
 })
 
+test('secondhand, vintage and thrift stores share one filter while keeping branch and source details', () => {
+  const filter = { method: 'give', place: 'secondhand' }
+  assert.equal(facets.givePlaces.secondhand, 'Secondhand & thrift shops')
+  assert.ok(!facets.givePlaces.thrift && !facets.givePlaces.vintage)
+  assert.equal(query(filter).length, 4045)
+  assert.ok(query({ ...filter, query: 'L Train Vintage' }).length)
+  const buffalo = query({ ...filter, query: 'Buffalo Exchange' })
+  assert.equal(buffalo.length, 5)
+  assert.equal(query({ ...filter, query: 'Buffalo Exchange', borough: 'Brooklyn' }).length, 2)
+  const front = query({ ...filter, query: '2nd Street 70 Front' })
+  assert.equal(front.length, 1)
+  assert.deepEqual(new Set(front[0].services.flatMap(s => s.datasets)), new Set(['dcwp-resale', 'osm', 'dsny-textiles']))
+  const park = query({ ...filter, query: 'Housing Works Park Slope' })
+  assert.equal(park.length, 1)
+  assert.ok(park[0].services.some(s => s.items.some(i => i.detail === 'Shoes')))
+  assert.equal(query({ ...filter, query: 'Housing Works Park Slope', source: 'osm', topic: 'Shoes', section: 'Household goods' }).length, 0)
+})
+
+test('a shared pin, a nearby branch, and an ambiguous unnumbered shop remain distinct', () => {
+  const store = (name, address, id) => ({ name, address, borough: 'Brooklyn', lat: 40.7, lng: -73.98,
+    labels: ['Secondhand shop'], records: ['osm:' + id] })
+  const examples = [store('North', '10 Test St', 1), store('West', '10 Test St', 2),
+    store('North', '12 Test St', 3), store('North', '', 4), store('West', '', 5)]
+  const matches = map.filterMap(map.mapDirectory(examples, [], []), { method: 'give', place: 'secondhand' }).results
+  assert.equal(matches.length, 4)
+  assert.deepEqual(matches.find(r => r.site.name === 'West').shop.records, ['osm:2', 'osm:5'])
+})
+
 test('item and place filters require evidence for the same service and keep untyped shops under All items', () => {
   for (const [family, n] of map.filterMap(rows, { method: 'give' }).groups) {
     if (!family) continue
@@ -584,7 +613,7 @@ test('dataset counts follow the active filters and show only sources behind each
   assert.ok(!Object.hasOwn(facets.datasets, 'sheet'))
   assert.equal(query({ source: 'sheet' }).length, 0)
   assert.ok(query({ method: 'give' }).some(row => row.services.every(s => !s.datasets.length)))
-  for (const filter of [{}, { method: 'give' }, { method: 'give', place: 'thrift', family: 'Furniture' },
+  for (const filter of [{}, { method: 'give' }, { method: 'give', place: 'secondhand', family: 'Furniture' },
     { method: 'compost', category: 'Community drop-offs', venue: 'school' }, { method: 'repair', borough: 'Brooklyn' }]) {
     const { origins } = map.filterMap(rows, filter)
     for (const [source, count] of origins) {
