@@ -9,7 +9,6 @@ import { guideItems, groupItems, guidePreview, itemsById, methods, officialGuide
 import { guideOptions, optionDescription, optionFacts, optionLinks, optionPlaces } from '../lib/guideOptions'
 import GuideLocations, { usePlaceDistance } from './GuideLocations'
 import { sortGuideItems } from '../data/guideCatalog'
-import DonationDirectory from './DonationDirectory'
 import BackToTop from './BackToTop'
 import Pickup from './Pickup'
 import { ruleStreams } from '../data/zones'
@@ -139,13 +138,13 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
   const [method, setMethod] = useState(initialMethod || '')
   const [sort, setSort] = useState('subcategory')
   const [busy, setBusy] = useState(false)
-  const [directory, setDirectory] = useState(false)
   const [layout, setLayout] = useState('list')   // 'list' or 'tiles' (the switch above the items)
   const [message, setMessage] = useState('')
   const matches = useMemo(() => searchItems(guideItems, q), [q])
   const methodMatches = method ? matches.filter(item => item.methods.includes(method)) : matches
   const counts = groupItems(methodMatches)
-  const subcategories = categoryGroups.get(category)
+  const hasFilters = Boolean(q || category || subcategory || method)
+  const subcategories = [...categoryGroups].filter(([name]) => !category || name === category)
   const categoryCount = name => [...(counts.get(name)?.values() || [])].reduce((sum, items) => sum + items.length, 0)
   const scoped = useMemo(() => matches.filter(item => (!category || item.category === category) && (!subcategory || item.subcategory === subcategory)),
     [matches, category, subcategory])
@@ -164,6 +163,13 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
     setMethod(value)
     onMethodUrl(value)
     setMessage('')
+  }
+
+  function clearFilters() {
+    setQ('')
+    filterCategory('')
+    setMethod('')
+    onMethodUrl('')
   }
 
   function select(item) {
@@ -207,11 +213,6 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
     } finally { setBusy(false) }
   }
 
-  if (directory) return <>
-    <button className="btn" onClick={() => { setDirectory(false); window.scrollTo(0, 0) }}>Back to donation items</button>
-    <DonationDirectory />
-  </>
-
   return (
     <section className="disposal-page">
       <BackToTop />
@@ -232,30 +233,16 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
             {!category ? <Check size={16} className="filter-icon" aria-hidden="true" /> : <LayoutGrid size={16} className="filter-icon" aria-hidden="true" />}All ({methodMatches.length})
           </button>
           {[...categoryGroups.keys()].map(name => {
-            const [, Icon] = categoryStyles[name] || categoryStyles['Other waste']
+            const [color, Icon] = categoryStyles[name] || categoryStyles['Other waste']
             const active = category === name
             return (
-            <button key={name} className={'chip' + (active ? ' on' : '')} aria-pressed={active} disabled={!active && !counts.has(name)} onClick={() => filterCategory(name)}>
+            <button key={name} className={'chip tinted' + (active ? ' on' : '')} style={{ '--chip-color': color }}
+              aria-pressed={active} disabled={!active && !counts.has(name)} onClick={() => filterCategory(name)}>
               {active ? <Check size={16} className="filter-icon" aria-hidden="true" /> : <Icon size={16} className="filter-icon" aria-hidden="true" />}{name} ({categoryCount(name)})
             </button>
             )
           })}
         </div>
-        {category && subcategories?.size > 0 && (
-          <>
-          <div className="filter-caption filter-sub"><strong>Narrow it down</strong><span>Pick a type within {category.toLowerCase()}.</span></div>
-          <div className="cats disposal-filters filter-toggles subcategory-filters" role="group" aria-label="Filter by subcategory">
-            <button className={'chip' + (!subcategory ? ' on' : '')} aria-pressed={!subcategory} onClick={() => { setSubcategory(''); setMessage(''); close() }}>
-              {!subcategory && <Check size={16} className="filter-icon" aria-hidden="true" />}All {category.toLowerCase()} ({categoryCount(category)})
-            </button>
-            {[...subcategories.keys()].sort((a, b) => a.localeCompare(b, 'en')).map(name => (
-              <button key={name} className={'chip' + (subcategory === name ? ' on' : '')} aria-pressed={subcategory === name}
-                disabled={subcategory !== name && !counts.get(category)?.has(name)} onClick={() => { setSubcategory(name); setMessage(''); close() }}>
-                {subcategory === name && <Check size={16} className="filter-icon" aria-hidden="true" />}{name} ({counts.get(category)?.get(name)?.length || 0})
-              </button>
-            ))}
-          </div></>
-        )}
         <div className="filter-caption filter-sub"><strong>What would you like to do?</strong><span>Counts show items with guidance.</span></div>
         <div className="cats disposal-filters filter-toggles" role="group" aria-label="Filter by method">
           <button className={'chip' + (!method ? ' on' : '')} aria-pressed={!method} onClick={() => filterMethod('')}>{method ? <LayoutGrid className="filter-icon" aria-hidden="true" /> : <Check className="filter-icon" aria-hidden="true" />}All methods</button>
@@ -268,23 +255,38 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
             </button>
           })}
         </div>
-        <p className="filter-status" role="status">
-          {method === 'donate' && <button className="linkish" onClick={() => { close(); setDirectory(true); window.scrollTo(0, 0) }}>Browse donation directory</button>}
-          Showing {visible.length} {visible.length === 1 ? 'item' : 'items'}{category && <> in <b>{subcategory || category}</b></>}
-          {method && <> · <b>{methodLabels.get(method)}</b></>}
-          {(category || method || q) && <button className="linkish" onClick={() => { setQ(''); filterCategory(''); filterMethod('') }}>Clear filters</button>}
-        </p>
       </div>
       {message && <p className="note" role="status">{message}</p>}
-      <div className="layout-switch" role="group" aria-label="Show items as">
-        <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => switchLayout('list')}><List size={16} aria-hidden="true" />List</button>
-        <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => switchLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
-        <label className="guide-sort"><span>Sort by</span>
-          <select className="minput" aria-label="Sort by" value={sort} onChange={event => setSort(event.target.value)}>
-            <option value="subcategory">Subcategory A–Z</option>
-            <option value="item">Item name A–Z</option>
+      <div className="layout-switch guide-toolbar">
+        <div className="guide-views" role="group" aria-label="Show items as">
+          <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => switchLayout('list')}><List size={16} aria-hidden="true" />List</button>
+          <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => switchLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
+        </div>
+        <div className="guide-summary">
+          <span role="status">{visible.length} {visible.length === 1 ? 'item' : 'items'}</span>
+          <button className="linkish" disabled={!hasFilters} onClick={clearFilters}>Clear all filters</button>
+        </div>
+        <div className="guide-sort">
+          <select className="minput guide-subcategory" aria-label="Choose subcategory" value={subcategory}
+            onChange={event => { setSubcategory(event.target.value); setMessage(''); close() }}>
+            <option value="">{subcategory ? 'All subcategories' : 'Choose subcategory'}</option>
+            {subcategories.map(([parent, groups]) => {
+              const options = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'en')).map(name => {
+                const count = counts.get(parent)?.get(name)?.length || 0
+                if (!count && name !== subcategory) return null
+                return <option key={name} value={name}>{name === subcategory ? name : `${name} (${count})`}</option>
+              })
+              if (category) return options
+              return options.some(Boolean) && <optgroup key={parent} label={parent}>{options}</optgroup>
+            })}
           </select>
-        </label>
+          <label>Sort by
+            <select className="minput" aria-label="Sort by" value={sort} onChange={event => setSort(event.target.value)}>
+              <option value="subcategory">Subcategory A–Z</option>
+              <option value="item">Item name A–Z</option>
+            </select>
+          </label>
+        </div>
       </div>
       {layout === 'list' && (
         <div className={'disposal-split' + (open ? ' has-open' : '')}>

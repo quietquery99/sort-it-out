@@ -254,13 +254,32 @@ main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; 
 .guide-directory { display: flex; flex-wrap: wrap; align-items: center; margin: 10px 0; gap: 6px 12px; }
 .guide-directory .btn { white-space: normal; text-align: left; }
 .journey-body .guide-directory { grid-column: 1 / -1; }
-.guide-sort { display: flex; align-items: center; gap: 9px; margin-left: auto; font-weight: 600; min-width: 0; }
-.guide-sort .minput { min-width: 0; width: auto; font-size: 15px; padding-block: 7px; }
+.guide-toolbar { flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.guide-views, .guide-summary, .guide-sort, .guide-sort label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.guide-summary { gap: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.guide-summary .linkish { margin: 0; min-height: 44px; }
+.guide-toolbar .guide-summary .linkish:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.guide-sort { gap: 16px; margin-left: auto; flex-wrap: wrap; max-width: 100%; }
+.guide-sort label { font-weight: 600; white-space: nowrap; }
+.guide-sort .minput { min-width: 0; max-width: 100%; padding-block: 7px; text-overflow: ellipsis; }
+.guide-sort .guide-subcategory { field-sizing: content; min-width: min(13rem, 100%); }
 .disposal-rule .rule-place-count { display: inline-flex; align-items: center; gap: 4px; margin-left: 9px; color: var(--accent); font-size: 14px; font-weight: 600; }
-@media (max-width: 530px) {
-  .guide-sort span { display: none; }
-  .guide-sort .minput { font-size: 14px; padding-inline: 6px; max-width: 100%; }
+@media (max-width: 980px) {
+  .guide-sort { width: 100%; margin: 0; gap: 8px 16px; }
+  .guide-sort .guide-subcategory { flex: 1 1 18rem; }
+  .guide-summary { margin-left: auto; }
+}
+@media (max-width: 640px) {
+  .guide-sort { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .guide-sort .guide-subcategory { width: 100%; padding-inline: 8px; }
+  .guide-sort label .minput { flex: 1; }
+  .guide-toolbar { gap: 4px 8px; }
+  .guide-views { gap: 4px; }
+  .guide-summary { font-size: .9375rem; gap: 8px; }
   .layout-switch .chip { padding-inline: 8px; gap: 4px; }
+}
+@media (max-width: 389px) {
+  .guide-summary { width: 100%; justify-content: space-between; }
 }
 /* Donation directory: one card per site */
 .donation-directory { --c: #C42675; margin-top: 12px; }
@@ -312,7 +331,8 @@ main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; 
   .disposal-detail { display: none; }
   .disposal-split.has-open .disposal-detail { display: block; position: fixed; inset: 0; top: 0; z-index: 100; max-height: none; border-radius: 0; }
 }
-.disposal-card-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--c) 17%, var(--card)); color: var(--c); }
+.disposal-card-icon, .disposal-filters { --icon-tint: 17%; }
+.disposal-card-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--c) var(--icon-tint), var(--card)); color: var(--c); }
 @media (max-width: 600px) {
   .disposal-cards { grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr)); }
 }
@@ -486,7 +506,8 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 .map-page .mcount { position: sticky; top: 0; background: var(--card); font-size: 14px; }
 .map-page .msite { gap: 11px; align-items: center; padding: 13px 14px; }
 .map-page .msite > .place-copy { display: grid; gap: 3px; flex: 1; min-width: 0; }
-.place-icon { display: grid; place-items: center; width: 32px; height: 32px; align-self: start; background: color-mix(in srgb, var(--place-color) 13%, var(--card)); color: var(--place-color); border-radius: 10px; }
+.place-icon, .map-methods { --icon-tint: 13%; }
+.place-icon { display: grid; place-items: center; width: 32px; height: 32px; align-self: start; background: color-mix(in srgb, var(--place-color) var(--icon-tint), var(--card)); color: var(--place-color); border-radius: 10px; }
 .place-label, .place-kicker { color: var(--accent); font-size: 13px; font-weight: 600; }
 .place-copy .small { color: var(--muted); }
 .map-empty { position: absolute; left: 50%; top: 45%; width: max-content; max-width: 88%; transform: translateX(-50%); border-radius: 14px; background: var(--card); padding: 14px; }
@@ -724,6 +745,26 @@ main .cats.filter-toggles .chip.on, main .map-scope .chip.on, main .layout-switc
   background-color: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: none;
 }
 main .cats.filter-toggles .chip:disabled { border-style: dashed; }
+/* Only map methods and disposal categories share their list icons' palette. */
+main .cats.filter-toggles .chip.tinted {
+  --solid: color-mix(in srgb, var(--chip-color) 80%, black);
+  --label: var(--solid);
+  color: var(--label);
+  border-color: var(--chip-color);
+  background-color: color-mix(in srgb, var(--chip-color) var(--icon-tint), var(--card));
+}
+:root[data-theme='dark'] main .cats.filter-toggles .chip.tinted {
+  --label: color-mix(in srgb, var(--chip-color), white 55%);
+  border-color: color-mix(in srgb, var(--chip-color), white 35%);
+}
+main .cats.filter-toggles .chip.tinted .filter-icon { color: currentColor; }
+main .cats.filter-toggles .chip.tinted.on {
+  background-color: var(--solid);
+  border-color: var(--solid);
+  color: white;
+}
+main .cats.filter-toggles .chip.tinted:not(.on):enabled:hover { box-shadow: inset 0 0 0 1px var(--label); }
+main .cats.filter-toggles .chip.tinted:disabled { filter: saturate(.35); }
 @media (pointer: fine) {
   main :is(.disposal-page, .map-page) .filter-panel .cats.filter-toggles .chip,
   main .map-page .map-scope .chip { min-height: 38px; }
@@ -761,7 +802,6 @@ main :is(.filter-panel, .layout-switch, .map-scope, .pickup-schedule) :is(button
   main .filter-panel { padding: 12px; }
   main .cats.filter-toggles .chip, main .layout-switch .chip, main .map-scope .chip { padding-inline: 9px; }
   .layout-switch { flex-wrap: wrap; }
-  .guide-sort { flex: 1 1 134px; justify-content: end; }
   .map-scope { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
 }
 @media (forced-colors: active) {

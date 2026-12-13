@@ -3,7 +3,7 @@ import { Check, LayoutGrid, LocateFixed, MapPin, Plus, Search, SlidersHorizontal
 import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
-import { filterMap, mapDirectory, browseMethods, mapPreset, sources, families, familyOf,
+import { filterMap, mapDirectory, browseMethods, methodColors, mapPreset, sources, families, familyOf,
   compostTypes, foodMethods, foodFamily, restoreFoodFilter } from '../data/mapPlaces'
 import { datasets, giveFamilyLabel, givePlaces, isGiving } from '../data/mapFacets'
 import { smartBin, venues } from '../data/compostVenues'
@@ -54,8 +54,9 @@ function guideSelection(disposal, donation) {
   return null
 }
 
-function Chip({ active, icon: Icon, number, children, ...props }) {
-  return <button className={'chip' + (active ? ' on' : '')} aria-pressed={active} {...props}>
+function Chip({ active, icon: Icon, number, color, children, ...props }) {
+  return <button className={'chip' + (active ? ' on' : '') + (color ? ' tinted' : '')}
+    style={color ? { '--chip-color': color } : undefined} aria-pressed={active} {...props}>
     {Icon && <Icon size={16} aria-hidden="true" className="filter-icon" />}
     <span>{children}{number != null && <> <span className="map-chip-count">({count(number)})</span></>}</span>
   </button>
@@ -128,6 +129,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
       <div className="cats filter-toggles map-methods" role="group" aria-label="Filter by method">
         <Chip active={!method} number={menu.methods.get('') || 0} icon={method ? LayoutGrid : Check} onClick={() => chooseMethod('')}>All methods</Chip>
         {(food ? foodMethods : browseMethods).map(m => <Chip key={m.id} active={method === m.id} icon={methodIcons[m.id]} number={menu.methods.get(m.id) || 0}
+          color={methodColors[m.id === 'give' ? 'donate' : m.id]}
           disabled={method !== m.id && !menu.methods.has(m.id)}
           onClick={() => chooseMethod(m.id)}>{m.label}</Chip>)}
       </div>
