@@ -2,11 +2,14 @@ import { compostVenue, smartBin, venues } from './compostVenues'
 import { SITES } from './sites'
 import { methodDirectory } from './methodPlaces'
 import { methods } from './guideCatalog'
-import { itemsById } from './disposal'
+import { categoryGroups, itemsById } from './disposal'
 import { hasCoordinates } from '../lib/guideOptions'
 import { communityListing } from './communityListings'
 import { givePlace, givePlaces, programPlaces, isGiving, itemGroup, serviceDatasets, shopRecords } from './mapFacets'
 import electronics from './electronics-directory.generated.json'
+
+// Recyclables stays in the guide and in item searches, but has no map filter.
+export const mapSections = [...categoryGroups.keys()].filter(label => label !== 'Recyclables')
 
 // Only methods with physical locations or directory contacts belong on the map.
 export const mapMethods = methods.filter(m => m.id !== 'collection')
@@ -17,11 +20,10 @@ export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
   .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' }
     : m.id === 'compost' ? { ...m, label: 'Food scraps & compost' } : m)
   .concat(programMethod)
-export const foodMethods = ['give', 'goods', 'compost'].map(id =>
-  id === 'give' ? { id, label: 'Donate food' } : browseMethods.find(method => method.id === id))
+export const foodMethods = browseMethods.map(m => m.id === 'give' ? { ...m, label: 'Donate food' } : m)
 export const methodColors = {
   donate: '#b33674', recycle: '#21834f', 'take-back': '#126dac', disposal: '#af6300',
-  compost: smartBin.color, repair: '#6741be', reuse: '#087c69', goods: '#bd4c20',
+  compost: smartBin.color, repair: '#6741be', reuse: '#e980ab', goods: '#bd4c20',
   programs: '#00747b',
 }
 const methodSymbols = Object.fromEntries([...mapMethods, programMethod].map(({ id, label }) => [id, { label, color: methodColors[id] }]))

@@ -25,7 +25,7 @@ before(async () => {
 })
 after(() => server?.close())
 
-test('map method colors follow the most common mapped pin, excluding contact-only listings', () => {
+test('the most common pin color excludes contact-only listings', () => {
   const drives = query({ method: 'programs' })
   const program = drives.find(row => !row.mapped)
   const repair = query({ method: 'repair' }).find(row => row.mapped)
@@ -37,6 +37,14 @@ test('map method colors follow the most common mapped pin, excluding contact-onl
   assert.equal(map.mostCommonPinColor([...markets, repair]), venues.market.color)
   assert.equal(map.mostCommonPinColor(query({ method: 'compost' })), map.methodColors.compost)
   assert.equal(map.mostCommonPinColor(query({ method: 'give' })), map.methodColors.reuse)
+})
+
+test('donation and resale pins have distinct shades of pink', () => {
+  const donation = query({ method: 'give' }).find(row => row.mapped && row.services[0].method === 'donate')
+  const resale = query({ method: 'give' }).find(row => row.mapped && row.services[0].method === 'reuse')
+  assert.equal(map.mapSymbol(donation).color, '#b33674')
+  assert.equal(map.mapSymbol(resale).color, '#e980ab')
+  assert.equal(pinSlices([donation, resale], map.mapSymbol).slices.length, 2)
 })
 
 test('a single letter offers up to six items, preferring names and word starts', () => {
@@ -363,7 +371,14 @@ test('resident filters skip material menus and retain specific service evidence'
 test('one food item supports three actions, keeping compost, food donation and pickup separate', () => {
   assert.ok(!Object.hasOwn(map.families, 'Food scraps & compost'))
   assert.equal(map.browseMethods.find(m => m.id === 'compost').label, 'Food scraps & compost')
-  assert.deepEqual(map.foodMethods.map(m => m.id).sort(), ['compost', 'give', 'goods'])
+  assert.deepEqual(map.foodMethods.map(m => m.id), map.browseMethods.map(m => m.id))
+  assert.equal(map.foodMethods.find(m => m.id === 'give').label, 'Donate food')
+  const yard = map.filterMap(rows, { section: 'Food and yard', method: 'give' })
+  assert.equal(yard.methods.get(''), 908)
+  assert.deepEqual(map.foodMethods.map(m => [m.id, yard.methods.get(m.id) || 0]), [
+    ['give', 374], ['recycle', 0], ['take-back', 0], ['disposal', 0],
+    ['compost', 526], ['repair', 0], ['goods', 8], ['programs', 0],
+  ])
   const food = map.filterMap(rows, { family: 'Food & beverages' })
   assert.equal(food.methods.get('compost'), 526)
   assert.equal(food.categories.get('Community drop-offs'), 136)
@@ -450,9 +465,12 @@ test('ongoing events and programs combine drives and enrollment without treating
   assert.equal(keys([...bins, ...drives, ...programs]).size, 136)
 })
 
-test('map categories match the guide and count each branch once for each action', () => {
+test('map filters omit Recyclables without removing guide categories or branch data', () => {
   const result = map.filterMap(rows)
   const categories = [...disposal.categoryGroups.keys()]
+  assert.deepEqual(map.mapSections, categories.filter(label => label !== 'Recyclables'))
+  assert.ok(result.sections.get('Recyclables') > 0)
+  assert.ok(result.methods.get('recycle') > 0)
   assert.deepEqual(new Set([...result.sections.keys()].filter(Boolean)), new Set(categories))
   for (const section of categories) {
     const bySection = map.filterMap(rows, { section })

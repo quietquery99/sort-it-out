@@ -8,7 +8,7 @@ The [municipal guide export](src/data/disposal.published.json) combines the Wast
 
 On December 12, 2026, the Home and Disposal guides combined this export, the project’s manual guides, the donation seed and operator policies into 348 items with 446 rules. The [DSNY guidance supplement](src/data/dsnyGuidance.js) adds conditional routes and alternatives to prohibited methods. The guide directory has 1,446 listings. One branch can offer several services.
 
-Map reads 469 publication-eligible facilities and 654 item-rule-to-facility mapping records from the same export. These are mapping records, not 654 distinct facilities. The [public litter basket layer](src/data/baskets.json) contains 20,206 locations.
+Map reads 469 publication-eligible facilities and 654 item-rule-to-facility mapping records from the same export. These are mapping records, not 654 distinct facilities. The [public litter basket export](src/data/baskets.json) contains 20,206 locations and is retained offline.
 
 To reproduce this authorized release from the two source directories:
 
@@ -18,9 +18,9 @@ python scripts/build-disposal.py path/to/waste_knowledge_base_v2 path/to/geospat
 
 ## Citywide shop directory
 
-The map combines 1,446 guide listings and 4,921 shop entries after grouping, with 59 shared branches. The electronics and textile directories add 47 and 442 locations respectively. Of 321 records in the [food scrap directory](https://data.cityofnewyork.us/d/if26-z6xq), 185 match Smart Bins by coordinates and app instructions. The other 136 community drop-offs bring the total to 6,933 listings, including 6,910 with coordinates. The other 23 are 20 wheelchair repair contacts and three programs with no fixed drop-off point. Public litter baskets remain a separate layer.
+The map combines 1,446 guide listings and 4,921 shop entries after grouping, with 59 shared branches. The electronics and textile directories add 47 and 442 locations respectively. Of 321 records in the [food scrap directory](https://data.cityofnewyork.us/d/if26-z6xq), 185 match Smart Bins by coordinates and app instructions. The other 136 community drop-offs bring the total to 6,933 listings, including 6,910 with coordinates. The other 23 are 20 wheelchair repair contacts and three programs with no fixed drop-off point.
 
-Food & beverages groups 355 donation listings, 8 food pickup listings and 526 compost locations. Donation filters distinguish 84 textile bins or drop-offs, 51 seasonal coat drive sites and one [building collection program](https://www.nyc.gov/site/dsny/what-we-do/programs/refashionnyc.page). The directory does not establish that every textile drop-off has a permanent bin.
+The Food and yard filter groups 374 donation listings, 8 food pickup listings and 526 compost locations. The donation filter includes 84 textile bins or drop-offs. Ongoing events & programs covers 51 seasonal coat drive sites and one [building collection program](https://www.nyc.gov/site/dsny/what-we-do/programs/refashionnyc.page). The directory does not establish that every textile drop-off has a permanent bin.
 
 ### Plastic bags and film
 

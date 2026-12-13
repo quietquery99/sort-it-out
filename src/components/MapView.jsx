@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, LayoutGrid, LocateFixed, MapPin, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
-import { categoryGroups, guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
+import { Check, LayoutGrid, LocateFixed, MapPin, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
-import { filterMap, mapDirectory, browseMethods, methodColors, mostCommonPinColor, mapPreset, sources, families, familyOf,
+import { filterMap, mapDirectory, mapSections, browseMethods, methodColors, mostCommonPinColor, mapPreset, sources, families, familyOf,
   compostTypes, foodMethods, foodFamily, restoreFoodFilter, restoreProgramFilter } from '../data/mapPlaces'
 import { datasets, giveFamilyLabel, givePlaces, isGiving, programPlaces } from '../data/mapFacets'
 import { smartBin, venues } from '../data/compostVenues'
@@ -11,7 +11,6 @@ import { loadDirectory } from '../data/loadDirectory'
 import { usePlaceDistance } from './GuideLocations'
 import { categoryStyles, methodIcons, categoryIcons } from './methodIcons'
 import MapResults from './MapResults'
-import PublicBaskets from './PublicBaskets'
 import SuggestForm from './SuggestForm'
 
 const count = n => (n || 0).toLocaleString('en-US')
@@ -76,7 +75,8 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const scoped = useMemo(() => guide ? filterMap(data.rows, { ...criteria, scope: guide.scope }) : menu,
     [data.rows, guide, criteria, menu])
   const results = scoped.results
-  const pinColor = useMemo(() => method ? mostCommonPinColor(results) : undefined, [method, results])
+  // Keep the combined action donation pink even when resale pins outnumber donations.
+  const pinColor = useMemo(() => method && method !== 'give' ? mostCommonPinColor(results) : undefined, [method, results])
   const compost = method === 'compost'
   const programs = method === 'programs'
   const food = (section === 'Food and yard' || family === foodFamily) && !guide
@@ -117,8 +117,30 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
     change({ method: id, family: nextFamily, category: '', topic, material: '' })
   }
   return <>
+    <div className="bar2 search-tools map-search">
+      <label className="dsearch"><Search size={20} aria-hidden="true" />
+        <input type="search" value={query} onChange={e => change({ query: e.target.value })} placeholder="Search places, items or ZIP" aria-label="Search places" />
+      </label>
+      <select className="minput" aria-label="Borough" value={borough} onChange={e => change({ borough: e.target.value })}>
+        <option value="">All boroughs</option>
+        {boroughs.map(label => <option key={label}>{label}</option>)}
+      </select>
+      {!guide && <select className="minput" aria-label="Dataset sources" value={source}
+        onChange={e => change({ source: e.target.value })}>
+        <option value="">Dataset sources</option>
+        {source && !datasets[source] && <option value={source}>{sources[source]}</option>}
+        {Object.entries(datasets).filter(([key]) => menu.origins.has(key) || source === key).map(([key, name]) =>
+          <option value={key} key={key}>{name} ({count(menu.origins.get(key))})</option>)}
+      </select>}
+      <button className="btn" disabled={distance.pending} onClick={distance.request}><LocateFixed size={16} />Near me</button>
+      <button className="btn primary" onClick={() => setForm(true)}><Plus size={16} />Suggest a place</button>
+    </div>
+    {distance.message && <p className="muted small" role="status">{distance.message}</p>}
     <div className={'filter-panel map-filters' + (giving ? ' map-giving' : '')}>
-      <div className="filter-caption"><strong>What would you like to do?</strong></div>
+      <div className="filter-caption">
+        <strong>What would you like to do?</strong>
+        {narrowed && <button className="linkish" onClick={() => change(blank)}>Clear filters</button>}
+      </div>
       <div className="cats filter-toggles map-methods" role="group" aria-label="Filter by method">
         <Chip active={!method} number={menu.methods.get('') || 0} icon={method ? LayoutGrid : Check} onClick={() => chooseMethod('')}>All methods</Chip>
         {(food ? foodMethods : browseMethods).map(m => <Chip key={m.id} active={method === m.id} icon={methodIcons[m.id]} number={menu.methods.get(m.id) || 0}
@@ -140,7 +162,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
         <div className="cats filter-toggles map-categories" role="group" aria-label="Filter by category">
           <Chip active={!section} icon={section ? LayoutGrid : Check} number={scoped.sections.get('') || 0}
             onClick={() => chooseSection('')}>All</Chip>
-          {[...categoryGroups.keys()].map(label => <Chip key={label} active={section === label}
+          {mapSections.map(label => <Chip key={label} active={section === label}
             number={scoped.sections.get(label) || 0} icon={section === label ? Check : categoryStyles[label]?.[1]}
             disabled={section !== label && !scoped.sections.has(label)} onClick={() => chooseSection(label)}>{label}</Chip>)}
         </div>
@@ -172,8 +194,6 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
       </p>}
       {!guide && (section === 'Appliances' || section === 'Electronics') && results.some(row => row.services.some(s => s.material === 'Electronics & appliances')) &&
         <p className="filter-status">Some shops have a combined electronics and appliance repair license. Ask whether they repair your item.</p>}
-      {!guide && section === 'Recyclables' && results.some(row => row.site.type === 'Smart Composting Bin') &&
-        <p className="filter-status">Smart composting bins are listed here for food-soiled pizza boxes only.</p>}
       {(family === 'Plastic bags & film' || topic === 'Plastic bags & film' || (section === 'Other waste' && method === 'take-back')) &&
         <p className="filter-status">Bring clean, dry bags. Check the bin label for other film. Call first where marked to confirm the branch has a bin.</p>}
       {showTopics && <div>
@@ -212,26 +232,6 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
           </Chip>)}
         </div>
       </div>}
-      <div className="bar2 map-search">
-        <label className="place-search"><Search size={17} aria-hidden="true" />
-          <input value={query} onChange={e => change({ query: e.target.value })} placeholder="Search places, items or ZIP code" aria-label="Search places" />
-        </label>
-        <select className="minput" aria-label="Borough" value={borough} onChange={e => change({ borough: e.target.value })}>
-          <option value="">All boroughs</option>
-          {boroughs.map(label => <option key={label}>{label}</option>)}
-        </select>
-        {!guide && <select className="minput" aria-label="Dataset sources" value={source}
-          onChange={e => change({ source: e.target.value })}>
-          <option value="">Dataset sources</option>
-          {source && !datasets[source] && <option value={source}>{sources[source]}</option>}
-          {Object.entries(datasets).filter(([key]) => menu.origins.has(key) || source === key).map(([key, name]) =>
-            <option value={key} key={key}>{name} ({count(menu.origins.get(key))})</option>)}
-        </select>}
-        <button className="btn" disabled={distance.pending} onClick={distance.request}><LocateFixed size={16} />Near me</button>
-        {narrowed && <button className="linkish" onClick={() => change(blank)}>Clear filters</button>}
-        <button className="btn primary" onClick={() => setForm(true)}><Plus size={16} />Suggest a place</button>
-      </div>
-      {distance.message && <p className="muted small" role="status">{distance.message}</p>}
     </div>
     <MapResults rows={results} programs={programs} section={section} family={family} topic={topic} position={distance.position} theme={theme} date={data.date} onOpenItem={onOpenItem} fromGuide={Boolean(guide)} />
     <p className="muted small map-credit">
@@ -243,11 +243,10 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
 }
 
 export default function MapView({ presetLayer, presetShops, presetFilter, presetDisposal, presetDonation, onOpenItem, onFilter, theme }) {
-  const [baskets, setBaskets] = useState(presetFilter?.method === 'baskets')
   const [data, setData] = useState(null)
   const [attempt, setAttempt] = useState(0)
-  const [initial, setInitial] = useState(() => {
-    const filter = presetFilter && presetFilter.method !== 'baskets'
+  const [initial] = useState(() => {
+    const filter = presetFilter
       ? restoreProgramFilter(restoreFoodFilter(presetFilter)) : mapPreset({ layer: presetLayer, shops: presetShops })
     if (filter.category === 'Books & hobbies') return { ...filter, family: filter.category, category: '' }
     if (filter.category === 'Food scraps' || filter.category === smartBin.label) {
@@ -256,32 +255,19 @@ export default function MapView({ presetLayer, presetShops, presetFilter, preset
     if (filter.category === 'Other listings') return { ...filter, method: '', category: '', source: 'donation' }
     return filter
   })
-  const [selection, setSelection] = useState(() => guideSelection(presetDisposal, presetDonation))
+  const [selection] = useState(() => guideSelection(presetDisposal, presetDonation))
   useEffect(() => {
-    if (baskets) return
     let active = true
     loadDirectory().then(result => { if (active) setData(result) })
       .catch(() => { directoryRequest = null; if (active) setData({ rows: mapDirectory([]), failed: 'Additional' }) })
     return () => { active = false }
-  }, [attempt, baskets])
+  }, [attempt])
   function changeFilter(next) {
-    setInitial(next)
-    setSelection(null)
     onFilter({ method: next.method, section: next.section, family: next.family, topic: next.topic, category: next.category, place: next.place, venue: next.venue, source: next.source, material: next.material })
   }
-  function toggle(value) {
-    setBaskets(value)
-    onFilter(value ? { method: 'baskets' } : initial)
-  }
   return <section className="map-page shop-directory">
-    <div className="map-heading">
-      <h1 className="page-h">Find a place</h1>
-      <div className="map-scope" role="group" aria-label="Location type">
-        <Chip active={!baskets} icon={MapPin} onClick={() => toggle(false)}>Facilities &amp; shops</Chip>
-        <Chip active={baskets} icon={Trash2} onClick={() => toggle(true)}>Public Litter Baskets</Chip>
-      </div>
-    </div>
-    {baskets ? <PublicBaskets theme={theme} /> : !data ? <p role="status">Loading locations…</p> : <>
+    <h1 className="page-h">Find a place</h1>
+    {!data ? <p role="status">Loading locations…</p> : <>
       {data.failed && <p role="alert">{data.failed} listings could not be loaded. <button className="btn" onClick={() => setAttempt(n => n + 1)}>Try again</button></p>}
       <FacilityBrowser data={data} theme={theme} initial={initial} selection={selection} onFilter={changeFilter} onOpenItem={onOpenItem} />
     </>}

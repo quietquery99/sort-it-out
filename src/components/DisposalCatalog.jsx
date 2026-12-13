@@ -132,7 +132,6 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
   const matches = useMemo(() => searchItems(guideItems, q), [q])
   const methodMatches = method ? matches.filter(item => item.methods.includes(method)) : matches
   const counts = groupItems(methodMatches)
-  const hasFilters = Boolean(q || category || subcategory || method)
   const subcategories = [...categoryGroups].filter(([name]) => !category || name === category)
   const categoryCount = name => [...(counts.get(name)?.values() || [])].reduce((sum, items) => sum + items.length, 0)
   const scoped = useMemo(() => matches.filter(item => (!category || item.category === category) && (!subcategory || item.subcategory === subcategory)),
@@ -152,13 +151,6 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
     setMethod(value)
     onMethodUrl(value)
     setMessage('')
-  }
-
-  function clearFilters() {
-    setQ('')
-    filterCategory('')
-    setMethod('')
-    onMethodUrl('')
   }
 
   function select(item) {
@@ -186,6 +178,7 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
 
   async function ask(event) {
     event.preventDefault()
+    if (busy || q.trim().length < 2) return
     if (visible.length === 1) { select(visible[0]); return }
     if (visible.length > 1) { setMessage('Choose the item that matches what you have.'); return }
     if (guidePreview) { setMessage('Try a shorter item name or check the official DSNY guide.'); return }
@@ -208,11 +201,39 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
       {onBackToMap && !open && <MapReturn onBack={onBackToMap} />}
       <h1 className="page-h">Where does it go?</h1>
       <p className="muted">Find out what you can do with an item, how to prepare it, and where to take it.</p>
-      <form className="dsearch" onSubmit={ask}>
-        <Search size={20} aria-hidden="true" />
-        <input value={q} onChange={event => { setQ(event.target.value); close(); setMessage('') }} placeholder={`Search ${guideItems.length} items`} aria-label="Search items" />
-        <button className="ai-btn" disabled={busy || q.trim().length < 2}><Search size={16} aria-hidden="true" />{busy ? 'Searching…' : 'Find item'}</button>
-      </form>
+      <div className="search-tools layout-switch guide-toolbar">
+        <form className="dsearch" role="search" onSubmit={ask} aria-busy={busy}>
+          <Search size={20} aria-hidden="true" />
+          <input type="search" value={q} onChange={event => { setQ(event.target.value); close(); setMessage('') }}
+            placeholder="Search items" aria-label="Search items" />
+        </form>
+        <div className="guide-views" role="group" aria-label="Show items as">
+          <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => switchLayout('list')}><List size={16} aria-hidden="true" />List</button>
+          <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => switchLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
+        </div>
+        <div className="guide-sort">
+          <div className="guide-order" role="group" aria-label="Sort by">
+            <span>Sort by</span>
+            <button className={'chip' + (sort === 'subcategory' ? ' on' : '')}
+              aria-pressed={sort === 'subcategory'} onClick={() => setSort('subcategory')}>Subcategory <span className="sort-direction">A–Z</span></button>
+            <button className={'chip' + (sort === 'item' ? ' on' : '')}
+              aria-pressed={sort === 'item'} onClick={() => setSort('item')}>Item name <span className="sort-direction">A–Z</span></button>
+          </div>
+          <select className="minput guide-subcategory" aria-label="Choose subcategory" value={subcategory}
+            onChange={event => { setSubcategory(event.target.value); setMessage(''); close() }}>
+            <option value="">{subcategory ? 'All subcategories' : 'Choose subcategory'}</option>
+            {subcategories.map(([parent, groups]) => {
+              const options = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'en')).map(name => {
+                const count = counts.get(parent)?.get(name)?.length || 0
+                if (!count && name !== subcategory) return null
+                return <option key={name} value={name}>{name === subcategory ? name : `${name} (${count})`}</option>
+              })
+              if (category) return options
+              return options.some(Boolean) && <optgroup key={parent} label={parent}>{options}</optgroup>
+            })}
+          </select>
+        </div>
+      </div>
       <div className="filter-panel">
         <div className="filter-caption">
           <strong><SlidersHorizontal size={17} className="filter-icon" aria-hidden="true" />Filter by category</strong>
@@ -245,39 +266,7 @@ export default function DisposalCatalog({ onBackToMap, initial, initialId, initi
           })}
         </div>
       </div>
-      {message && <p className="note" role="status">{message}</p>}
-      <div className="layout-switch guide-toolbar">
-        <div className="guide-views" role="group" aria-label="Show items as">
-          <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => switchLayout('list')}><List size={16} aria-hidden="true" />List</button>
-          <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => switchLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
-        </div>
-        <div className="guide-summary">
-          <span role="status">{visible.length} {visible.length === 1 ? 'item' : 'items'}</span>
-          <button className="linkish" disabled={!hasFilters} onClick={clearFilters}>Clear all filters</button>
-        </div>
-        <div className="guide-sort">
-          <div className="guide-order" role="group" aria-label="Sort by">
-            <span>Sort by</span>
-            <button className={'chip' + (sort === 'subcategory' ? ' on' : '')}
-              aria-pressed={sort === 'subcategory'} onClick={() => setSort('subcategory')}>Subcategory <span className="sort-direction">A–Z</span></button>
-            <button className={'chip' + (sort === 'item' ? ' on' : '')}
-              aria-pressed={sort === 'item'} onClick={() => setSort('item')}>Item name <span className="sort-direction">A–Z</span></button>
-          </div>
-          <select className="minput guide-subcategory" aria-label="Choose subcategory" value={subcategory}
-            onChange={event => { setSubcategory(event.target.value); setMessage(''); close() }}>
-            <option value="">{subcategory ? 'All subcategories' : 'Choose subcategory'}</option>
-            {subcategories.map(([parent, groups]) => {
-              const options = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'en')).map(name => {
-                const count = counts.get(parent)?.get(name)?.length || 0
-                if (!count && name !== subcategory) return null
-                return <option key={name} value={name}>{name === subcategory ? name : `${name} (${count})`}</option>
-              })
-              if (category) return options
-              return options.some(Boolean) && <optgroup key={parent} label={parent}>{options}</optgroup>
-            })}
-          </select>
-        </div>
-      </div>
+      {(busy || message) && <p className="note" role="status">{busy ? 'Searching…' : message}</p>}
       {layout === 'list' && (
         <div className={'disposal-split' + (open ? ' has-open' : '')}>
         <ul className="disposal-list">

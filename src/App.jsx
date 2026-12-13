@@ -5,11 +5,11 @@ import CoatDriveBanner from './components/CoatDriveBanner'
 import Home from './components/Home'
 import Disposal from './components/Disposal'
 import DisposalCatalog from './components/DisposalCatalog'
-import { categoryGroups, itemsById, methods } from './data/disposal'
+import { itemsById, methods } from './data/disposal'
 import MapView from './components/MapView'
 import { shopTypes } from './data/shopDirectory'
 import { venues } from './data/compostVenues'
-import { mapMethods, sources } from './data/mapPlaces'
+import { mapMethods, mapSections, sources } from './data/mapPlaces'
 import { datasets, givePlaces, isGiving, programPlaces } from './data/mapFacets'
 import Report from './components/Report'
 import Learn from './components/Learn'
@@ -26,17 +26,21 @@ function guideFromUrl() {
   const id = params.get('item')
   const method = params.get('method')
   const shops = params.get('shops')
-  const map = params.get('map')
+  const map = params.get('map') === 'baskets' ? 'all' : params.get('map')
   const page = params.get('learn')
   const ruleId = params.get('rule')
   const donation = params.get('donation')
   const place = params.get('place')
+  const section = params.get('section')
+  const validSection = mapSections.includes(section)
+  // A topic from a retired section would otherwise act as an invisible filter.
+  const topic = section && !validSection ? '' : params.get('topic') || ''
   const validPlace = (isGiving(map) && Object.hasOwn(givePlaces, place)) ||
     ((isGiving(map) || map === 'programs') && Object.hasOwn(programPlaces, place))
-  const mapEntry = mapMethods.some(m => m.id === map) || ['all', 'give', 'programs', 'baskets'].includes(map)
+  const mapEntry = mapMethods.some(m => m.id === map) || ['all', 'give', 'programs'].includes(map)
     ? { map: true, method: map === 'all' ? '' : map, family: params.get('family') || '', category: params.get('category') || '',
-        section: categoryGroups.has(params.get('section')) ? params.get('section') : '', material: params.get('material') || '', topic: params.get('topic') || '',
-        venue: [params.get('category'), params.get('topic')].includes('Community drop-offs') && Object.hasOwn(venues, params.get('venue')) ? params.get('venue') : '',
+        section: validSection ? section : '', material: params.get('material') || '', topic,
+        venue: [params.get('category'), topic].includes('Community drop-offs') && Object.hasOwn(venues, params.get('venue')) ? params.get('venue') : '',
         ...(ruleId && itemsById.has(id) ? { itemId: id, ruleId } : donation ? { donation } : {}),
         place: validPlace ? place : '',
         source: Object.hasOwn(datasets, params.get('source')) || Object.hasOwn(sources, params.get('source')) ? params.get('source') : '' }
