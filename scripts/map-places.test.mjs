@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { createServer } from 'vite'
-import { compostVenue, venues } from '../src/data/compostVenues.js'
+import { compostVenue, venues, smartBin } from '../src/data/compostVenues.js'
 import { placePins, pinSlices } from '../src/lib/placePins.js'
 
 const json = name => JSON.parse(readFileSync(new URL('../src/data/' + name, import.meta.url), 'utf8'))
@@ -220,6 +220,18 @@ test('compost filters split the map into community sites and smart bins without 
   assert.deepEqual(keys(query({ method: 'compost', source: 'scraps' })), keys(community))
   assert.deepEqual(keys(query({ method: 'compost', source: 'facility' })), keys(smart))
   assert.deepEqual(keys(query({ method: 'compost', query: 'community' })), keys(community))
+})
+
+test('compost markers use nine distinct colors legible under white labels', () => {
+  const colors = [smartBin, ...Object.values(venues)].map(v => v.color)
+  assert.equal(new Set(colors).size, colors.length)
+  assert.equal(map.methodColors.compost, smartBin.color)
+  for (const color of colors) {
+    const [r, g, b] = color.slice(1).match(/../g).map(hex => parseInt(hex, 16) / 255)
+      .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    assert.ok(1.05 / (luminance + 0.05) >= 4.5, color)
+  }
 })
 
 test('compost locations stay directly selectable with independent counts and pin colors', () => {

@@ -1,17 +1,17 @@
 // One primary venue per listing. These are browsing labels, not DSNY material
 // classifications or a promise that the host accepts any additional items.
 export const venues = {
-  garden: { label: 'Community gardens', color: '#247a3c' },
-  market: { label: 'Farmers markets & stands', color: '#b15009' },
-  school: { label: 'Schools & colleges', color: '#225ec0' },
-  faith: { label: 'Churches & faith centers', color: '#783db2' },
-  farm: { label: 'Urban farms', color: '#75620a' },
-  park: { label: 'Parks', color: '#007486' },
-  center: { label: 'Community & cultural centers', color: '#b32a69' },
-  neighborhood: { label: 'Neighborhood drop-offs', color: '#52647b' },
+  garden: { label: 'Community gardens', color: '#18803a' },
+  market: { label: 'Farmers markets & stands', color: '#c43c09' },
+  school: { label: 'Schools & colleges', color: '#1462d3' },
+  faith: { label: 'Churches & faith centers', color: '#8633b9' },
+  farm: { label: 'Urban farms', color: '#8c7000' },
+  park: { label: 'Parks', color: '#007d90' },
+  center: { label: 'Community & cultural centers', color: '#c0216b' },
+  neighborhood: { label: 'Neighborhood drop-offs', color: '#393f51' },
 }
 
-export const smartBin = { label: 'Smart composting bins', color: '#77401d' }
+export const smartBin = { label: 'Smart composting bins', color: '#653616' }
 
 // The city feed has no venue field. Prefer the named drop-off over the name
 // of its operator, neighborhood or nearest street (e.g. Kew Gardens).
