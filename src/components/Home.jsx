@@ -1,23 +1,19 @@
-import { Trash2, Gift, MapPin, CalendarDays, CalendarCheck, Flag, BookOpen, Mic } from 'lucide-react'
+import { Trash2, MapPin, CalendarDays, CalendarCheck, Flag, ChartColumn, CircleHelp, Mic } from 'lucide-react'
 import Scene from './Scene'
 import ItemSearch from './ItemSearch'
 import { SortyArt } from './Sorty'
 import { STREAMS } from '../data/streams'
 import { catalog, guideItems } from '../data/disposal'
 
-const IDEAS = ['Old fridge', 'Lithium battery', 'Greasy pizza box', 'Mattress', 'Paint']
+const IDEAS = ['Old fridge', 'Lithium battery', 'Greasy pizza box', 'Sofa', 'Paint']
 
-// Item count rounded down to the nearest 50, e.g. 297 → "250+". Updates itself as items are added.
-const itemCount = guideItems.length >= 50 ? `${Math.floor(guideItems.length / 50) * 50}+` : guideItems.length
-
-// "Everything in one place": one tile per tab.
 const TILES = [
-  ['sort',   'Disposal guide',   `Disposal steps for ${itemCount} items.`, Trash2,       '#1E6BD6'],
-  ['donate', 'Donate',           'Where can I donate it?',                  Gift,         '#C42675'],
+  ['sort',   'Disposal guide',   `Donation and disposal options for ${guideItems.length} items.`, Trash2, '#1E6BD6'],
   ['map',    'Map',              'Drop-off Locations: compost, e-waste, repair, etc.',    MapPin,       '#7B3FE4'],
-  ['pickup', 'Pick Up Times',     'Your days, with reminders.',              CalendarDays, '#23904F'],
-  ['events', 'Events',           'Food scrap and drop-off events near you.', CalendarCheck, '#B26A00'],
-  ['learn',  'Learn',            'How much trash does your neighborhood produce?',        BookOpen,     '#0E8F8F'],
+  ['pickup', 'Pick Up Times',    'Find your collection days and set reminders.', CalendarDays, '#23904F'],
+  ['events', 'Events',           'Find recycling, composting and repair events.', CalendarCheck, '#B26A00'],
+  ['district', 'Your district in numbers', 'How much trash does your neighborhood produce?', ChartColumn, '#0E8F8F'],
+  ['quiz', 'Quiz', 'How well do you know your trash?', CircleHelp, '#C42675'],
 ]
 // The curbside bins outside NYC residential buildings (colors come from streams.js).
 const BINS = [
@@ -54,9 +50,9 @@ export default function Home({ onLookup, onTab, onSorty }) {
         <div className="hero-in">
           <p className="eyebrow">NYC residential waste, sorted</p>
           <h1>What are you getting rid of?</h1>
-          <p className="sub">Find disposal rules and places that accept your item.</p>
-          <ItemSearch placeholder="What do you want to throw out?" onResult={onLookup}
-            ideas={journey ? ['Laptop', 'Coffee cup', 'Batteries', 'Mattress', 'Pizza box'] : IDEAS} />
+          <p className="sub">Find ways to donate, recycle or dispose of your item and see where to take it.</p>
+          <ItemSearch placeholder="Enter an item or ask a question" onResult={onLookup}
+            ideas={journey ? ['Laptop', 'Coffee cup', 'Batteries', 'Sofa', 'Pizza box'] : IDEAS} />
         </div>
 
         <div className="perch">
@@ -69,7 +65,8 @@ export default function Home({ onLookup, onTab, onSorty }) {
       <h2 className="h2">Everything in one place</h2>
       <section className="tiles">
         {TILES.map(([id, title, desc, Icon, color]) => (
-          <button key={id} className="tile" style={{ '--c': color }} onClick={() => onTab(id)}>
+          <button key={id} className="tile" style={{ '--c': color }} onClick={() =>
+            id === 'district' || id === 'quiz' ? onTab('learn', id) : onTab(id)}>
             <span className="ic"><Icon size={24} aria-hidden="true" /></span>
             <b>{title}</b>
             <span>{desc}</span>

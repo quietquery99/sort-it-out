@@ -1,4 +1,5 @@
 import generated from './sites.generated.json'
+import cityDonations from './donatenyc.generated.json'
 import manual from './manual-sites.json'
 import { COAT_DRIVE_SITES } from './coatDrive'
 
@@ -19,11 +20,48 @@ const SAMPLE = rows.map((r, i) => ({
   lat: r[4], lng: r[5], hours: r[6], accepts: r[7], address: r[8],
 }))
 
+// The intake export records the matched sheet branch by name and street address; the
+// sheet's row IDs can move when it is refreshed. Enrich that branch without adding a pin.
+const branchKey = (name, address) => JSON.stringify([name, address])
+const sheetKeys = new Set(generated.filter(site => site.source === 'Donation sites sheet')
+  .map(site => branchKey(site.name, site.address)))
+const cityBySheet = new Map(cityDonations.filter(site => site.sheetBranch)
+  .map(site => [branchKey(...site.sheetBranch), site]))
+
+function citySite(city, sheet) {
+  const { sheetBranch, sourceName, sourceAddress, ...record } = city
+  // NYC reassigns sequential OBJECTIDs on refresh. Query the original branch fields.
+  const query = new URLSearchParams({ site: sourceName ?? city.name, address: sourceAddress ?? city.address })
+  const dsnyMaterials = city.accepts.split(', ')
+  const layers = [...new Set([...(sheet?.layers || []), 'donation', ...(dsnyMaterials.includes('Food/Beverage') ? ['food'] : [])])]
+  const sheetAccepts = sheet?.accepts || ''
+  const originalTags = sheetAccepts.split(',').map(value => value.trim())
+  const accepted = [...new Set([...originalTags.filter(t => t && !/^check (with site|what they accept)$/i.test(t)), ...dsnyMaterials])]
+  const hours = sheet?.hours && !/^check (before you go|with site)$/i.test(sheet.hours) ? sheet.hours : city.hours
+  return {
+    ...record, ...sheet, layer: sheet?.layer || 'donation', layers,
+    source: sheet?.source || 'DSNY donateNYC', dsnyMaterials, sheetAccepts, accepts: accepted.join(', '),
+    hours: hours || 'Check before you go', website: city.website || sheet?.website, phone: sheet?.phone || city.phone,
+    description: [...new Set([sheet?.description, city.description].filter(Boolean))].join(' '),
+    sources: [`https://data.cityofnewyork.us/resource/gkgs-za6m.json?${query}`],
+  }
+}
+
 // Real Open Data + our own verified entries, plus the sample pins for layers with no real data yet.
 // Every site gets a `layers` list (a site can be in several map categories, e.g. food AND textiles).
 // Sites with just one `layer` get a list of one. `layer` stays as the main one, used for its color.
 export const SITES = [
-  ...generated,
+  ...generated.map(site => {
+    if (site.name === 'FABSCRAP' && site.address.startsWith('140 58th')) {
+      return { ...site, hours: 'Tuesday–Saturday 9 AM–5 PM', dsnyGeneralOnly: true,
+        description: 'Unused fabric only. No used garments, linens or bedding. Recycling fees may apply.',
+        sources: ['https://fabscrap.org/resources', 'https://fabscrap.org/contact'] }
+    }
+    const city = site.source === 'Donation sites sheet' && cityBySheet.get(branchKey(site.name, site.address))
+    return city ? citySite(city, site) : site
+  }),
+  ...cityDonations.filter(site => !site.sheetBranch || !sheetKeys.has(branchKey(...site.sheetBranch)))
+    .map(site => citySite(site)),
   ...manual.map((m, i) => ({ id: `manual-${i}`, ...m })),
   ...SAMPLE,
   ...COAT_DRIVE_SITES,

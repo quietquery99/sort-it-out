@@ -5,11 +5,13 @@ import CoatDriveBanner from './components/CoatDriveBanner'
 import Home from './components/Home'
 import Disposal from './components/Disposal'
 import DisposalCatalog from './components/DisposalCatalog'
-import { itemsById } from './data/disposal'
-import Donate from './components/Donate'
+import { itemsById, methods } from './data/disposal'
 import MapView from './components/MapView'
+import { shopTypes } from './data/shopDirectory'
+import { mapMethods, sources } from './data/mapPlaces'
 import Report from './components/Report'
 import Learn from './components/Learn'
+import { PickupProvider } from './components/Pickup'
 import Boards from './components/Boards'
 import Guide from './components/Guide'
 import Lookup from './components/Lookup'
@@ -17,63 +19,121 @@ import Events from './components/Events'
 import Sorty from './components/Sorty'
 import VoicePanel from './components/VoicePanel'
 
-const itemFromUrl = () => new URLSearchParams(window.location.search).get('item')
-const updateItemUrl = id => {
-  const url = new URL(window.location.href)
-  if (id) url.searchParams.set('item', id)
-  else url.searchParams.delete('item')
-  if (url.href !== window.location.href) window.history.replaceState(null, '', url)
+function guideFromUrl() {
+  const params = new URLSearchParams(window.location.search)
+  const id = params.get('item')
+  const method = params.get('method')
+  const shops = params.get('shops')
+  const map = params.get('map')
+  const page = params.get('learn')
+  const ruleId = params.get('rule')
+  const donation = params.get('donation')
+  const mapEntry = mapMethods.some(m => m.id === map) || ['all', 'baskets'].includes(map)
+    ? { map: true, method: map === 'all' ? '' : map, family: params.get('family') || '', category: params.get('category') || '',
+        material: params.get('material') || '',
+        ...(ruleId && itemsById.has(id) ? { itemId: id, ruleId } : donation ? { donation } : {}),
+        source: Object.hasOwn(sources, params.get('source')) ? params.get('source') : '' }
+    : null
+  return {
+    page: ['pickup', 'district', 'quiz', 'guides'].includes(page) ? page : '',
+    events: params.has('events'),
+    mapEntry: shopTypes.some(type => type.id === shops) ? { shops } : mapEntry,
+    item: itemsById.has(id) ? id : null,
+    method: methods.some(option => option.id === method) ? method : '',
+  }
 }
 
+function updateGuideUrl(changes) {
+  const url = new URL(window.location.href)
+  for (const [name, value] of Object.entries(changes)) {
+    if (value) url.searchParams.set(name, value)
+    else url.searchParams.delete(name)
+  }
+  if (url.href !== window.location.href) window.history.replaceState(null, '', url)
+}
+const updateItemUrl = item => updateGuideUrl({ item })
+const updateMethodUrl = method => updateGuideUrl({ method })
+const clearMap = { shops: null, map: null, family: null, category: null, source: null, rule: null, donation: null, material: null, learn: null, events: null }
+const entryTab = entry => entry.mapEntry ? 'map' : entry.item || entry.method ? 'sort' : entry.page ? 'learn' : entry.events ? 'events' : 'home'
+const updateMapUrl = ({ method, family, category, source, itemId, ruleId, donation, material }) =>
+  updateGuideUrl({ ...clearMap, item: itemId, rule: ruleId, donation, method: null, map: method || 'all', family, category, source, material })
+
 export default function App() {
-  const [tab, setTab] = useState(() => itemsById.has(itemFromUrl()) ? 'sort' : 'home')
+  const [guideEntry, setGuideEntry] = useState(() => ({ ...guideFromUrl(), visit: 0 }))
+  const [tab, setTab] = useState(entryTab(guideEntry))
   const [query, setQuery] = useState('')         // search typed on Home
-  const [donateSlug, setDonateSlug] = useState(null) // donation item to open on the Donate page
   const [lookupId, setLookupId] = useState(null) // item picked from search suggestions or the pop-up
-  const [mapLayer, setMapLayer] = useState(null) // layer chosen from another tab
-  const [openId, setOpenId] = useState(itemFromUrl)
+  const [mapLayer, setMapLayer] = useState(guideEntry.mapEntry)
   const [voice, setVoice] = useState(false)      // is Sorty's panel open?
   const [guideId, setGuideId] = useState(null)   // item whose guide page is open, e.g. "clothes"
-  const [learnPage, setLearnPage] = useState('district') // which Learn page is open
+  const [learnPage, setLearnPage] = useState(guideEntry.page || 'district')
   const [theme, toggleTheme] = useTheme()
   useEffect(() => {
     const onPopState = () => {
-      const id = itemFromUrl()
-      if (itemsById.has(id)) { setOpenId(id); setQuery(''); setTab('sort') }
+      const entry = guideFromUrl()
+      setGuideEntry(previous => ({ ...entry, visit: previous.visit + 1 }))
+      setQuery('')
+      setMapLayer(entry.mapEntry)
+      setLearnPage(entry.page || 'district')
+      setTab(entryTab(entry))
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
   const top = () => window.scrollTo(0, 0)
-  // Pickup is a page under Learn now; links that still say 'pickup' (e.g. the Home tile) go there.
-  const go = (id, page) => { if (id === 'pickup') { id = 'learn'; page = 'pickup' } if (id === 'learn') setLearnPage(page || 'district'); updateItemUrl(null); setDonateSlug(null); setQuery(''); setMapLayer(null); setOpenId(null); setTab(id); top() }
-  const openMap = layer => { updateItemUrl(null); setMapLayer(layer); setTab('map'); top() }
-  const openItem = id => { updateItemUrl(itemsById.has(id) ? id : null); setOpenId(id); setQuery(''); setTab('sort'); top() }
-  const lookup = (q, id = null) => { updateItemUrl(null); setQuery(q); setLookupId(id); setTab('lookup'); top() }
-  const openDonate = slug => { updateItemUrl(null); setDonateSlug(slug); setTab('donate') }
-  const openGuide = id => { updateItemUrl(null); setGuideId(id); setTab('guide'); top() }
+  const clearGuideUrl = (shops = null) => updateGuideUrl({ ...clearMap, item: null, method: '', shops })
+  const openItem = (item = null, method = '') => {
+    updateGuideUrl({ ...clearMap, item: itemsById.has(item) ? item : null, method })
+    setGuideEntry(previous => ({ item, method, visit: previous.visit + 1 }))
+    setQuery('')
+    setTab('sort')
+    top()
+  }
+  const go = (id, page) => {
+    if (id === 'sort' || id === 'donate') return openItem(null, id === 'donate' ? 'donate' : '')
+    if (id === 'pickup') { id = 'learn'; page = 'pickup' }
+    if (id === 'learn') setLearnPage(page || 'district')
+    if (id === 'map') updateMapUrl({})
+    else if (id === 'learn' || id === 'events') updateGuideUrl({ ...clearMap, item: null, method: null,
+      learn: id === 'learn' ? page || 'district' : '', events: id === 'events' ? 'calendar' : '' })
+    else clearGuideUrl()
+    setQuery('')
+    setMapLayer(null)
+    setTab(id)
+    top()
+  }
+  const openMap = layer => {
+    if (layer?.map || layer?.ruleId || layer?.donation) updateMapUrl(layer)
+    else clearGuideUrl(layer?.shops)
+    setMapLayer(layer)
+    setTab('map')
+    top()
+  }
+  const lookup = (q, id = null) => { clearGuideUrl(); setQuery(q); setLookupId(id); setTab('lookup'); top() }
+  const openGuide = id => { clearGuideUrl(); setGuideId(id); setTab('guide'); top() }
 
   return (
     <>
       {/* Guide and lookup pages belong to Disposal, so keep that tab highlighted while it's open. */}
       <Nav tab={tab === 'guide' || tab === 'lookup' ? 'sort' : tab} sub={learnPage} onTab={go} theme={theme} onToggleTheme={toggleTheme} />
       <CoatDriveBanner onMap={() => openMap('coat')} />
-      <main>
+      <PickupProvider theme={theme}><main>
         {tab === 'home' && <Home onLookup={lookup} onTab={go} onSorty={() => setVoice(true)} />}
-        {tab === 'sort' && (!openId || itemsById.has(openId)
-          ? <DisposalCatalog key={query + (openId || '')} initial={query} initialId={openId} onMap={openMap} onItemUrl={updateItemUrl} onGuide={openGuide} onDonate={openDonate} />
-          : <Disposal key={query + (openId || '')} initial={query} initialId={openId} onTab={go} onMap={openMap} onGuide={openGuide} />)}
+        {tab === 'sort' && (!guideEntry.item || itemsById.has(guideEntry.item)
+          ? <DisposalCatalog key={guideEntry.visit} initial={query} initialId={guideEntry.item} initialMethod={guideEntry.method}
+              onMap={openMap} onItemUrl={updateItemUrl} onMethodUrl={updateMethodUrl} onGuide={openGuide} />
+          : <Disposal key={guideEntry.visit} initial={query} initialId={guideEntry.item} onTab={go} onMap={openMap} onGuide={openGuide} />)}
         {tab === 'lookup' && <Lookup key={query + (lookupId || '')} query={query} itemId={lookupId} onSearch={lookup} onBack={() => go('home')} onMap={openMap} onItem={openItem} />}
         {tab === 'guide' && <Guide id={guideId} onBack={() => openItem(guideId)} onMap={openMap} />}
-        {tab === 'donate' && <Donate key={donateSlug || 'all'} initialSlug={donateSlug} onMap={openMap} />}
         {tab === 'map' && <MapView key={JSON.stringify(mapLayer)} presetLayer={typeof mapLayer === 'string' ? mapLayer : null}
+          presetShops={mapLayer?.shops} presetFilter={mapLayer?.map ? mapLayer : null} onFilter={updateMapUrl}
           presetDisposal={mapLayer?.ruleId ? mapLayer : null} presetDonation={mapLayer?.donation} onOpenItem={openItem} theme={theme} />}
         {tab === 'events' && <Events />}
         {tab === 'report' && <Report />}
         {tab === 'learn' && <Learn page={learnPage} onPage={page => go('learn', page)} />}
         {tab === 'boards' && <Boards />}
-      </main>
+      </main></PickupProvider>
 
       {voice && <VoicePanel onClose={() => setVoice(false)} onOpenItem={openItem} />}
       {tab !== 'home' && !voice && <Sorty onClick={() => setVoice(true)} />}

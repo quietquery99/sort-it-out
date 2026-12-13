@@ -1,100 +1,88 @@
-import BasemapTiles from './BasemapTiles'
-import { useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CircleMarker, MapContainer } from 'react-leaflet'
-import { MapPin } from 'lucide-react'
-import { matchingFacilities, statusLabel } from '../data/disposal'
-import { distMiles, locate } from '../lib/geo'
-import { OfficialLink, RepairSites, sourceLabel } from './DisposalCatalog'
+import { MapPin, Navigation, LocateFixed } from 'lucide-react'
+import BasemapTiles from './BasemapTiles'
+import { rankPlaces, usePlaceDistance } from './GuideLocations'
+import { guideOptions, hasCoordinates, optionDescription, optionLinks, optionPlaces, placeDirections, placeHours } from '../lib/guideOptions'
 
-const methodDescriptions = {
-  'Electronics Recycling': 'Use an e-waste recycling program.',
-  Repair: 'Broken? Get it fixed instead of throwing it out.',
-  Donate: 'Offer it to a recipient for reuse.',
-  'Manufacturer Take-Back': 'Return it through the manufacturer.',
-  'SAFE Disposal Event': 'Bring it to a scheduled SAFE event.',
-  'Special Waste Drop-Off': 'Use a designated special-waste site.',
-  'Retailer Take-Back': 'Return it to a participating store.',
-  'Regular Trash': 'Set it out with household trash.',
-  'MGP Recycling': 'Use metal, glass and plastic recycling.',
-  'Appointment-Based Collection': 'Book collection before setting it out.',
-  'Private Collection': 'Arrange pickup with a private service.',
-  'Bulk Collection': 'Set it out for bulky-item collection.',
-  'Paper Recycling': 'Recycle with paper and cardboard.',
-  'Curbside Composting': 'Use the curbside organics bin.',
-  'Compost Drop-Off': 'Bring it to a participating compost site.',
-  'Permitted Compost Facility': 'Use an authorized composting facility.',
-  Resell: 'Sell or trade it for reuse.',
-  'Textile Recycling': 'Take it to a textile collection site.',
-  'Report for Removal': 'Request removal through the city.',
-  'Specialized Recycling': 'Contact a recycler that accepts it.',
-  'Medication Take-Back': 'Use a designated medication collection program.',
-}
-
-function Facility({ site, nearest, locationStatus, requestLocation, onMore }) {
-  const point = [site.lat, site.lng]
-  const hours = site.serviceHours.length ? site.serviceHours.join(' · ') : site.hours
+function Place({ place, distance, onMap }) {
+  const { site, directory, map, miles } = place
+  const point = hasCoordinates(site) ? [site.lat, site.lng] : null
+  const directions = placeDirections(site)
+  const hours = placeHours(site)
+  const address = [site.address, site.borough && !site.address?.includes(site.borough) && site.borough].filter(Boolean).join(', ')
   return <>
     <div className="journey-place">
-      <small>{nearest ? 'Nearest facility' : 'Matching facility'}</small>
+      <small>{miles != null ? `Nearest listed location · ${miles.toFixed(1)} mi` : directory ? 'Donation directory' : 'Listed location'}</small>
       <strong>{site.name}</strong>
-      <span>{[site.address, site.borough, site.zip].filter(Boolean).join(', ')}</span>
-      <span>Hours: {hours || 'Not listed'}</span>
-      {!nearest && <span className="small muted" role="status">{locationStatus}</span>}
-      {!nearest && locationStatus !== 'Finding your location…' && <button className="btn" onClick={requestLocation}>Use my location</button>}
+      {address && <span>{address}</span>}
+      <span>{hours ? 'Hours · ' + hours : 'Hours not listed'}</span>
+      {directory && <span className="small">Contact this organization to confirm it accepts {map.donation.toLowerCase()}.</span>}
+      <div className="actions">
+        {directions && <a className="btn" href={directions} target="_blank" rel="noreferrer"><Navigation size={15} aria-hidden="true" />Directions</a>}
+        {(site.website || site.href) && <a className="btn" href={site.website || site.href} target="_blank" rel="noreferrer">{site.type === 'Smart Composting Bin' ? 'NYC Compost app' : 'Contact the organization'}</a>}
+        {point && !distance.position && <button className="btn" disabled={distance.pending} onClick={distance.request}><LocateFixed size={15} aria-hidden="true" />Use my location</button>}
+      </div>
+      {distance.message && point && <small role="status" className="muted">{distance.message}</small>}
     </div>
-    <div className="journey-map" aria-label={'Map of ' + site.name}>
+    {point && <div className="journey-map" aria-label={'Map of ' + site.name}>
       <MapContainer key={site.id} center={point} zoom={14} scrollWheelZoom={false} className="journey-minimap">
         <BasemapTiles />
         <CircleMarker center={point} radius={8} pathOptions={{ color: '#fff', fillColor: '#087c69', fillOpacity: 1 }} />
       </MapContainer>
-      <button className="btn primary" onClick={onMore}><MapPin size={16} />Find more facilities</button>
-    </div>
+      {map && <button className="btn primary" onClick={() => onMap(map)}><MapPin size={16} aria-hidden="true" />Find more facilities</button>}
+    </div>}
   </>
 }
 
-function Option({ item, rule, position, locationStatus, requestLocation, onMap }) {
-  const [expanded, setExpanded] = useState(false)
-  const sites = matchingFacilities(item.id, rule.id)
-  const site = position && sites.length ? sites.reduce((best, next) =>
-    distMiles(position, [next.lat, next.lng]) < distMiles(position, [best.lat, best.lng]) ? next : best) : sites[0]
-  const prohibited = rule.status === 'prohibited'
-  return <details className="disposal-rule" name={'journey-' + item.id} onToggle={event => {
-    const open = event.currentTarget.open
-    setExpanded(open)
-    if (open && site && !position && !locationStatus) requestLocation()
-  }}>
-    <summary><b>{rule.method}</b> <span className={prohibited ? 'disposal-warning' : 'muted'}>{statusLabel(rule.status)}</span>
-      <small className="journey-description">{prohibited
-        ? (rule.method === 'Regular Trash' ? 'Keep it out of household trash.' : rule.method === 'MGP Recycling' ? 'Keep it out of the recycling bin.' : 'Do not use this disposal method.')
-        : methodDescriptions[rule.method] || rule.details.Conditions}</small>
-      {['Restrictions'].map(label => rule.details[label] && <small className="journey-condition" key={label}><b>{label}</b> · {rule.details[label]}</small>)}
+function QuickOption({ item, option, distance, onMap, startOpen }) {
+  const [expanded, setExpanded] = useState(startOpen)
+  const { rule, donation } = option
+  const places = useMemo(() => optionPlaces(item, option), [item, option])
+  const place = useMemo(() => rankPlaces(places, distance.position)[0], [places, distance.position])
+  const restricted = rule?.status === 'prohibited' || donation?.eligibility_display_key === 'not_standard'
+  const description = optionDescription(option)
+  const guidance = rule?.details['DSNY rule']
+  const condition = guidance || rule?.details.Conditions || donation?.source_rule_condition
+  const restriction = rule?.details.Restrictions
+  const preparation = rule?.details.Preparation || donation?.preparation_tip
+  const links = optionLinks(option)
+  const action = rule?.collection && rule.status !== 'prohibited' ? [rule.collection[1], rule.collection[0]] : links[0]
+  if (!rule && restricted) return <div className="disposal-rule">
+    <b>{option.title}</b><p className="journey-description">{description}</p>
+  </div>
+  return <details className="disposal-rule" name={'journey-' + item.id} open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary>
+      <b>{option.title}</b> <span className={restricted ? 'disposal-warning' : 'muted'}>{rule?.status || (restricted ? 'Restricted' : 'Check acceptance')}</span>
+      <small className="journey-description">{description}</small>
+      {condition && condition !== description && !rule?.summary && <small className="journey-condition"><b>{guidance ? 'DSNY rule' : 'Applies to'}</b> · {condition}</small>}
+      {restriction && restriction !== condition && <small className="journey-condition"><b>Limits</b> · {restriction}</small>}
+      {place && !expanded && <small className="journey-place-preview"><MapPin size={14} aria-hidden="true" />
+        {place.site.type === 'Smart Composting Bin' ? places.length + ' city bins · Check availability in the NYC Compost app' :
+          [place.directory && 'Directory listing', place.site.name, place.site.borough].filter(Boolean).join(' · ')}</small>}
     </summary>
-    {expanded && <div className={site ? 'journey-body has-place' : 'journey-body'}>
-      {/* Options that list shops (e.g. wheelchair repair): the explanation, then each shop with its links. */}
-      {rule.sites?.length > 0 && <div>
-        {Object.entries(rule.details).filter(([field]) => field !== 'Conditions').map(([field, value]) => <p key={field} className="small">{value}</p>)}
-        <RepairSites sites={rule.sites} />
+    {expanded && <div className={'journey-body' + (place && hasCoordinates(place.site) ? ' has-place' : '')}>
+      {guidance && <p className="journey-step"><b>What to do instead</b> · {rule.details['What to do instead']}</p>}
+      {preparation && !restricted && preparation !== condition && preparation !== restriction && <p className="journey-step"><b>Prepare</b> · {preparation}</p>}
+      {rule?.details['Return limits'] && <p className="journey-step">{rule.details['Return limits']}</p>}
+      {donation?.eligibility_display_key.startsWith('special_') && <p className="journey-step">{donation.caution}</p>}
+      {place && <Place place={place} distance={distance} onMap={onMap} />}
+      {option.directory && <div className="guide-directory">
+        <button className="btn" onClick={() => onMap(option.directory.filter)}><MapPin size={16} aria-hidden="true" />{option.directory.label}</button>
+        <small className="muted">{option.directory.note}</small>
       </div>}
-      {site && <Facility site={site} nearest={Boolean(position)} locationStatus={locationStatus} requestLocation={requestLocation} onMore={() => onMap({ itemId: item.id, ruleId: rule.id })} />}
-      {!site && !prohibited && (rule.facilityType || rule.method === 'Donate') && <p className="small muted">No verified facility is listed for this option.</p>}
-      <div className="actions">
-        {rule.sources.map(([url]) => <OfficialLink key={url} url={url}>{sourceLabel(url)}</OfficialLink>)}
-        {!prohibited && rule.collection && <OfficialLink url={rule.collection[1]}>{rule.collection[0]}</OfficialLink>}
-      </div>
+      {!place && !option.directory && !restricted && !rule?.action && (donation || rule?.facilityType) && <p className="muted small">No item-specific location is listed for this option.</p>}
+      {action && <div className="actions">
+        <a className="btn" href={action[0]} target="_blank" rel="noreferrer">{action[1]}</a>
+        {rule?.action && links[1] && <a className="btn" href={links[1][0]} target="_blank" rel="noreferrer">{links[1][1]}</a>}
+      </div>}
     </div>}
   </details>
 }
 
-export default function JourneyOptions({ item, onMap }) {
-  const [position, setPosition] = useState(null)
-  const [locationStatus, setLocationStatus] = useState('')
-  const pending = useRef(false)
-  function requestLocation() {
-    if (pending.current) return
-    pending.current = true
-    setLocationStatus('Finding your location…')
-    locate(point => { pending.current = false; setPosition(point); setLocationStatus('') },
-      message => { pending.current = false; setLocationStatus(message) })
-  }
-  return item.rules.map(rule => <Option key={rule.id} item={item} rule={rule} position={position} locationStatus={locationStatus} requestLocation={requestLocation} onMap={onMap} />)
+export default function JourneyOptions({ item, onMap, requestedMethod = '', query }) {
+  const distance = usePlaceDistance()
+  const options = useMemo(() => guideOptions(item, requestedMethod, query), [item, requestedMethod, query])
+  return options.map((option, index) => <QuickOption key={option.id} item={item} option={option}
+    startOpen={Boolean(requestedMethod) && (option.method === requestedMethod || Boolean(option.matchesQuestion)) && index === 0} distance={distance} onMap={onMap} />)
 }

@@ -1,0 +1,215 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test, { after, before } from 'node:test'
+import { createServer } from 'vite'
+
+const json = name => JSON.parse(readFileSync(new URL('../src/data/' + name, import.meta.url), 'utf8'))
+const { shops } = json('shop-directory.generated.json')
+const textiles = json('textiles-directory.generated.json')
+let server, map, directory, rows, disposal, contacts, branches
+const query = filters => map.filterMap(rows, filters).results
+const keys = places => new Set(places.map(place => place.key))
+
+before(async () => {
+  server = await createServer({ mode: 'guide-preview', server: { middlewareMode: true, hmr: false }, appType: 'custom' })
+  const mod = name => server.ssrLoadModule('/src/data/' + name + '.js')
+  map = await mod('mapPlaces')
+  directory = (await mod('methodPlaces')).methodDirectory
+  disposal = await mod('disposal')
+  contacts = (await mod('donationLocations')).donationDirectory
+  branches = (await mod('branchServices')).branchDirectory(disposal.guideItems)
+  rows = map.mapDirectory(shops, textiles)
+})
+after(() => server?.close())
+
+test('the combined map represents every source ID without duplicating a shared branch', () => {
+  const merged = rows.filter(row => row.shop && row.shop !== row.site)
+  assert.equal(merged.length, 58)
+  for (const name of ['Mr. Fixsmith - Greenpoint', 'iFixScreens Williamsburg']) {
+    const row = merged.find(row => row.site.name === name)
+    assert.ok(Math.abs(row.shop.lat - row.site.lat) < 0.001 && Math.abs(row.shop.lng - row.site.lng) < 0.001)
+  }
+  assert.equal(merged.filter(row => row.shop.records.includes('dsny:' + row.site.dsnyObjectId)).length, 28)
+  assert.equal(keys(rows).size, rows.length)
+  const newElectronics = rows.filter(r => r.key.startsWith('ewaste:'))
+  const newTextiles = rows.filter(r => r.key.startsWith('textile:'))
+  assert.equal(rows.length, directory().places.length + shops.length - merged.length + newElectronics.length + newTextiles.length)
+  assert.equal(rows.filter(row => !row.mapped && !row.site.programOnly).length, 20)
+  assert.equal(rows.filter(row => !row.mapped && row.site.programOnly).length, 3)
+  const imported = query({ source: 'shop' })
+  assert.equal(imported.length, 4943)
+  assert.deepEqual(imported.flatMap(row => row.shop.records).sort(), shops.flatMap(shop => shop.records).sort())
+  assert.deepEqual(keys(query({ source: 'donation' })), new Set(contacts.map(site => site.id)))
+  assert.deepEqual(keys(query({ source: 'facility' })), new Set(Object.keys(disposal.catalog.facilities)))
+  assert.deepEqual(new Set(rows.map(r => String(r.site.dsnyObjectId)).filter(id => id !== 'undefined')),
+    new Set(json('donatenyc.generated.json').map(site => String(site.dsnyObjectId))))
+  assert.equal(rows.some(r => r.site.sample), false)
+  for (const branch of branches) {
+    assert.ok(rows.some(row => row.key === branch.id || (branch.layer === 'safe' &&
+      row.site.type === 'Special Waste Drop-Off Site' && row.site.lat === branch.lat && row.site.lng === branch.lng)))
+  }
+})
+
+test('every disposal method retains the guide records and all categories are reachable', () => {
+  for (const { id } of map.mapMethods) {
+    const selection = map.filterMap(rows, { method: id })
+    assert.deepEqual(keys(rows.filter(row => row.services.some(s => s.guideMethod === id))),
+      keys(directory(id).places))
+    const covered = new Set()
+    for (const [category, total] of selection.categories) {
+      if (!category) continue
+      const entries = query({ method: id, category })
+      assert.equal(entries.length, total)
+      for (const { key, services } of entries) {
+        assert.ok(services.every(s => s.method === id && s.category === category))
+        covered.add(key)
+      }
+    }
+    assert.deepEqual(covered, keys(selection.results))
+  }
+  assert.equal(query({ method: 'donate', category: 'Food' }).length, 355)
+  assert.equal(query({ method: 'compost' }).length, 390)
+  assert.equal(query({ method: 'take-back', category: 'Paint' }).length, 66)
+  assert.equal(query({ method: 'take-back', category: 'Medication' }).length, 4)
+  assert.equal(query({ method: 'recycle', category: 'Textiles' }).filter(r => r.mapped).length, 219)
+  assert.equal(query({ method: 'repair', category: 'Wheelchairs' }).some(r => r.mapped), false)
+  assert.equal(query({ method: 'disposal', category: 'Batteries', material: 'Rechargeable battery' }).length, 5)
+})
+
+test('shop shortcuts retain all exported listings and support borough and search', () => {
+  for (const [type, size] of [['all', 4943], ['repair', 1189], ['thrift', 148], ['resale', 3920]]) {
+    const results = query(map.mapPreset({ shops: type }))
+    assert.equal(results.length, size)
+    assert.ok(results.every(r => r.services.every(s => s.source === 'shop')))
+  }
+  const matches = query({ method: 'repair', category: 'Shoes', borough: 'Brooklyn', query: '11217' })
+  assert.ok(matches.length && matches.every(row => row.site.borough === 'Brooklyn' && row.site.zip === '11217'))
+  assert.equal(query({ method: 'repair', category: 'Shoes', query: 'nonexistent000000' }).length, 0)
+  assert.equal(query(map.mapPreset({ layer: 'coat' })).length, contacts.filter(s => s.layer === 'coat').length)
+  assert.ok(query({ method: 'reuse', category: 'Thrift & consignment' }).every(r => r.services.every(s => s.method === 'reuse')))
+})
+
+test('DSNY directory tags keep clothing separate from fabric and never imply confirmed item acceptance', () => {
+  const entries = query({ source: 'textiles' })
+  assert.equal(entries.length, 502)
+  assert.equal(entries.filter(r => !r.key.startsWith('textile:')).length, 55)
+  const services = entries.flatMap(row => row.services)
+  assert.deepEqual(new Set(services.map(s => s.site.id)), new Set(textiles.map(site => site.id)))
+  assert.equal(new Set(services.map(s => s.intake)).size, 504)
+  assert.ok(services.every(s => !s.ruleId && !s.itemId && s.method && s.category === 'Textiles'))
+  const contacts = material => query({ source: 'textiles', category: 'Textiles', material })
+  assert.equal(contacts('Clothing').length, 358)
+  assert.equal(contacts('Fabric').length, 17)
+  assert.ok(contacts('Fabric').every(row => row.services.every(s => /fabric/i.test(s.intake.accepts))))
+  assert.ok(!contacts('Clothing').some(r => r.site.name === 'Teaching Beyond the Square'))
+  assert.ok(query({ category: 'Textiles', material: 'Fabric' }).some(r => r.site.name === 'FABSCRAP'))
+  assert.ok(!query({ category: 'Textiles', material: 'Clothing' }).some(r => r.site.name === 'FABSCRAP'))
+})
+
+test('item links remain limited to the exact service, excluding unverified shops', () => {
+  const laptop = disposal.guideItems.find(item => item.name === 'Laptop')
+  const rule = laptop.rules.find(r => r.method === 'Repair')
+  const matches = query({ method: 'repair', scope: (_, s) => s.itemId === laptop.id && s.ruleId === rule.id })
+  assert.equal(matches.length, 2)
+  assert.deepEqual(keys(matches), new Set(disposal.matchingFacilities(laptop.id, rule.id).map(s => s.id)))
+  assert.ok(matches.every(r => r.services.every(s => s.source === 'program')))
+  const fallback = map.mapDirectory([])
+  assert.deepEqual(keys(fallback.filter(r => !r.key.startsWith('ewaste:'))), keys(directory().places))
+  assert.equal(map.filterMap(fallback, { source: 'electronics' }).results.length, 98)
+})
+
+test('DSNY sites and city electronics contacts have distinct map actions and preserve guide links', () => {
+  const special = query({ method: 'disposal' })
+  assert.equal(special.length, 5)
+  assert.ok(special.every(r => r.site.type === 'Special Waste Drop-Off Site'))
+  assert.equal(map.mapMethods.find(m => m.id === 'disposal').label, 'DSNY Special Drop-Off')
+  assert.ok(query({ method: 'recycle' }).every(r => !keys(special).has(r.key)))
+  const ewaste = query({ method: 'recycle', category: 'Electronics' })
+  assert.equal(ewaste.length, 98)
+  assert.equal(new Set(ewaste.flatMap(r => r.electronics.records)).size, 99)
+  assert.equal(ewaste.filter(r => !r.key.startsWith('ewaste:')).length, 51)
+  assert.ok(ewaste.every(r => r.mapped && r.services.every(s => !s.itemId && s.source === 'electronics')))
+  assert.equal(ewaste.filter(r => r.electronics.address === '1280 Lexington Ave').length, 2)
+  const laptop = query({ method: 'disposal', category: 'Electronics', material: 'Laptop' })
+  assert.deepEqual(keys(laptop), keys(special))
+  assert.ok(laptop.every(row => row.services.every(s => s.guideMethod === 'recycle')))
+  for (const category of ['Furniture', 'Electronics', 'Textiles']) {
+    assert.equal(query({ category }).length, map.filterMap(rows).categories.get(category))
+  }
+})
+
+test('item locations distinguish direct acceptance, general contacts and appointment-only programs', () => {
+  const item = name => disposal.guideItems.find(i => i.name === name)
+  const places = name => query({ scope: (_, s) => s.itemId === item(name).id && !s.directory })
+  const sofa = item('Sofa')
+  assert.ok(sofa.methods.includes('donate') && sofa.methods.includes('collection'))
+  assert.deepEqual(places('Sofa').map(r => r.site.name), ['BigReuse'])
+  assert.match(places('Sofa')[0].services[0].site.notes.join(' '), /new sofas only/)
+  assert.ok(sofa.rules.some(r => r.action?.[0].includes('ruthsrefuge') && !r.sites))
+  assert.equal(query({ method: 'donate', category: 'Furniture' }).length, 166)
+  assert.equal(query({ method: 'donate', category: 'Furniture', query: 'couch' }).length, 1)
+  assert.equal(places('Fabric').length, 6)
+  assert.equal(places('Clothing').filter(r => r.site.type === 'Textile Drop-Off Site').length, 5)
+  assert.equal(places('Clothing').some(r => r.site.name === 'FABSCRAP'), false)
+  assert.equal(places('Fabric').filter(r => r.site.borough === 'Bronx').length, 1)
+  for (const name of ['Desktop computer', 'Alkaline battery', 'Short fluorescent tube']) {
+    assert.equal(places(name).filter(r => r.site.type === 'Special Waste Drop-Off Site').length, 5)
+  }
+  assert.equal(places('Rug').length, 0)
+})
+
+test('single-letter autocomplete returns selectable names without unrelated substring hits', () => {
+  for (const query of ['s', 'P', ' l ']) {
+    const hits = disposal.suggestItems(disposal.guideItems, query)
+    assert.equal(hits.length, 6)
+    assert.ok(hits.every(i => i.name.toLowerCase().startsWith(query.trim().toLowerCase())))
+  }
+  assert.deepEqual(disposal.suggestItems(disposal.guideItems, ' '), [])
+})
+
+test('all four eligible Smart Bin rules point to the same 390 DSNY bins without repeated pins', () => {
+  const bins = query({ method: 'compost' })
+  assert.equal(bins.length, 390)
+  assert.ok(bins.every(r => r.mapped && r.site.type === 'Smart Composting Bin'))
+  for (const name of ['Pizza box', 'Food scraps', 'Plant waste', 'Paper plate']) {
+    const item = disposal.guideItems.find(i => i.name === name)
+    const rule = item.rules.find(r => r.method === 'Compost Drop-Off')
+    const locations = disposal.matchingFacilities(item.id, rule.id)
+    assert.deepEqual(new Set(locations.map(s => s.id)), keys(bins))
+    assert.ok(locations.every(s => s.serviceHours.some(h => h.includes('24/7'))))
+    assert.deepEqual(keys(query({ method: 'compost', material: name })), keys(bins))
+    for (const r of item.rules.filter(r => r.method === 'Curbside Composting')) {
+      assert.equal(disposal.matchingFacilities(item.id, r.id).length, 0)
+    }
+  }
+})
+
+test('families cover all source records and count each branch once per filter', () => {
+  for (const method of ['', ...map.mapMethods.map(m => m.id)]) {
+    const selection = map.filterMap(rows, { method })
+    assert.equal(selection.groups.get(''), selection.results.length)
+    for (const [family, count] of selection.groups) {
+      if (!family) continue
+      assert.ok(map.families[family], family)
+      const match = query({ method, family })
+      assert.equal(keys(match).size, count)
+      assert.ok(match.every(r => r.services.every(s => s.family === family)))
+    }
+  }
+  const media = map.filterMap(rows, { family: 'Books & hobbies' })
+  for (const topic of ['Book resale', 'Music & movies', 'Books & media']) assert.ok(media.categories.get(topic))
+  assert.equal(query({ method: 'reuse', family: 'Books & hobbies', category: 'Book resale' })[0].site.name, 'Book Culture (112th Street)')
+})
+
+test('community contacts separate offered goods, actual intake and repair services', () => {
+  const community = query({ source: 'donation' })
+  const available = query({ method: 'goods' })
+  assert.equal(available.length, 138)
+  assert.ok(available.every(r => r.services.every(s => !s.itemId && !s.ruleId)))
+  assert.equal(community.filter(r => r.services.some(s => !s.material)).length, 0)
+  assert.equal(query({ method: 'donate', query: 'Mobile Pantry Coney Island' }).length, 0)
+  assert.equal(query({ method: 'goods', category: 'Food', query: 'Mobile Pantry Coney Island' }).length, 1)
+  assert.equal(query({ method: 'donate', category: 'Books & media', query: 'Brooklyn Book Bodega' }).length, 3)
+  assert.equal(query({ method: 'repair', query: 'DJ Fix' })[0].site.address, '361 Broadway, Brooklyn, NY')
+  assert.equal(query({ family: 'Bikes & auto', method: 'repair', query: 'Greenpath' }).length, 1)
+})

@@ -1,0 +1,1781 @@
+[
+  {
+    "branch": [
+      "Record Shop",
+      "360 Van Brunt Street, Brooklyn, NY"
+    ],
+    "source": "Record Shop",
+    "address": "360 Van Brunt Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Erie Basin",
+      "388 Van Brunt St, Brooklyn, NY 11231"
+    ],
+    "source": "ERIE BASIN",
+    "address": "388 Van Brunt St, NY, New York 11231, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Better Read Than Dead",
+      "867 Broadway, Brooklyn, NY"
+    ],
+    "source": "Better Read Than Dead",
+    "address": "867 Broadway, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Bedford Vintage",
+      "207 Bedford Avenue, Brooklyn, NY"
+    ],
+    "source": "Bedford Vintage",
+    "address": "207 Bedford Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Mobile Pantry Coney Island",
+      "3335 Neptune Avenue, Brooklyn, NY 11224"
+    ],
+    "source": "Mobile Pantry Coney Island",
+    "address": "3335 Neptune Avenue, NY, New York 11224, USA",
+    "goods": [
+      "Food/Beverage"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Horizons Vintage",
+      "381 Metropolitan Ave, Brooklyn, NY 11211"
+    ],
+    "source": "Horizons Vintage",
+    "address": "381 Metropolitan Ave, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Masbia Boro Park",
+      "5402 New Utrecht Ave, Brooklyn, NY 11219"
+    ],
+    "source": "Masbia Boro Park",
+    "address": "5402 New Utrecht Ave, Brooklyn, NY 11219, USA",
+    "goods": [
+      "Food/Beverage"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "10 ft. Single by Stella Dallas",
+      "285 North 6th Street, Brooklyn, NY 11211"
+    ],
+    "source": "10 ft. Single by Stella Dellas",
+    "address": "285 North 6th Street, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Household Furniture/Furnishings",
+      "Kitchen Items",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Fifth Avenue Record Shop",
+      "439 5th Avenue, Brooklyn, NY 11215"
+    ],
+    "source": "Fifth Avenue Record Shop",
+    "address": "439 5th Avenue, Brooklyn, NY 11215, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Greenpoint 2 (Awoke Vintage)",
+      "16 Bedford Avenue, Brooklyn, NY"
+    ],
+    "source": "Greenpoint 2",
+    "address": "16 Bedford Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Alberto & Sons",
+      "1033 Flushing Avenue, Brooklyn, NY"
+    ],
+    "source": "Alberto & Sons",
+    "address": "1033 Flushing Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media",
+      "Clothing/Personal Accessories",
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Dream Finds Thrift",
+      "333A Crescent Street, Brooklyn, NY 11208"
+    ],
+    "source": "Dream Finds Thrift",
+    "address": "333A Crescent Street, Brooklyn, NY 11208, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Friends NYC",
+      "56 Bogart Street, Brooklyn, NY"
+    ],
+    "source": "Friends NYC",
+    "address": "56 Bogart Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Gotham City Games",
+      "503 84th Street, Brooklyn, NY 11209"
+    ],
+    "source": "Gotham City Games",
+    "address": "503 84th Street, Brooklyn, NY 11209, USA",
+    "goods": [
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "The Mixtape Shop",
+      "1129 Bedford Avenue, Brooklyn, NY 11216"
+    ],
+    "source": "The Mixtape Shop",
+    "address": "1129 Bedford Avenue, Brooklyn, NY 11216, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Court Cycles",
+      "514 Court Street, Brooklyn, NY 11231"
+    ],
+    "source": "Court Cycles",
+    "address": "514 Court Street, Brooklyn, NY 11231, USA",
+    "goods": [
+      "Sports Equipment"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Beacon's Closet (Greenpoint)",
+      "74 Guernsey St, Brooklyn, NY 11222"
+    ],
+    "source": "Beacon's Closet",
+    "address": "74 Guernsey St, Brooklyn, NY 11222, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "What to Wear Thrift Store",
+      "1729 West 8th Street, Brooklyn, NY 11223"
+    ],
+    "source": "What to Wear Thrift Store",
+    "address": "1729 West 8th Street, Brooklyn, NY 11223, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Consignment Brooklyn",
+      "371 Atlantic Ave, Brooklyn, NY 11217"
+    ],
+    "source": "Consignment Brooklyn",
+    "address": "371 Atlantic Ave, Brooklyn, NY 11217, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Domsey Express",
+      "431 Broadway, Brooklyn, NY 11211"
+    ],
+    "source": "Domsey Express",
+    "address": "431 Broadway, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Record City",
+      "65 Fenimore Street, Brooklyn, NY 11225"
+    ],
+    "source": "Record City",
+    "address": "65 Fenimore Street, Brooklyn, NY 11225, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "m.a.e.",
+      "461 7th Avenue, Brooklyn, NY 11215"
+    ],
+    "source": "m.a.e.",
+    "address": "461 7th Avenue, Brooklyn, NY 11215, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "L Train Vintage (Grand St)",
+      "629 Grand Street, Brooklyn, NY"
+    ],
+    "source": "Williamsburg",
+    "address": "629 Grand Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Norman",
+      "37 Norman Avenue, Brooklyn, NY"
+    ],
+    "source": "Norman",
+    "address": "37 Norman Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": "",
+    "point": [
+      40.7248,
+      -73.954129
+    ]
+  },
+  {
+    "branch": [
+      "Shop 86",
+      "86 Dobbin Street, Brooklyn, NY"
+    ],
+    "source": "Shop 86",
+    "address": "86 Dobbin Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Mizrahi Bookstore",
+      "3114 Quentin Rd, Brooklyn, NY 11234"
+    ],
+    "source": "Mizrahi Bookstore",
+    "address": "3114 Quentin Rd, Brooklyn, NY 11234, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Dusty Rose Vintage",
+      "595 Manhattan Ave, Brooklyn, NY"
+    ],
+    "source": "Dusty Rose Vintage",
+    "address": "595 Manhattan Ave, Greenpoint, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Human Head",
+      "168 Johnson Ave, Brooklyn, NY 11206"
+    ],
+    "source": "Human Head",
+    "address": "168 Johnson Ave, Brooklyn, NY 11206, USA",
+    "goods": [
+      "Books/Media",
+      "Electronics"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Time Galleries",
+      "562 5th Avenue, Brooklyn, NY 11215"
+    ],
+    "source": "Time Galleries",
+    "address": "562 5th Avenue, Brooklyn, NY 11215, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "The Thing",
+      "1001 Manhattan Avenue, Brooklyn, NY 11222"
+    ],
+    "source": "The Thing",
+    "address": "1001 Manhattan Avenue, Brooklyn, NY 11222, USA",
+    "goods": [
+      "Books/Media",
+      "Clothing/Personal Accessories",
+      "Household Furniture/Furnishings",
+      "Kitchen Items",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Material World Records & Tapes",
+      "184 Noll Street, Brooklyn, NY 11237"
+    ],
+    "source": "Material World Records & Tapes",
+    "address": "184 Noll Street, Brooklyn, NY 11237, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Dobbin St. Co-op",
+      "37 Norman Avenue, Brooklyn, NY"
+    ],
+    "source": "Dobbin St. Co-op",
+    "address": "37 Norman Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings"
+    ],
+    "note": "",
+    "point": [
+      40.7248,
+      -73.954129
+    ]
+  },
+  {
+    "branch": [
+      "J C Bicycles",
+      "3 Buffalo Ave, Brooklyn, NY 11233"
+    ],
+    "source": "J C Bicycles",
+    "address": "3 Buffalo Ave, Brooklyn, NY 11233, USA",
+    "goods": [
+      "Sports Equipment"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Grand Street Local",
+      "154 Grand Street, Brooklyn, NY"
+    ],
+    "source": "Grand Street Local",
+    "address": "154 Grand Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Shalom Antique Gallery",
+      "117 Boerum Street, Brooklyn, NY 11206"
+    ],
+    "source": "Shalom Antique Gallery",
+    "address": "117 Boerum Street, Brooklyn, NY 11206, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "The Word Is Change",
+      "368 Tompkins Avenue, Brooklyn, NY"
+    ],
+    "source": "The Word Is Change",
+    "address": "368 Tompkins Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Le Point Value (Linden St)",
+      "367 Linden Street, Brooklyn, NY 11237"
+    ],
+    "source": "Bushwick",
+    "address": "367 Linden Street, Brooklyn, NY 11237, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Awoke Vintage (Manhattan Ave)",
+      "688 Manhattan Avenue, Brooklyn, NY"
+    ],
+    "source": "Greenpoint",
+    "address": "688 Manhattan Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Brooklyn Video Games",
+      "6801 20th Ave, Brooklyn, NY 11204"
+    ],
+    "source": "Brooklyn Video Games",
+    "address": "6801 20th Ave, Brooklyn, NY 11204, USA",
+    "goods": [
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Paul's Used Furniture & Antiques",
+      "5620 Clarendon Road, Brooklyn, NY 11203"
+    ],
+    "source": "Paul's Used Furniture & Antiques",
+    "address": "5620 Clarendon Road, Brooklyn, NY 11203, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Academy Records Brooklyn",
+      "85 Oak Street, Brooklyn, NY"
+    ],
+    "source": "Academy Records Brooklyn",
+    "address": "85 Oak Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "ARCADE",
+      "51 35th Street, Brooklyn, NY"
+    ],
+    "source": "ARCADE",
+    "address": "51 35th Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Jalopy Theatre",
+      "315 Columbia Street, Brooklyn, NY 11231"
+    ],
+    "source": "Jalopy Theatre",
+    "address": "315 Columbia Street, Brooklyn, NY 11231, USA",
+    "goods": [
+      "Musical Instruments"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Second Hand Records NYC",
+      "23 Lawton Street, Brooklyn, NY"
+    ],
+    "source": "Second Hand Records NYC",
+    "address": "23 Lawton Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Super Real Much",
+      "129 Bedford Avenue, Brooklyn, NY"
+    ],
+    "source": "Super Real Much",
+    "address": "129 Bedford Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Grand",
+      "203 Grand Street, Brooklyn, NY"
+    ],
+    "source": "Grand",
+    "address": "203 Grand Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Buffalo Exchange (Williamsburg)",
+      "504 Driggs Ave, Brooklyn, NY 11211"
+    ],
+    "source": "Williamsburg",
+    "address": "504 Driggs Ave, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Desert Island",
+      "540 Metropolitan Avenue, Brooklyn, NY 11211"
+    ],
+    "source": "Desert Island",
+    "address": "540 Metropolitan Avenue, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "1 of a Find",
+      "619 Vanderbilt Avenue, Brooklyn, NY"
+    ],
+    "source": "1 of a Find",
+    "address": "619 Vanderbilt Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Amarcord Vintage Fashion",
+      "223 Bedford Avenue, Brooklyn, NY 11211"
+    ],
+    "source": "Amarcord Vintage Fashion",
+    "address": "223 Bedford Avenue, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Comic Book Station",
+      "188 Eckford Street, Brooklyn, NY"
+    ],
+    "source": "Comic Book Station",
+    "address": "188 Eckford Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Human Relations",
+      "1067 Flushing Avenue, Brooklyn, NY 11237"
+    ],
+    "source": "Human Relations",
+    "address": "1067 Flushing Avenue, Brooklyn, NY 11237, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Here's a Book Store",
+      "1964 Coney Island Avenue, Brooklyn, NY 11223"
+    ],
+    "source": "Here's a Book Store",
+    "address": "1964 Coney Island Avenue, Brooklyn, NY 11223, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Franklin",
+      "170 Franklin Street, Brooklyn, NY"
+    ],
+    "source": "Franklin",
+    "address": "170 Franklin Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Beacon's Closet (Bushwick)",
+      "23 Bogart St, Brooklyn, NY 11206"
+    ],
+    "source": "Beacon's Closet",
+    "address": "23, Bogart St, New York, NY, 11206, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Tired Thrift",
+      "10 Bedford Avenue, Brooklyn, NY"
+    ],
+    "source": "Tired Thrift",
+    "address": "10 Bedford Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Brooklyn Comic Shop",
+      "321 DeKalb Avenue, Brooklyn, NY"
+    ],
+    "source": "Brooklyn Comic Shop",
+    "address": "321 DeKalb Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Dobbin St. Corner Shop",
+      "310 Graham Avenue, Brooklyn, NY"
+    ],
+    "source": "Dobbin St. Corner Shop",
+    "address": "310 Graham Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Ruth's Place Antiques",
+      "1410 East 64th Street, Brooklyn, NY 11234"
+    ],
+    "source": "Ruth's Place Antiques",
+    "address": "1410 East 64th Street, Brooklyn, NY 11234, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "L Train Vintage (Flushing Ave)",
+      "1053 Flushing Avenue, Brooklyn, NY 11237"
+    ],
+    "source": "Bushwick",
+    "address": "1053 Flushing Avenue, Brooklyn, NY 11237, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Eclectic Collectibles",
+      "285 Metropolitan Avenue, Brooklyn, NY 11211"
+    ],
+    "source": "Eclectic Collectibles",
+    "address": "285 Metropolitan Avenue, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Joseph Koch Inc. Comic Book Warehouse",
+      "206 41st Street, Brooklyn, NY 11232"
+    ],
+    "source": "Joseph Koch Inc. Comic Book Warehouse",
+    "address": "206 41st Street, Brooklyn, NY 11232, USA",
+    "goods": [
+      "Books/Media",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Fresh Kills",
+      "68 34th Street, Brooklyn, NY 11232"
+    ],
+    "source": "Fresh Kills",
+    "address": "68 34th Street, New York, NY 11232, USA",
+    "goods": [
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Candy Colored Girl",
+      "1084 Bedford Avenue, Brooklyn, NY"
+    ],
+    "source": "Candy Colored Girl",
+    "address": "1084 Bedford Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Buffalo Exchange (Boerum Hill)",
+      "109 Boerum Pl, Brooklyn, NY 11201"
+    ],
+    "source": "Boerum Hill",
+    "address": "109 Boerum Pl, Brooklyn, NY 11201, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Select Vintage",
+      "190 Wilson Avenue, Brooklyn, NY"
+    ],
+    "source": "Select Vintage",
+    "address": "190 Wilson Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Superior Elevation",
+      "616 Grand Street, Brooklyn, NY"
+    ],
+    "source": "Superior Elevation",
+    "address": "616 Grand Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Awoke Vintage (Williamsburg)",
+      "132 North 5th Street, Brooklyn, NY"
+    ],
+    "source": "Williamsburg",
+    "address": "132 North 5th Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Eco Brooklyn",
+      "22 2nd Street, Brooklyn, NY 11231"
+    ],
+    "source": "Eco Brooklyn",
+    "address": "22 2nd Street, Brooklyn, NY 11231, USA",
+    "goods": [
+      "Building Products"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Fernande Valme Ministries",
+      "1120 Flatbush Avenue, Brooklyn, NY 11226"
+    ],
+    "source": "Fernande Valme Ministries",
+    "address": "1120 Flatbush Avenue, Brooklyn, NY 11226, USA",
+    "goods": [
+      "Food/Beverage"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Sterling Place (7th Ave)",
+      "352 7th Avenue, Brooklyn, NY 11215"
+    ],
+    "source": "Sterling Place",
+    "address": "352 7th Avenue, Brooklyn, NY 11215, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "NYC Seventh Day Baptist Church",
+      "1904 Fulton Street, Brooklyn, NY"
+    ],
+    "source": "NYC Seventh Day Baptist Church",
+    "address": "1904 Fulton Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media",
+      "Cleaning Products",
+      "Clothing/Personal Accessories",
+      "Food/Beverage",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Le Grand Strip",
+      "197 Grand Street, Brooklyn, NY 11211"
+    ],
+    "source": "Le Grand Strip",
+    "address": "197 Grand Street, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Earwax Records",
+      "167 North 9th Street, Brooklyn, NY"
+    ],
+    "source": "Earwax Records",
+    "address": "167 North 9th Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Miles Culture",
+      "717 Nostrand Avenue, Brooklyn, NY"
+    ],
+    "source": "Miles Culture",
+    "address": "717 Nostrand Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Retrofret Vintage Guitars",
+      "233 Butler St, Brooklyn, NY 11217"
+    ],
+    "source": "Retrofret Vintage Guitars",
+    "address": "233 Butler St, Brooklyn, NY 11217, USA",
+    "goods": [
+      "Musical Instruments"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "L Train Vintage (Dekalb Ave)",
+      "1377 Dekalb Avenue, Brooklyn, NY"
+    ],
+    "source": "Bushwick Dekalb",
+    "address": "1377 Dekalb Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Dobbin St. Outpost",
+      "1033 Flushing Avenue, Brooklyn, NY"
+    ],
+    "source": "Dobbin St. Outpost",
+    "address": "1033 Flushing Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Mahps Vintage",
+      "110A Nassau Avenue, Brooklyn, NY"
+    ],
+    "source": "Mahps Vintage",
+    "address": "110A Nassau Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Olive's Very Vintage",
+      "434 Court Street, Brooklyn, NY 11231"
+    ],
+    "source": "Olive's Very Vintage",
+    "address": "434 Court Street, NY, New York 11231, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Arts/Crafts"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Slope Vintage",
+      "71 5th Avenue, Brooklyn, NY"
+    ],
+    "source": "Slope Vintage",
+    "address": "71 5th Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Le Point Value (Pitkin Ave)",
+      "2335 Pitkin Avenue, Brooklyn, NY"
+    ],
+    "source": "East New York",
+    "address": "2335 Pitkin Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "LEGACY",
+      "247 Water Street, Brooklyn, NY"
+    ],
+    "source": "LEGACY",
+    "address": "247 Water Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Aileen's Thrift Store",
+      "1071 39th Street, Brooklyn, NY 11219"
+    ],
+    "source": "Aileen's Thrift Store",
+    "address": "1071 39th Street, Brooklyn, NY 11219, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Household Furniture/Furnishings",
+      "Kitchen Items",
+      "Footwear",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Mobile Pantry Gowanus",
+      "236 Hoyt Street, Brooklyn, NY 11217"
+    ],
+    "source": "Mobile Pantry Gowanus",
+    "address": "236 Hoyt Street, Brooklyn, NY 11217, USA",
+    "goods": [
+      "Food/Beverage"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "9 To 5 Vintage",
+      "130 Grand Street, Brooklyn, NY"
+    ],
+    "source": "9 To 5 Vintage",
+    "address": "130 Grand Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Baby Care",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Record & Tape Center",
+      "439 5th Avenue, Brooklyn, NY 11215"
+    ],
+    "source": "Record & Tape Center",
+    "address": "439 5th Avenue, Brooklyn, NY 11215, USA",
+    "goods": [
+      "Books/Media",
+      "Electronics"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "fork + pencil",
+      "18 Bergen Street, Brooklyn, NY 11201"
+    ],
+    "source": "fork + pencil",
+    "address": "18 Bergen Street, Brooklyn, NY 11201, USA",
+    "goods": [
+      "Books/Media",
+      "Household Furniture/Furnishings",
+      "Kitchen Items",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Byas & Leon",
+      "404 Tompkins Avenue, Brooklyn, NY"
+    ],
+    "source": "Byas & Leon",
+    "address": "404 Tompkins Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Arbor Vitae Vintage Clothing",
+      "309 Bedford Ave, Brooklyn, NY 11211"
+    ],
+    "source": "Arbor Vitae Vintage Clothing",
+    "address": "309 Bedford Ave, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Brooklyn Kuriosities",
+      "3502 Church Avenue, Brooklyn, NY 11203"
+    ],
+    "source": "Brooklyn Kuriosities",
+    "address": "3502 Church Avenue, Brooklyn, NY 11203, USA",
+    "goods": [
+      "Books/Media",
+      "Clothing/Personal Accessories",
+      "Musical Instruments",
+      "Footwear",
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Marche Rue Dix",
+      "1453 Bedford Avenue, Brooklyn, NY"
+    ],
+    "source": "Marche Rue Dix",
+    "address": "1453 Bedford Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Bicycle Station",
+      "171 Park Avenue, Brooklyn, NY 11205"
+    ],
+    "source": "Bicycle Station",
+    "address": "171 Park Avenue, Brooklyn, NY 11205, USA",
+    "goods": [
+      "Sports Equipment"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Beacon's Closet (Park Slope)",
+      "92 5th Ave, Brooklyn, NY 11217"
+    ],
+    "source": "Beacon's Closet",
+    "address": "92 5th Ave, Brooklyn, NY 11217, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Met Council Food Distribution Center",
+      "5361 Preston Ct, Brooklyn, NY"
+    ],
+    "source": "Met Council Food Distribution Center",
+    "address": "5361 Preston Ct, Brooklyn, NY, USA",
+    "goods": [
+      "Food/Beverage"
+    ],
+    "note": "Please call in advance to make an appointment for pick-up."
+  },
+  {
+    "branch": [
+      "Bulletproof Comix",
+      "2178 Nostrand Avenue, Brooklyn, NY 11210"
+    ],
+    "source": "Bulletproof Comix",
+    "address": "2178 Nostrand Avenue, Brooklyn, NY 11210, USA",
+    "goods": [
+      "Books/Media",
+      "Toys/Games",
+      "Sports Equipment"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Haven Cycles",
+      "1546 Dekalb Ave, Brooklyn, NY 11237"
+    ],
+    "source": "Haven Cycles",
+    "address": "1546 Dekalb Ave, Brooklyn, NY 11237, USA",
+    "goods": [
+      "Sports Equipment"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Foyer Vintage",
+      "80 Bond Street, Brooklyn, NY 11217"
+    ],
+    "source": "Foyer Vintage",
+    "address": "80 Bond Street, Brooklyn, NY 11217, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Green Village Used Furniture & Clothing",
+      "276 Starr Street, Brooklyn, NY 11237"
+    ],
+    "source": "Green Village Used Furniture & Clothing",
+    "address": "276 Starr Street, Brooklyn, NY 11237, USA",
+    "goods": [
+      "Books/Media",
+      "Clothing/Personal Accessories",
+      "Electronics",
+      "Household Furniture/Furnishings",
+      "Kitchen Items",
+      "Office Furniture/Furnishings",
+      "Footwear",
+      "Sports Equipment"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Brooklyn Reclamation",
+      "676 Driggs Ave, Brooklyn, NY 11211"
+    ],
+    "source": "Brooklyn Reclamation",
+    "address": "676 Driggs Ave, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "BLK MKT Vintage",
+      "465 Marcus Garvey Boulevard, Brooklyn, NY"
+    ],
+    "source": "BLK MKT Vintage",
+    "address": "465 Marcus Garvey Boulevard, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media",
+      "Clothing/Personal Accessories",
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Co-op 87 Records",
+      "87 Guernsey Street, Brooklyn, NY 11222"
+    ],
+    "source": "Co-op 87 Records",
+    "address": "87 Guernsey Street, Brooklyn, NY 11222, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Collier West",
+      "377A Atlantic Avenue, Brooklyn, NY 11217"
+    ],
+    "source": "Collier West",
+    "address": "377A Atlantic Avenue, Brooklyn, NY 11217, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Holler and Squall",
+      "119 Atlantic Avenue, Brooklyn, NY 11201"
+    ],
+    "source": "Holler and Squall",
+    "address": "119 Atlantic Avenue, Brooklyn, NY 11201, USA",
+    "goods": [
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Spoonbill & Sugartown, Booksellers",
+      "218 Bedford Avenue, Brooklyn, NY 11249"
+    ],
+    "source": "Spoonbill & Sugartown, Booksellers",
+    "address": "218 Bedford Avenue, Brooklyn, NY 11249, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Adaptations",
+      "109 Franklin Street, Brooklyn, NY"
+    ],
+    "source": "Adaptations",
+    "address": "109 Franklin Street, Brooklyn, NY, USA",
+    "goods": [
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Urban Jungle",
+      "120 Knickerbocker Avenue, Brooklyn, NY 11237"
+    ],
+    "source": "Urban Jungle",
+    "address": "120 Knickerbocker Avenue, Brooklyn, NY 11237, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Donation site (mikesmcm.com)",
+      "161 Decatur St, Brooklyn, NY 11233"
+    ],
+    "source": "",
+    "address": "161, Decatur St, New York, NY, 11233, USA",
+    "goods": [
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "All Kinda Furniture",
+      "6209 5th Avenue, Brooklyn, NY 11220"
+    ],
+    "source": "All Kinda Furniture",
+    "address": "6209 5th Avenue, Brooklyn, NY 11220, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Plus BKLYN",
+      "490 Metropolitan Avenue, Brooklyn, NY"
+    ],
+    "source": "Plus BKLYN",
+    "address": "490 Metropolitan Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Coney Island Bakery & Restaurant Equipment",
+      "652 Coney Island Ave, Brooklyn, NY 11218"
+    ],
+    "source": "Coney Island Bakery & Restaurant Equipment",
+    "address": "652 Coney Island Ave, Brooklyn, NY 11218, USA",
+    "goods": [
+      "Appliances"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Le Point Value (Clarkson Ave)",
+      "321 Clarkson Avenue, Brooklyn, NY"
+    ],
+    "source": "Prospect Lefferts Gardens",
+    "address": "321 Clarkson Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "28 Scott",
+      "28 Scott Avenue, Brooklyn, NY"
+    ],
+    "source": "28 Scott",
+    "address": "28 Scott Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Jackmili",
+      "239 Kingston Avenue, Brooklyn, NY 11213"
+    ],
+    "source": "Jackmili",
+    "address": "239 Kingston Avenue, Brooklyn, NY 11213, USA",
+    "goods": [
+      "Books/Media",
+      "Clothing/Personal Accessories",
+      "Electronics",
+      "Household Furniture/Furnishings",
+      "Kitchen Items",
+      "Footwear",
+      "Sports Equipment",
+      "Tools/Equipment"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Bklyn Classic",
+      "1095 Flushing Avenue, Brooklyn, NY"
+    ],
+    "source": "Bklyn Classic",
+    "address": "1095 Flushing Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "NCFJE",
+      "824 Eastern Parkway, Brooklyn, NY 11213"
+    ],
+    "source": "NCFJE",
+    "address": "824 Eastern Parkway, Brooklyn, NY 11213, USA",
+    "goods": [
+      "Food/Beverage"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Music Matters",
+      "413 7th Avenue, Brooklyn, NY 11215"
+    ],
+    "source": "Music Matters",
+    "address": "413 7th Avenue, Brooklyn, NY 11215, USA",
+    "goods": [
+      "Books/Media",
+      "Musical Instruments"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "T-Pop Shop",
+      "142 Grand Street, Brooklyn, NY"
+    ],
+    "source": "T-Pop Shop",
+    "address": "142 Grand Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Sterling Place (Atlantic Ave)",
+      "363 Atlantic Avenue, Brooklyn, NY 11217"
+    ],
+    "source": "Sterling Place",
+    "address": "363 Atlantic Avenue, Brooklyn, NY 11217, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Black Gold",
+      "461 Court Street, Brooklyn, NY"
+    ],
+    "source": "Black Gold",
+    "address": "461 Court Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "PopFuzz",
+      "123 Wythe Avenue, Brooklyn, NY"
+    ],
+    "source": "PopFuzz",
+    "address": "123 Wythe Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Masbia of Flatbush",
+      "1372 Coney Island Avenue, Brooklyn, NY 11230"
+    ],
+    "source": "Masbia Of Flatbush",
+    "address": "1372 Coney Island Avenue, Brooklyn, NY 11230, USA",
+    "goods": [
+      "Food/Beverage"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "About Glamour",
+      "310 Grand Street, Brooklyn, NY"
+    ],
+    "source": "About Glamour",
+    "address": "310 Grand Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Antoinette",
+      "119 Grand Street, Brooklyn, NY 11249"
+    ],
+    "source": "Antoinette",
+    "address": "119 Grand Street, Brooklyn, NY 11249, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Stella Dallas Living",
+      "281 North 6th Street, Brooklyn, NY 11211"
+    ],
+    "source": "Stella Dallas Living",
+    "address": "281 North 6th Street, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Bedford Galleries",
+      "1167 Bedford Avenue, Brooklyn, NY 11216"
+    ],
+    "source": "Bedford Galleries",
+    "address": "1167 Bedford Avenue, Brooklyn, NY 11216, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Copper and Plaid",
+      "655 Manhattan Avenue, Brooklyn, NY 11222"
+    ],
+    "source": "Copper and Plaid",
+    "address": "655 Manhattan Avenue, Brooklyn, NY 11222, USA",
+    "goods": [
+      "Household Furniture/Furnishings",
+      "Kitchen Items"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Yesterday's News",
+      "428 Court Street, Brooklyn, NY 11231"
+    ],
+    "source": "Yesterday's News",
+    "address": "428 Court Street, Brooklyn, NY 11231, USA",
+    "goods": [
+      "Household Furniture/Furnishings"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Le Point Value (Flushing Ave)",
+      "1081 Flushing Avenue, Brooklyn, NY"
+    ],
+    "source": "Bushwick Flushing Ave",
+    "address": "1081 Flushing Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear",
+      "Household Furniture/Furnishings",
+      "Toys/Games"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Regeneration",
+      "66 North 7th Street, Brooklyn, NY"
+    ],
+    "source": "Regeneration",
+    "address": "66 North 7th Street, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories",
+      "Footwear"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Almost Ready Records",
+      "135 Huntington Street, Brooklyn, NY"
+    ],
+    "source": "Almost Ready Records",
+    "address": "135 Huntington Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Finn Vintage",
+      "210 Irving Avenue, Brooklyn, NY"
+    ],
+    "source": "Finn Vintage",
+    "address": "210 Irving Avenue, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Better Read Than Dead & Burly Coffee",
+      "90 Kosciuszko Street, Brooklyn, NY"
+    ],
+    "source": "Better Read Than Dead & Burly Coffee",
+    "address": "90 Kosciuszko Street, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Rock and Roll Supplies",
+      "176 Bushwick Avenue, Brooklyn, NY 11206"
+    ],
+    "source": "Rock and Roll Supplies",
+    "address": "176 Bushwick Avenue, Brooklyn, NY 11206, USA",
+    "goods": [
+      "Musical Instruments"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Brooklyn Bike Peddler",
+      "636 Lorimer Street, Brooklyn, NY 11211"
+    ],
+    "source": "Brooklyn Bike Peddler",
+    "address": "636 Lorimer Street, Brooklyn, NY 11211, USA",
+    "goods": [
+      "Sports Equipment"
+    ],
+    "note": ""
+  },
+  {
+    "branch": [
+      "Avanse Ayiti",
+      "4517 Avenue D, Brooklyn, NY"
+    ],
+    "source": "Avanse Ayiti",
+    "address": "4517 Avenue D, Brooklyn, NY, USA",
+    "goods": [
+      "Books/Media"
+    ],
+    "note": "Pick up only. We pick up on Tuesdays and Thursdays only.  Please call to schedule a time. We do not accept textiles (bedding, curtains, rugs, clothing, etc.)"
+  },
+  {
+    "branch": [
+      "Lulu Vintage",
+      "438 Marcus Garvey Boulevard, Brooklyn, NY"
+    ],
+    "source": "Lulu Vintage",
+    "address": "438 Marcus Garvey Boulevard, Brooklyn, NY, USA",
+    "goods": [
+      "Clothing/Personal Accessories"
+    ],
+    "note": ""
+  }
+]

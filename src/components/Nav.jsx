@@ -27,7 +27,7 @@ export default function Nav({ tab, sub, onTab, theme, onToggleTheme }) {
       <header className="topbar">
         <button className="brand" onClick={() => go('home')}>
           <span className="logo3" aria-hidden="true"><i /><i /><i /></span>
-          Sort It <span className="tag">Brooklyn pilot</span>
+          Sort It
         </button>
 
         <nav className="tabs-desktop" aria-label="Main">

@@ -1,9 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
-import { publicSearchItems } from '../data/publicElectronics'
-import { catalog, journeyMatches, suggestItems } from '../data/disposal'
-
-const allItems = catalog.items.length ? catalog.items : publicSearchItems
+import { guideItems, journeyMatches, requestedMethodFor, suggestItems } from '../data/disposal'
 
 // "Which item do you have?" pop-up, shown when a search matches several items.
 function ChooseItem({ query, options, onPick, onClose }) {
@@ -40,22 +37,35 @@ export default function ItemSearch({ initial = '', placeholder, className = 'sea
   const [active, setActive] = useState(-1)     // highlighted suggestion (arrow keys)
   const [choices, setChoices] = useState(null) // options for the pop-up
   const listId = useId()
-  const suggestions = useMemo(() => suggestItems(allItems, q), [q])
+  const suggestions = useMemo(() => suggestItems(guideItems, q), [q])
   const showList = open && suggestions.length > 0
+  useEffect(() => {
+    if (showList && active >= 0) document.getElementById(listId + '-' + active)?.scrollIntoView({ block: 'nearest' })
+  }, [active, listId, showList])
 
-  const pick = item => { setOpen(false); setChoices(null); setQ(item.name); onResult(item.name, item.id) }
+  const pick = item => {
+    const query = choices?.query || q.trim()
+    setOpen(false)
+    setChoices(null)
+    setQ(item.name)
+    onResult(requestedMethodFor(query) ? query : item.name, item.id)
+  }
   const find = value => {
     const text = value.trim()
     if (!text) return
     setOpen(false)
-    const { item, options } = journeyMatches(text, allItems)
+    if (text.length === 1) {
+      if (suggestions.length) setChoices({ query: text, options: suggestions })
+      return
+    }
+    const { item, options } = journeyMatches(text, guideItems)
     if (item) onResult(text, item.id)
     else if (options.length > 1) setChoices({ query: text, options })
     else onResult(text, null)
   }
 
   function onKeyDown(event) {
-    if (!showList) return
+    if (!showList || event.nativeEvent.isComposing) return
     if (event.key === 'ArrowDown') { event.preventDefault(); setActive(i => (i + 1) % suggestions.length) }
     else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(i => (i <= 0 ? suggestions.length : i) - 1) }
     else if (event.key === 'Escape') setOpen(false)
@@ -71,14 +81,14 @@ export default function ItemSearch({ initial = '', placeholder, className = 'sea
             role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
             aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
             onChange={event => { setQ(event.target.value); setOpen(true); setActive(-1) }}
-            onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKeyDown} />
-          <button type="submit" disabled={q.trim().length < 2}>Find out</button>
+            onFocus={() => { setOpen(true); setActive(-1) }} onBlur={() => setOpen(false)} onKeyDown={onKeyDown} />
+          <button type="submit" disabled={!q.trim() || (q.trim().length === 1 && !suggestions.length)}>Find out</button>
         </form>
         {showList && (
           <ul className="suggest" id={listId} role="listbox">
             {suggestions.map((item, i) => (
               <li key={item.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
-                className={i === active ? 'on' : ''} onMouseDown={event => { event.preventDefault(); pick(item) }} onMouseEnter={() => setActive(i)}>
+                className={i === active ? 'on' : ''} onMouseDown={event => event.preventDefault()} onClick={() => pick(item)} onMouseEnter={() => setActive(i)}>
                 <b>{item.name}</b><span>{item.subcategory || item.cat}</span>
               </li>
             ))}

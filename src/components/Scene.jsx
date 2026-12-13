@@ -22,10 +22,23 @@ const MID = row(7, 600, W, 40, 72, 110, 220)
 const NEAR = row(11, 0, W, 44, 84, 26, 58)
 const ESB = { x: 842, w: 56, h: 210, i: 3 }   // Empire State-style tower base
 
-const STARS = Array.from({ length: 46 }, (_, i) => {
-  const r = rng(100 + i)
-  return { x: Math.round(r() * 1200), y: Math.round(r() * 300), r: +(0.8 + r() * 1.5).toFixed(1), d: (r() * 4).toFixed(1) }
-})
+// Adjacent seeds gave nearly identical first draws, stacking the stars in one stripe.
+// Spread positions across the sky while keeping the original radius and twinkle phase.
+function nightSky() {
+  const position = rng(853)
+  const stars = []
+  while (stars.length < 46) {
+    const x = 10 + Math.round(position() * 1180)
+    const y = 8 + Math.round(position() * 284)
+    if (Math.hypot(x - 1000, y - 110) < 80 || stars.some(s => Math.hypot(x - s.x, y - s.y) < 54)) continue
+    const r = rng(100 + stars.length)
+    r()
+    r()
+    stars.push({ x, y, r: +(0.8 + r() * 1.5).toFixed(1), d: (r() * 4).toFixed(1) })
+  }
+  return stars
+}
+const STARS = nightSky()
 const CLOUDS = [
   { y: 90, s: 1, dur: 90, delay: -20 }, { y: 170, s: 0.7, dur: 120, delay: -70 },
   { y: 55, s: 0.55, dur: 150, delay: -110 }, { y: 240, s: 0.9, dur: 100, delay: -45 },

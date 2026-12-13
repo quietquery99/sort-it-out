@@ -1,28 +1,13 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check } from 'lucide-react'
 import { SITES } from '../data/sites'
 import { LAYERS } from '../data/layers'
-import ONE_OFF from '../data/events.json'
+import { datedEvents, safeEvents, eventNames } from '../data/eventCalendar'
+import { nyToday } from '../data/zones'
 import { directionsUrl, distMiles } from '../lib/geo'
 import ZIPS from '../data/nyc-zips.json'   // center point of each NYC ZIP code (US Census 2024)
 
-// The Events calendar. It has two kinds of events:
-//
-// 1. REPEATING drop-offs, worked out from the map's sites. Any site with a `schedule`
-//    (made by scripts/schedule.mjs from DSNY's food scrap data) shows up on its days.
-//    Nothing to maintain here: `npm run data` keeps them current.
-//
-// 2. ONE-TIME events (a SAFE disposal day, an e-waste event, a swap) written in
-//    src/data/events.json. Each one looks like this (JSON can't have comments, so the example is here):
-//      {
-//        "name": "SAFE Disposal Event",
-//        "date": "2026-12-06",           <- year-month-day
-//        "start": "10:00", "end": "16:00", <- 24-hour time; leave out if unknown
-//        "layer": "safe",                <- a category from layers.js (sets the color)
-//        "address": "...", "borough": "Brooklyn", "nta": "Park Slope",
-//        "lat": 40.67, "lng": -73.98,    <- optional, used for directions
-//        "accepts": "...", "website": "https://..."
-//      }
+const icons = { '': CalendarDays, safe: ShieldCheck, ecycle: Monitor, compost: Leaf, repair: Wrench, workshop: GraduationCap }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -54,12 +39,13 @@ function eventsOn(date) {
   const repeating = REPEATING.filter(s => happensOn(s.schedule, date)).map(s => ({
     ...s, id: `${s.id}-${k}`, start: s.schedule.start, end: s.schedule.end, repeats: true,
   }))
-  const once = ONE_OFF.filter(e => e.date === k).map((e, i) => ({ id: `event-${k}-${i}`, layer: 'repair', ...e }))
+  const once = datedEvents.filter(e => e.date === k)
   return [...repeating, ...once].sort((a, b) => (a.start || '99').localeCompare(b.start || '99'))
 }
 
 export default function Events() {
-  const today = new Date()
+  const today = nyToday()
+  const [type, setType] = useState('')
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))   // first day of the month shown
   const [day, setDay] = useState(key(today))   // the date picked
   const [borough, setBorough] = useState('')
@@ -71,9 +57,24 @@ export default function Events() {
   const zipError = zipText.length === 5 && !ZIPS[zipText] ? 'That doesn’t look like an NYC ZIP code.' : ''
 
   const miles = e => (home && e.lat ? distMiles(home, [e.lat, e.lng]) : null)
-  const keep = e => home
+  const inArea = e => home
     ? e.lat != null && miles(e) <= radius
     : (!borough || e.borough === borough) && (!nta || e.nta === nta)
+
+  const keep = e => (!type || type === e.layer) && inArea(e)
+  const upcoming = datedEvents.find(e => e.date >= key(today) && keep(e))
+
+  function jumpTo(date) {
+    const d = new Date(date + 'T12:00')
+    setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
+    setDay(date)
+  }
+
+  function chooseType(id) {
+    setType(id)
+    const matches = datedEvents.filter(e => (!id || e.layer === id) && inArea(e))
+    jumpTo((matches.find(e => e.date >= key(today)) || matches.at(-1))?.date || key(today))
+  }
 
   function enterZip(value) {
     const digits = value.replace(/\D/g, '').slice(0, 5)
@@ -83,7 +84,7 @@ export default function Events() {
   }
 
   // Dropdown choices come from the events themselves. Neighborhoods only list the chosen borough's.
-  const all = useMemo(() => [...REPEATING, ...ONE_OFF], [])
+  const all = useMemo(() => [...REPEATING, ...datedEvents], [])
   const boroughs = [...new Set(all.map(e => e.borough).filter(Boolean))].sort()
   const ntas = [...new Set(all.filter(e => !borough || e.borough === borough).map(e => e.nta).filter(Boolean))].sort()
 
@@ -98,17 +99,39 @@ export default function Events() {
         return { date, k: key(date), n: eventsOn(date).filter(keep).length }
       }),
     ]
-  }, [month, borough, nta, zip, radius])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [month, borough, nta, zip, radius, type])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const picked = new Date(day + 'T00:00')
   const list = eventsOn(picked).filter(keep).map(e => ({ ...e, miles: miles(e) }))
   if (home) list.sort((a, b) => a.miles - b.miles)
-  const step = n => setMonth(m => new Date(m.getFullYear(), m.getMonth() + n, 1))
+  function step(n) {
+    const first = key(new Date(month.getFullYear(), month.getMonth() + n, 1))
+    jumpTo(datedEvents.find(e => e.date.startsWith(first.slice(0, 7)) && keep(e))?.date || first)
+  }
 
   return (
     <section>
-      <h1 className="page-h">Waste Drop-off Events</h1>
-      <p className="muted">Food scrap drop-offs and other collection events in NYC. Pick a day to see what’s going on near you!.</p>
+      <h1 className="page-h">Waste & reuse events</h1>
+      <p className="muted">Select an event type or a day on the calendar. Times are local to NYC. Check the organizer’s page before you go.</p>
+      <div className="filter-panel">
+        <div className="filter-caption"><strong>Event type</strong></div>
+        <div className="cats filter-toggles" role="group" aria-label="Event type">
+          {Object.entries(eventNames).map(([id, label]) => {
+            const Icon = type === id ? Check : icons[id]
+            return <button key={id} className={'chip' + (type === id ? ' on' : '')} aria-pressed={type === id}
+              onClick={() => chooseType(id)}><Icon aria-hidden="true" />{label}</button>
+          })}
+        </div>
+        {type === 'safe' && <div className="safe-dates">
+          <p role="status">No upcoming DSNY SAFE dates have been announced. <a href={safeEvents[0].website} target="_blank" rel="noreferrer">Check DSNY for 2027 updates</a>.</p>
+          <b>Past events · Fall 2026</b>
+          <div className="cats filter-toggles" role="group" aria-label="Past SAFE dates">
+            {safeEvents.map(e => <button className={'chip' + (day === e.date && keep(e) ? ' on' : '')} key={e.id}
+              aria-pressed={day === e.date && keep(e)} onClick={() => { enterZip(''); setBorough(''); setNta(''); jumpTo(e.date) }}>
+              {e.borough} · {new Date(e.date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            </button>)}
+          </div>
+        </div>}
 
       {/* Type a ZIP code to see only events near it, closest first. */}
       <div className="zip-search">
@@ -126,7 +149,7 @@ export default function Events() {
         {zipText && <button className="linkish" onClick={() => enterZip('')}>Clear</button>}
       </div>
       <p id="zip-help" className={zipError ? 'warn small' : 'muted small'} role="status">
-        {zipError || (home ? `Showing events within ${radius} ${radius === 1 ? 'mile' : 'miles'} of ${zip}, closest first.` : 'Or browse by area:')}
+        {zipError || (home ? `Showing events within ${radius} ${radius === 1 ? 'mile' : 'miles'} of ${zip}, closest first. Online events and sites without coordinates are excluded.` : 'Or browse by area:')}
       </p>
 
       {!home && <div className="bar2">
@@ -140,6 +163,10 @@ export default function Events() {
         </select>
       </div>}
 
+      {upcoming && upcoming.date !== day && <button className="btn" onClick={() => jumpTo(upcoming.date)}>
+        Next event · {new Date(upcoming.date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}<ChevronRight size={18} />
+      </button>}
+      </div>
       {/* Two columns: the calendar stays put on the left, the day's events scroll on the right. */}
       <div className="cal-layout">
       <div className="cal">
@@ -151,7 +178,7 @@ export default function Events() {
         <div className="cal-grid">
           {WEEKDAYS.map(w => <span key={w} className="cal-wd">{w}</span>)}
           {cells.map((c, i) => !c ? <span key={i} /> : (
-            <button key={c.k} onClick={() => setDay(c.k)}
+            <button key={c.k} onClick={() => setDay(c.k)} aria-pressed={day === c.k}
               className={'cal-day' + (c.k === day ? ' on' : '') + (c.k === key(today) ? ' today' : '') + (c.k < key(today) ? ' past' : '')}
               aria-label={`${c.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}: ${c.n} event${c.n === 1 ? '' : 's'}`}>
               <span>{c.date.getDate()}</span>
@@ -161,26 +188,27 @@ export default function Events() {
         </div>
       </div>
 
-      <div className="cal-list">
-      <h2 className="cal-title">{picked.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
+      <div className="cal-list" key={day} aria-live="polite">
+      <h2 className="cal-title">{picked.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{day < key(today) && ' · Past'}</h2>
       {!list.length && <p className="muted">Nothing on this day{home ? ` within ${radius} ${radius === 1 ? 'mile' : 'miles'}. Try a bigger distance or another day.` : borough || nta ? ' here. Try another neighborhood or day.' : '.'}</p>}
       <div className="cal-cards">
         {list.map(e => (
           <div key={e.id} className="vcard" style={{ '--c': LAYERS[e.layer]?.color || 'var(--accent)' }}>
             <span className="vbadge"><Clock size={14} aria-hidden="true" />{e.start ? `${ampm(e.start)} – ${ampm(e.end)}` : 'See hours'}</span>
             <b>{e.name}</b>
-            <span className="muted small"><MapPin size={13} aria-hidden="true" /> {e.nta ? `${e.nta}, ${e.borough}` : e.borough}{e.miles != null && ` · ${e.miles.toFixed(1)} mi away`}</span>
+            <span className="muted small"><MapPin size={13} aria-hidden="true" /> {e.online ? 'Online' : e.nta ? `${e.nta}, ${e.borough}` : e.borough}{e.miles != null && ` · ${e.miles.toFixed(1)} mi away`}</span>
             {e.address && <span className="small">{e.address}</span>}
             {!e.start && e.hours && <span className="small">{e.hours}</span>}
             {e.accepts && <span className="small">{e.accepts}</span>}
-            <span className="muted small">{LAYERS[e.layer]?.name}{e.repeats ? (e.schedule.nth ? ' · repeats monthly' : ' · repeats weekly') : ''}</span>
+            <span className="muted small">{eventNames[e.layer] || LAYERS[e.layer]?.name}{e.repeats ? (e.schedule.nth ? ' · repeats monthly' : ' · repeats weekly') : ''}</span>
             <div className="actions">
-              {(e.lat || e.address) && (
+              {day >= key(today) && (e.lat || e.address) && (
                 <a className="btn" href={e.lat ? directionsUrl(e) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.address)}`} target="_blank" rel="noreferrer">
                   <Navigation size={14} aria-hidden="true" />Directions
                 </a>
               )}
               {e.website && <a className="btn" href={e.website} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" />Website</a>}
+              {day >= key(today) && e.intakeUrl && <a className="btn" href={e.intakeUrl} target="_blank" rel="noreferrer">Ask about your repair</a>}
             </div>
           </div>
         ))}

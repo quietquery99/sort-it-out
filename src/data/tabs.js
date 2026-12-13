@@ -1,4 +1,4 @@
-import { House, Trash2, Gift, MapPin, CalendarCheck, BookOpen, Landmark } from 'lucide-react'
+import { House, Trash2, MapPin, CalendarCheck, BookOpen, Landmark } from 'lucide-react'
 
 // The tabs. The first five show on the phone bottom bar; the rest go under "More".
 // The Report page has no tab: it opens from the "Report an issue" link at the bottom of Home.
@@ -6,7 +6,6 @@ import { House, Trash2, Gift, MapPin, CalendarCheck, BookOpen, Landmark } from '
 export const TABS = [
   { id: 'home',   label: 'Home',     Icon: House },
   { id: 'sort',   label: 'Disposal', Icon: Trash2 },
-  { id: 'donate', label: 'Donate',   Icon: Gift },
   { id: 'map',    label: 'Map',      Icon: MapPin },
   { id: 'events', label: 'Events',   Icon: CalendarCheck },
   { id: 'boards', label: 'Officials', Icon: Landmark },

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import Pickup from './Pickup'
 import { ITEMS } from '../data/items'
 import { STREAMS } from '../data/streams'
-import { DISTRICTS, districtWaste, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
+import { districts } from '../data/zones'
+import { districtWaste, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
 
 /* ---------------- Quick Disposal Check (the game) ---------------- */
 const MAIN = ['org', 'mgp', 'pap', 'ecy', 'don', 'safe']
@@ -69,7 +70,7 @@ const GUIDES = [
 const fmt = n => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: n < 1000 ? 0 : 1 }).format(n).toLowerCase()
 
 // Line chart of a district's monthly curbside tons, from w.history ({ month, total }, oldest first),
-// with the Brooklyn district average for the same months as a dashed line.
+// with the NYC district average for the same months as a dashed line.
 function WasteTrend({ history }) {
   const [hover, setHover] = useState(null)
   if (!history?.length) return null
@@ -90,9 +91,9 @@ function WasteTrend({ history }) {
     <figure className="trend">
       <figcaption>
         <b>Tons collected each month</b> <span className="muted small">{monthName(history[0].month)} to {monthName(history.at(-1).month)}</span>
-        <span className="trend-key small"><i className="k-district" /> This district <i className="k-avg" /> Brooklyn district average</span>
+        <span className="trend-key small"><i className="k-district" /> This district <i className="k-avg" /> NYC district average</span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Monthly curbside waste: ${history.map((h, i) => `${monthName(h.month)} ${fmt(h.total)} tons${avg[i] != null ? `, Brooklyn average ${fmt(avg[i])}` : ''}`).join('; ')}`} onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Monthly curbside waste: ${history.map((h, i) => `${monthName(h.month)} ${fmt(h.total)} tons${avg[i] != null ? `, NYC district average ${fmt(avg[i])}` : ''}`).join('; ')}`} onMouseLeave={() => setHover(null)}>
         {ticks.map(t => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="grid" />
@@ -116,6 +117,7 @@ function WasteTrend({ history }) {
   )
 }
 
+const DISTRICTS = Object.entries(districts).map(([code, d]) => ({ id: code, code, name: d.label }))
 function District() {
   const [id, setId] = useState(DISTRICTS[0].id)
   const d = DISTRICTS.find(x => x.id === id)
@@ -129,7 +131,7 @@ function District() {
         <>
           <div className="big3">
             <div className="vcard" style={{ '--c': '#7A4A27' }}><span className="num">{fmt(w.total)} tons</span><span>of waste collected at the curb in {monthName(w.month)}.</span></div>
-            <div className="vcard" style={{ '--c': '#23904F' }}><span className="num">{w.diversion}%</span><span>of it was recycled or composted. The city could reach 75%.</span></div>
+            <div className="vcard" style={{ '--c': '#23904F' }}><span className="num">{w.diversion}%</span><span>was collected for recycling or composting.</span></div>
             <div className="vcard" style={{ '--c': '#0E8F8F' }}>
               <b>Where it went</b>
               <span>{fmt(w.refuse)} tons trash</span>
@@ -149,8 +151,8 @@ function District() {
 }
 
 const PAGES = {
-  district: { title: 'Your district in numbers.', intro: 'Check out how much waste your community produces every month.' },
-  pickup:   { title: 'Pick Up Times', intro: 'Type your street or neighborhood, or choose your community district. These are sample schedules for the prototype; confirm with DSNY before relying on them.' },
+  district: { title: 'Your district in numbers', intro: 'Check out how much waste your community produces every month.' },
+  pickup:   { title: 'Pick Up Times', intro: 'Find the regular DSNY collection days for your block in any of the five boroughs.' },
   quiz:     { title: 'How well do you know your trash?', intro: 'Six quick questions. Pick the right bin for each item.' },
   guides:   { title: 'Guides', intro: 'Short explainers on sorting, safety and reuse.' },
 }
@@ -164,7 +166,7 @@ export default function Learn({ page = 'district', onPage }) {
       <p className="muted">{PAGES[p].intro}</p>
 
       {p === 'district' && <District />}
-      {p === 'pickup' && <Pickup embedded />}
+      {p === 'pickup' && <Pickup />}
       {p === 'quiz' && <div style={{ maxWidth: 560 }}><Quiz /></div>}
       {p === 'guides' && (
         <div className="guides">

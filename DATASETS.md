@@ -4,7 +4,9 @@ This inventory describes the data bundled with SortItOut NYC and the data collec
 
 ## Home, Disposal and Map
 
-The [production dataset](src/data/disposal.published.json) combines the Waste Knowledge Base v2 and Geospatial Database v1. Home and Disposal share 297 canonical items and 391 disposal rules. Each rule retains its controlled-testing status, official sources and conditions. Of 406 source rules, 15 marked review-required were withheld. Of 310 source items, 13 have no included rule.
+The [municipal guide export](src/data/disposal.published.json) combines the Waste Knowledge Base v2 and Geospatial Database v1. It contains 297 canonical items and 391 disposal rules. Each rule retains its controlled-testing status, official sources and conditions. Of 406 source rules, 15 marked review-required were withheld. Of 310 source items, 13 have no included rule.
+
+On December 12, 2026, the local Home and Disposal guides combined this export, the project’s manual guides, the donation seed and operator policies into 348 items with 445 explicit rules. The [DSNY guidance supplement](src/data/dsnyGuidance.js) adds seven conditional routes and alternatives to 21 prohibited methods. The guide has 1,377 listings including 20 contact-only services. One branch can offer several services.
 
 Map reads 469 publication-eligible facilities and 654 item-rule-to-facility mapping records from the same export. These are mapping records, not 654 distinct facilities. The [public litter basket layer](src/data/baskets.json) contains 20,206 locations.
 
@@ -14,17 +16,59 @@ To reproduce this authorized release from the two source directories:
 python scripts/build-disposal.py path/to/waste_knowledge_base_v2 path/to/geospatial_database_v1/processed --publish-testing
 ```
 
+## Citywide shop directory
+
+The map combines 1,377 guide listings with 4,943 shop listings, 98 electronics locations and 502 textile locations. Matching 58 shared shops, 51 electronics locations and 55 textile locations leaves 6,756 entries. Of these, 6,733 have coordinates. The other 23 are contact-only listings for 20 wheelchair repair services and three programs with no fixed drop-off point. Public litter baskets remain a separate layer.
+
+Of 152 untagged community listings, 137 matched goods offered in the [donateNYC export](https://data.cityofnewyork.us/d/gkgs-za6m). Run `python scripts/import-available-goods.py path/to/donatenyc-city-source.csv` with the December 12 snapshot. [Program and shop sources](src/data/communityListings.js) cover the remaining 15 listings. Find goods uses availability separately from donation intake. Categories can overlap. Counts refer to distinct listings within a filter.
+
+[NYC311](https://portal.311.nyc.gov/article/?kanumber=KA-02007) and [DSNY](https://www.nyc.gov/site/dsny/collection/residents/food-scrap-drop-off.page) support three additional matches to the same 390 Smart Composting Bins for greasy uncoated pizza boxes, food-soiled uncoated paper plates and plant waste. The 1,170 new item and location matches do not add new pins. Bin capacity is not available here.
+
+### Additional drop-offs checked December 12, 2026
+
+- [NYC electronics directory](https://data.cityofnewyork.us/Environment/Electronics-Drop-Off-Locations-in-NYC/wshr-5vic/about_data). Of 104 rows, five municipal locations already appear under DSNY Special Drop-Off. One repeated operator and address was consolidated. The 98 remaining branches are contacts for device and fee checks.
+- [DSNY textile map](https://www.nyc.gov/site/dsny/collection/get-rid-of/clothing-household-fabrics-accessories.page). Its [KML export](https://www.google.com/maps/d/kml?mid=1QL5NnDLbfhRyRc6HiElOe6471fyjaETr&forcekml=1) contained 588 rows. Twelve pins fell outside their listed borough. The remaining 576 rows cover 502 locations and 504 intake records. Keep conditions with each program. Match materials only where explicitly listed. Confirm seasonal collections.
+- [Municipal program matches](src/data/dropOffs.js) add the Bronx textile site and link eligible items to textile bins and special waste sites. The [source policies](src/data/operator-services.js) distinguish [FABSCRAP](https://fabscrap.org/resources) and [Big Reuse](https://bigreuse.org/pages/donate-materials) from general directory contacts. [Ruth’s Refuge](https://ruthsrefuge.org/donate-items) provides appointment details after approval.
+
+Save the [electronics JSON](https://data.cityofnewyork.us/resource/wshr-5vic.json?%24limit=5000) as `nyc-ewaste-wshr-5vic.json` and the textile KML as `dsny-textiles-official.kml` beside `NYC-borough-boundaries.geojson`. Run `python scripts/import-electronics.py path/to/exports` and `python scripts/import-textiles.py path/to/exports`.
+
+The [shop directory](src/data/shop-directory.generated.json) groups 5,267 source records into 4,943 listings. These listings are separate from item-specific acceptance. The repair, secondhand and thrift filters overlap.
+
+The December 12, 2026 snapshot includes [DCWP license records](https://data.cityofnewyork.us/d/w7w3-xahh) for 1,024 electronics and appliance dealers due for renewal and 3,925 active secondhand dealers, 47 [donateNYC](https://data.cityofnewyork.us/d/gkgs-za6m) thrift and consignment listings and 271 locations from [© OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright). The [city borough boundaries](https://data.cityofnewyork.us/d/gthc-hcne) supply missing boroughs. License status reflects the snapshot date.
+
+Run `python scripts/import-shop-directory.py path/to/exports` with the dated repair and secondhand license CSVs, thrift directory CSV, repair and thrift OSM GeoJSON exports and `NYC-borough-boundaries.geojson`. The importer preserves source identifiers and groups records by business ID or normalized name at the same address. A shared coordinate alone does not merge businesses.
+
 ## Directory and events
 
 | Source | Records in the snapshot | Used for |
 | --- | ---: | --- |
 | [NYC Open Data · DSNY Special Waste Drop-off Sites](https://data.cityofnewyork.us/d/242c-ru4i) | 5 | Special waste map pins |
-| [NYC Open Data · Food Scrap Drop-off Locations](https://data.cityofnewyork.us/d/if26-z6xq) | 321 | Compost map pins. The calendar uses 115 locations with parsed recurring schedules. |
-| [Project donation sites spreadsheet](https://docs.google.com/spreadsheets/d/1aYAZ4aoioaOyQ9RGHfQc_KEMndDbQjjIG-cmyv2PRsA/edit#gid=187832181) | 420 | 368 listings categorized primarily as textiles and reuse, and 52 as food donation. Listings can appear in multiple categories. |
+| [NYC Open Data · Food Scrap Drop-off Locations](https://data.cityofnewyork.us/d/if26-z6xq) | 0 in the current directory export | The importer uses this feed for compost pins and recurring events. The separate disposal dataset supplies the guide’s matched compost facilities. |
+| [Project donation sites spreadsheet](https://docs.google.com/spreadsheets/d/1aYAZ4aoioaOyQ9RGHfQc_KEMndDbQjjIG-cmyv2PRsA/edit#gid=187832181) | 421 | 369 listings categorized primarily as textiles and reuse, and 52 as food donation. Listings can appear in multiple categories. |
 | [Sample map pins](src/data/sites.js) | 6 | Prototype examples excluded from the live directory. |
-| [Manual locations](src/data/manual-sites.json) and [one-off events](src/data/events.json) | 0 | Files for adding manually curated locations and one-off events. |
+| [Manual locations](src/data/manual-sites.json) and [one-off events](src/data/events.json) | 0 manual locations, 8 dated events | Five past SAFE events and three Repair Café dates. |
+| [City donation directory](https://data.cityofnewyork.us/d/gkgs-za6m) | 576 retained from 1,514 | 410 new locations and 166 enriched project listings. Source qualifications limit 66 to general material browsing. [Cleaned data](src/data/donatenyc.generated.json) |
+| [Operator repair and buyback policies](src/data/operator-services.js) | 8 branches, 13 item-to-branch links | Laptop and mobile phone repair, adult clothing buyback, and buying desks for books and recorded media. Each link carries branch-specific terms and sources. |
 
-The separate directory snapshot contains 746 imported listings. The directory excludes the six sample pins. Imported locations are stored in [`sites.generated.json`](src/data/sites.generated.json). The public site reads this bundled snapshot when visitors open the map.
+The current directory export contains 426 rows from the donation sheet and the DSNY special waste dataset. The site adds New York Cares coat-drive listings from the seasonal file and reads item-specific facility matches from the disposal dataset. [Directory export](src/data/sites.generated.json) · [Seasonal coat-drive data](src/data/coat-drive.json)
+
+### Add repair, reuse and thrift coverage
+
+Download the full city CSV linked below and run `python scripts/import-donatenyc.py SOURCE.csv --audit donatenyc-cleaning.json` from the repository root. The importer regenerates the city donation JSON and records a disposition for each source row. Each imported branch links to the original city listing by name and address. Source OBJECTIDs can change in a later city export. The project’s December 12 source inventory, borough downloads, method totals and row audit are in the [team document](https://docs.google.com/document/d/1XJBxUg-hPbEuWRATRar32wwgmzvsAapBPg9BBUowjGQ/edit?tab=t.yhs7ke5tuhgm).
+
+1. **Find candidate branches.** Download DSNY’s directory and match the organization and street address against the existing donation sheet. `categoriesaccepted` describes incoming materials. `categoriesavailable` describes goods people can obtain. Read `additionalmaterialinformation` for exceptions and appointment details. [Download the DSNY CSV](https://data.cityofnewyork.us/api/v3/views/gkgs-za6m/export.csv?accessType=DOWNLOAD) · [Directory field examples](https://data.cityofnewyork.us/resource/gkgs-za6m.json)
+2. **Verify the service for the item.** Use Recycle Right NY to find repair businesses and community events. Its locator lists contacts for requesting a bulk export. Confirm the item, restrictions, fees, appointment policy and hours on the branch website. For an event, record its date and venue. For a thrift shop, record separately whether it takes donations, buys from residents, accepts consignments or sells secondhand goods. [NYS Repair Locator](https://recyclerightny.org/repair-locator-map) · [Brooklyn Repair Café calendar](https://www.repaircafe.nyc/upcoming-events) · [Beacon’s Closet buying policy](https://beaconscloset.com/pages/in-store-buy-sell-trade-faqs)
+3. **Attach the evidence to the guide.** Keep the branch address, item ID, method, source URL and date checked together. Reuse the existing listing when a branch provides more than one service. The wheelchair repair rule illustrates how to link an item to its shops. A listing with a street address can offer directions while its map coordinates are being verified. [Item rule example](src/data/manual-items.js) · [Repair shop records](src/data/repair-shops.js)
+
+## Events and pickup schedules
+
+The December 12, 2026 calendar snapshot has 425 dated listings. The [DSNY SAFE archive](https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page) has five fall 2026 events. DSNY had no 2027 dates posted. [Brooklyn Repair Café](https://www.repaircafe.nyc/upcoming-events) and [Repair Café El Barrio](https://www.repaircafeelbarrio.org/calendar/) supply three dates. Review these entries in [events.json](src/data/events.json) when organizers publish new dates.
+
+The [LES Ecology Center](https://www.lesecologycenter.org/calendar/) published 418 listings from December 12, 2026 through June 30, 2027. We included 403 food scrap drop-offs, nine electronics recycling events and five workshops or talks. One tree walk was out of scope. Save all pages of the [calendar export](https://www.lesecologycenter.org/wp-json/tribe/events/v1/events?start_date=2026-12-12&end_date=2027-06-30&per_page=50&page=1) as `les-2027-1.json`, `les-2027-2.json`, etc. in a dedicated export directory with the NYC borough boundaries. Run `python scripts/import-events.py path/to/exports`. The importer keeps exact New York dates and source URLs. Distance filters use [Census ZIP area centers](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html) and exclude online sessions and sites without coordinates.
+
+Download [DSNY frequencies](https://services.arcgis.com/uKN48PkxmWiqJM9q/ArcGIS/rest/services/DSNY_Frequencies_OFFICIAL/FeatureServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson) as `dsny-frequencies.geojson` and [DCP district labels](https://data.cityofnewyork.us/resource/9nt8-h7nd.json?%24select=cdta2020%2Ccdtaname&%24group=cdta2020%2Ccdtaname) as `dcp-areas.json`. Run `python scripts/import-collection.py path/to/exports`. The two generated files share 610 schedule codes across 59 districts. [NYC Planning GeoSearch](https://geosearch.planninglabs.nyc/docs/) resolves street addresses on request. The browser loads polygons on demand and matches points locally.
+
+The site shows regular collection weekdays and [set-out times](https://portal.311.nyc.gov/article/?kanumber=KA-01801). Holiday changes and truck arrival times are unavailable. Trash covers all 610 areas. [Compost follows recycling](https://www.nyc.gov/site/dsny/collection/residents/curbside-composting.page) in 609 areas. The original organics field has 183 gaps and 23 discrepancies. Of 608 areas with bulk data, 585 have a [non-recycling bulk day](https://portal.311.nyc.gov/article/?kanumber=KA-01969). The remainder direct users to NYC311.
 
 ## Reference and prototype data
 
@@ -33,14 +77,14 @@ The separate directory snapshot contains 746 imported listings. The directory ex
 | Legacy item guides | 35 | [`items.js`](src/data/items.js) |
 | Donation seed | 70 items in 9 categories | [Donation guide seed](src/data/donation.seed.json). Sixteen entries reference conditional Donate rules. Directory material tags provide contact leads. |
 | Detailed guides | 2 | [`guides.js`](src/data/guides.js) |
-| Sample pickup zones | 5 | [`zones.js`](src/data/zones.js). Confirm actual collection schedules with DSNY. |
-| Community districts (CDTA2020) | 20 Brooklyn CDTAs | [`districts.js`](src/data/districts.js) |
+| Residential collection areas | 610 | [`zones.js`](src/data/zones.js) |
+| Officials directory (CDTA2020) | 20 Brooklyn CDTAs | [`districts.js`](src/data/districts.js) |
 
 ## Monthly waste by district
 
-[`waste.generated.json`](src/data/waste.generated.json) holds each Brooklyn community district's most recent month of curbside collection: trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board brief and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.
+[`waste.generated.json`](src/data/waste.generated.json) holds 12 months of totals for 59 NYC districts and a breakdown of the latest month's curbside collection across trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board brief and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.
 
-Run `npm run waste` to refresh it from [DSNY Monthly Tonnage](https://data.cityofnewyork.us/d/ebb7-mvp5) on NYC Open Data. The importer is in [`scripts/build-waste.mjs`](scripts/build-waste.mjs). The two JIA areas, BK55 Prospect Park and BK56 Jamaica Bay, have no DSNY collection data.
+Run `npm run waste` to refresh it from [DSNY Monthly Tonnage](https://data.cityofnewyork.us/d/ebb7-mvp5) on NYC Open Data. The [importer](scripts/build-waste.mjs) also accepts a local export via `node scripts/build-waste.mjs path/to/dsny-monthly-tonnage.json`. The two JIA areas, BK55 Prospect Park and BK56 Jamaica Bay, have no DSNY collection data.
 
 ## Live user submissions
 

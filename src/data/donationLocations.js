@@ -1,6 +1,5 @@
 import { SITES } from './sites'
 import { donationByName } from './donate'
-import { COAT_DRIVE_SITES } from './coatDrive'
 
 // The seed lists broad materials per category. Use the directory's more
 // specific tags for each item before presenting a location as a contact lead.
@@ -32,12 +31,37 @@ const tagGroups = [
 ]
 const tags = new Map(tagGroups.flatMap(([tag, slugs]) => slugs.split(' ').map(slug => [slug, tag])))
 
+// Some published directory materials have no corresponding item in the guide yet.
+const sourceTags = new Set([...tags.values(), 'Office Furniture', 'Automotive'])
+const equivalentTags = new Map([['Food', 'Food/Beverage'], ['Pet Care', 'Pet Care/Food']])
+export const donationDirectory = SITES.filter(site => site.source === 'Donation sites sheet' || site.dsnyObjectId || site.layer === 'coat')
+
+export function donationMaterials(site, itemSpecific = false) {
+  if (site.layer === 'coat') return ['Coats']
+  // The sheet contains both dropdown values and whole sentences with commas.
+  // Only known source labels become facets. Each listing keeps its full acceptance text.
+  const tokens = (site.sheetAccepts ?? site.accepts ?? '').split(',').map(value => value.trim())
+  const sheetTags = tokens.map(value => equivalentTags.get(value) || value).filter(value => sourceTags.has(value))
+  // A city's qualification (e.g. nonperishable food only) needs a closer item-level check.
+  // Keep this intake evidence browsable in the general directory.
+  if (itemSpecific && site.dsnyGeneralOnly) return []
+  return [...new Set([...sheetTags, ...(site.dsnyMaterials || [])])]
+}
+
+const sitesByTag = new Map()
+for (const site of donationDirectory) {
+  for (const tag of donationMaterials(site, true)) {
+    if (!sitesByTag.has(tag)) sitesByTag.set(tag, [])
+    sitesByTag.get(tag).push(site)
+  }
+}
+
+export function donationMaterialFor(name) {
+  return tags.get(donationByName.get(name)?.slug)
+}
+
 export function donationLocations(name) {
-  const slug = donationByName.get(name)?.slug
-  const tag = tags.get(slug)
-  if (!tag) return []
-  const sites = SITES.filter(site => site.source === 'Donation sites sheet' &&
-    site.accepts.split(',').some(value => value.trim() === tag))
+  const sites = sitesByTag.get(donationMaterialFor(name)) || []
   // Coats: the current coat drive's drop-off sites come first.
-  return slug === 'coat' ? [...COAT_DRIVE_SITES, ...sites] : sites
+  return donationByName.get(name)?.slug === 'coat' ? [...(sitesByTag.get('Coats') || []), ...sites] : sites
 }

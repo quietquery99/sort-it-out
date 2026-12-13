@@ -1,1 +1,107 @@
-[]
+[
+  {
+    "id": "repair-cafe-brooklyn-2027-01-24",
+    "name": "Brooklyn Repair Café at Another World",
+    "date": "2027-01-24",
+    "start": "10:00",
+    "end": "13:00",
+    "layer": "repair",
+    "address": "629 Nostrand Avenue, Brooklyn, NY 11216",
+    "borough": "Brooklyn",
+    "nta": "Crown Heights",
+    "lat": 40.675529,
+    "lng": -73.949746,
+    "coordinateSource": "https://geosearch.planninglabs.nyc/v2/search?text=629%20Nostrand%20Avenue%2C%20Brooklyn%2C%20NY%2011216",
+    "accepts": "Volunteers help repair clothing, toys, small appliances and bicycles for free. Tell the organizer what you plan to bring. Phone and computer repairs are excluded.",
+    "intakeUrl": "https://www.repaircafe.nyc/get-something-fixed",
+    "website": "https://www.repaircafe.nyc/upcoming-events/v4x3q6ijpg0a6poswujwi1d75rr8wp"
+  },
+  {
+    "id": "dsny-safe-2026-09-20",
+    "name": "DSNY SAFE Disposal Event",
+    "date": "2026-09-20",
+    "start": "10:00",
+    "end": "16:00",
+    "layer": "safe",
+    "borough": "Manhattan",
+    "address": "Union Square Park, North Plaza on E 17th St between Park Ave S and Broadway",
+    "accepts": "For NYC residents bringing household chemicals, electronics and other eligible items. Bring proof of residency. No businesses or commercial vehicles.",
+    "website": "https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page"
+  },
+  {
+    "id": "dsny-safe-2026-09-26",
+    "name": "DSNY SAFE Disposal Event",
+    "date": "2026-09-26",
+    "start": "10:00",
+    "end": "16:00",
+    "layer": "safe",
+    "borough": "Queens",
+    "address": "Cunningham Park, ball field parking lot",
+    "accepts": "For NYC residents bringing household chemicals, electronics and other eligible items. Bring proof of residency. No businesses or commercial vehicles.",
+    "website": "https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page"
+  },
+  {
+    "id": "dsny-safe-2026-10-11",
+    "name": "DSNY SAFE Disposal Event",
+    "date": "2026-10-11",
+    "start": "10:00",
+    "end": "16:00",
+    "layer": "safe",
+    "borough": "Brooklyn",
+    "address": "Floyd Bennett Field, Flatbush Ave and Marine Pkwy",
+    "accepts": "For NYC residents bringing household chemicals, electronics and other eligible items. Bring proof of residency. No businesses or commercial vehicles.",
+    "website": "https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page"
+  },
+  {
+    "id": "dsny-safe-2026-10-17",
+    "name": "DSNY SAFE Disposal Event",
+    "date": "2026-10-17",
+    "start": "10:00",
+    "end": "16:00",
+    "layer": "safe",
+    "borough": "Staten Island",
+    "address": "Midland Beach lot 8, Father Capodanno Blvd and Hunter Ave",
+    "accepts": "For NYC residents bringing household chemicals, electronics and other eligible items. Bring proof of residency. No businesses or commercial vehicles.",
+    "website": "https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page"
+  },
+  {
+    "id": "dsny-safe-2026-10-24",
+    "name": "DSNY SAFE Disposal Event",
+    "date": "2026-10-24",
+    "start": "10:00",
+    "end": "16:00",
+    "layer": "safe",
+    "borough": "Bronx",
+    "address": "Orchard Beach parking lot, end of the park drive",
+    "accepts": "For NYC residents bringing household chemicals, electronics and other eligible items. Bring proof of residency. No businesses or commercial vehicles.",
+    "website": "https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page"
+  },
+  {
+    "id": "repair-el-barrio-2026-12-13",
+    "name": "Repair Café El Barrio",
+    "date": "2026-12-13",
+    "start": "11:00",
+    "end": "14:00",
+    "layer": "repair",
+    "borough": "Manhattan",
+    "nta": "East Harlem",
+    "address": "Artspace PS109, 215 E 99th St, New York, NY 10029",
+    "lat": 40.787007,
+    "lng": -73.946652,
+    "website": "https://www.repaircafeelbarrio.org/events/repair-cafe/"
+  },
+  {
+    "id": "repair-el-barrio-2027-01-24",
+    "name": "Repair Café El Barrio",
+    "date": "2027-01-24",
+    "start": "11:00",
+    "end": "14:00",
+    "layer": "repair",
+    "borough": "Manhattan",
+    "nta": "East Harlem",
+    "address": "Artspace PS109, 215 E 99th St, New York, NY 10029",
+    "lat": 40.787007,
+    "lng": -73.946652,
+    "website": "https://www.repaircafeelbarrio.org/events/repair-cafe-el-barrio/"
+  }
+]

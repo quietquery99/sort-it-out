@@ -7,6 +7,7 @@
 //   recycle(...) -> goes in the blue bin (metal, glass, plastic & cartons)
 
 import { WHEELCHAIR_REPAIR } from './repair-shops.js'
+import { withDsnyGuidance } from './dsnyGuidance.js'
 
 const DSNY_MGP = ['https://www.nyc.gov/site/dsny/collection/get-rid-of/metal-glass-plastic-cartons.page', 'Plastic']
 const DSNY_TRASH = ['https://www.nyc.gov/site/dsny/collection/residents/trash.page', 'What is Trash']
@@ -87,6 +88,8 @@ export const MANUAL_ITEMS = [
 
 // Extra search names for items that already exist in the generated data (matched by item name).
 export const EXTRA_ALIASES = {
+  'E-bike battery': ['ebike battery', 'electric bike battery'],
+  'Button-cell battery': ['coin battery', 'coin cell battery'],
   'Sports ball': ['basketball', 'soccer ball', 'football', 'yoga ball', 'exercise ball', 'ball', 'balls', 'volleyball', 'tennis ball'],
   'Fruit pouch': ['juice pouch', 'baby food pouch', 'squeeze pouch', 'yogurt pouch', 'food pouch', 'drink pouch'],
   'Toothpaste tube': ['lotion tube', 'cosmetics tube', 'squeeze tube', 'tube', 'tubes'],
@@ -111,5 +114,5 @@ export function withManualItems(items) {
   const extended = items.map(item => EXTRA_ALIASES[item.name]
     ? { ...item, aliases: [...new Set([...item.aliases, ...EXTRA_ALIASES[item.name]])] }
     : item)
-  return [...extended, ...MANUAL_ITEMS.filter(item => !names.has(item.name.toLowerCase()))]
+  return [...extended, ...MANUAL_ITEMS.filter(item => !names.has(item.name.toLowerCase()))].map(withDsnyGuidance)
 }

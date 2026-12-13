@@ -38,7 +38,7 @@ export function districtWaste(district) {
   return { ...w, diversion: w.total ? Math.round((w.paper + w.mgp + w.organics) / w.total * 100) : 0 }
 }
 
-// Average monthly tons across every Brooklyn district with data, as [{ month, total }], oldest first.
+// Average monthly tons across every NYC district with data, as [{ month, total }], oldest first.
 export const AVERAGE_HISTORY = (() => {
   const sums = {}
   for (const d of Object.values(waste.districts)) for (const h of d.history ?? []) {
