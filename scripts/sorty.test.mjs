@@ -288,9 +288,12 @@ test('old computers get one overview with shared methods and a laptop-only repai
   assert.doesNotMatch(first.answer, /虚构/)
   const english = await post('chat', { q: 'What should I do with my old computer?' }, async () => reply('Here are your options.'))
   assert.deepEqual(english.ids, first.ids)
+  assert.deepEqual(search.guideMatches(guideItems, 'What should I do with my old PC?').map(i => i.id), first.ids)
   assert.match(english.answer, /Manufacturer Take-Back/)
   const prev = { previousId: first.subjectId, previousLanguage: 'zh' }
-  for (const [q, method] of [['捐赠的具体流程呢？', 'donate'], ['我想知道回收的具体流程', 'recycle'], ['厂商回收呢？', 'take-back']]) {
+  for (const [q, method] of [['捐赠的具体流程呢？', 'donate'],
+    ['我想知道怎么捐赠', 'donate'], ['我想听听捐赠的步骤', 'donate'], ['可以详细说说回收的具体流程吗', 'recycle'],
+    ['我想知道回收的具体流程', 'recycle'], ['厂商回收呢？', 'take-back']]) {
     const next = await post('chat', { q, ...prev }, run)
     assert.equal(next.subjectId, first.subjectId)
     assert.equal(next.method, method)
@@ -327,7 +330,8 @@ test('method keys keep shuffled summaries, omissions and unrelated text from mov
 
 test('prohibited options are warnings and rule requests are validated against the selected item', async () => {
   const q = '充电电池怎么处理？'
-  const r = await post('chat', { q }, async () => reply('请单独回收。'))
+  const r = await post('chat', { q }, async () => reply('可以厂商回收。'))
+  assert.doesNotMatch(r.answer, /厂商回收/)
   assert.deepEqual(r.overview.rows.map(row => row.restricted), [false, false, true, true])
   for (const row of r.overview.rows.slice(2)) {
     assert.match(row.label, /禁止/)

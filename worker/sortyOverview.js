@@ -56,7 +56,7 @@ export function routesFor(items, method, q) {
   return routes
 }
 
-export const overviewPrompt = `Help the resident decide based on the item's condition. Start with one natural sentence naming the item, any explicit bin prohibitions, and which choices make sense in their situation. Then summarize each guide record exactly once. Each record has a unique uppercase KEY. Use one line per record, with this exact format:
+export const overviewPrompt = `Help the resident decide based on the item's condition. Start with one short sentence naming the item and what matters for the decision. If bins are prohibited, just name the item and prohibited bins in this sentence. Leave the list of options to the records below. Then summarize each guide record exactly once. Each record has a unique uppercase KEY. Use one line per record, with this exact format:
 KEY|short translated method name|one concrete sentence about the conditions, preparation or restrictions for this method
 Copy each KEY unchanged. Use facts from the same record only. Keep all the steps for one method on one line. For prohibited or not_standard rules explain the restriction, never recommend them. Mention device-specific limits. End with one line starting with ?| asking which available process to walk through. Translate all text except the keys into the reply language. No markdown.`
 
@@ -106,6 +106,11 @@ export function overviewFor(routes, reply, language, group) {
     if (en) followUp = 'Which option would you like to walk through? Tap it for the steps.'
   } else followUp = ''
   let heading = intro.join(' ')
+  if (zh && /厂商回收|厂家回收/.test(heading) && !routes.some(r => r.option.title === 'Manufacturer Take-Back')) {
+    heading = routes.some(r => r.option.title === 'Regular Trash' && r.restricted)
+      && routes.some(r => r.option.title === 'MGP Recycling' && r.restricted)
+      ? '这类物品不能放进普通垃圾桶或路边回收桶。' : ''
+  }
   if (zh && routes.some(r => r.option.title === 'Electronics Recycling' && /No regular trash or curbside recycling/i.test(r.facts))
       && !/垃圾/.test(heading)) heading += '请勿放进普通垃圾桶或路边回收桶。'
   const answer = [heading, ...rows.map(row => [row.label, row.detail].filter(Boolean).join(zh ? '，' : '. ')), followUp]

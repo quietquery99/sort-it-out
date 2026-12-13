@@ -22,6 +22,15 @@ export function sortyMethod(q) {
 export const wantsPlaces = q => /\b(where|closest|near(?:by|est)?|locations?|drop[ -]?off|places?|sites?|directions?|take it|bring it|local)\b|附近|地点|哪里|哪儿|去哪|最近|地址|回收点|d[oó]nde|cerca de|où |где|куда|どこ|어디|কোথায়|أين/i.test(q)
 export const stripZip = q => q.replace(/(?:\b(?:near|in|at|zip(?: code)?)\s+)?\b\d{5}(?:-\d{4})?\b/gi, ' ').trim()
 
+// Accept short requests for steps only when the whole question is about
+// the process. A new item name should still trigger a fresh catalog lookup.
+function processFollowUp(q) {
+  if (q.length > 96) return false
+  const zh = q.replace(/我想|我需要|想要|想|知道|了解|听听|能不能|能否|可以|请问|请|帮我|告诉我|介绍|讲讲|说说|说一下|看看|那|一下|怎么|如何|怎样|具体|详细|的|要做什么|[吗呢吧呀啊？?！!。，、\s]/g, '')
+  if (/^(?:(?:电子(?:产品)?|厂商|厂家)?回收|捐赠?|维修|修理|转卖|堆肥|SAFE(?:回收)?活动|其他|所有|全部|还有哪些|还有)?(?:处理)?(?:流程|步骤|手续|方法|操作|选项|选择|方式|途径)?$/i.test(zh) && zh) return true
+  return /^(?:(?:what|how) about |(?:can you |could you )?(?:show me|tell me|explain|walk me through) (?:more about |about )?|i (?:need|want)(?: to know)? )?(?:the )?(?:donat(?:e|ing|ion)|recycl(?:e|ing)|repair|take[ -]back|compost(?:ing)?|SAFE(?: disposal)? event|(?:all |other )?(?:steps|options|methods))(?: (?:steps|process|details|please))?[?.! ]*$/i.test(q)
+}
+
 export function guideMatches(items, question, previous) {
   const q = stripZip(question)
   const exact = items.find(i => i.name.toLowerCase() === q.toLowerCase())
@@ -33,17 +42,15 @@ export function guideMatches(items, question, previous) {
   const chinese = terms.filter(([re]) => re.test(q)).map(([, name]) => items.find(i => i.name === name)).filter(Boolean)
   if (chinese.length) return chinese
   if (/(?:电脑|電腦)(?:显示器|屏幕|螢幕)/.test(q)) return items.filter(i => i.name === 'Computer monitor')
-  if (/(?:电脑|電腦|计算机|計算機)(?![的]?(?:电池|電池|键盘|鼠标|配件))/.test(q) || /^(?:my |an? )?(?:old )?PC[?.! ]*$/i.test(q)) {
+  if (/(?:电脑|電腦|计算机|計算機)(?![的]?(?:电池|電池|键盘|鼠标|配件))/.test(q)) {
     return items.filter(i => ['Laptop', 'Desktop computer'].includes(i.name))
   }
-  const { options } = matchItems(q, items)
+  const { options } = matchItems(q.replace(/\bPCs?\b/ig, 'computer'), items)
   if (options.length) return options
   // Carry only an established item across short follow-ups. New nouns take
   // precedence, and longer/ambiguous references go through the catalog matcher.
   if (previous && (!q
-      || /^(?:那|我想知道|我想了解|想了解|说说|告诉我|请介绍|请问|能不能讲讲|可以|怎么|如何|详细说说)?(?:具体|详细)?(?:的)?(?:电子|厂家|厂商)?(?:捐赠|捐|回收|维修|修理|转卖|堆肥|SAFE ?活动)?(?:的)?(?:具体|详细)?(?:流程|步骤|手续|方法|操作)?[呢吗吧？?！!。 ]*$/i.test(q)
-      || /^(?:还有哪些|有哪些|所有|全部|其他)(?:其他|处理)?(?:选项|选择|方式|方法|途径)[呢吗？? ]*$/.test(q)
-      || /^(?:(?:what|how) about |show me |tell me (?:more )?about )?(?:donat(?:e|ing|ion)|recycl(?:e|ing)|repair|take[ -]back|compost(?:ing)?|SAFE(?: disposal)? event|(?:all |other )?(?:steps|options|methods))(?: (?:steps|process|details|please))?[?.! ]*$/i.test(q)
+      || processFollowUp(q)
       || /^[¿¡]?(?:d[oó]nde|d[oó]nde (?:lo|la) (?:llevo|dono|reciclo)|(?:y )?(?:puedo )?(?:donar|reciclar|reparar)(?:lo|la)|où (?:le|la) (?:recycler|donner)|где|куда)[?!. ]*$/i.test(q)
       || /^(?:where|why|how|near me|nearby|anywhere nearby|what about (?:recycling|donation|repair)|how far|in the (?:trash|blue bin)|is it free|[哪里哪儿附近呢吗？]+)[?.! ]*$/i.test(q)
       || /\b(it|them|those|this|that|these|its)\b/i.test(q) && !/\b(instead|another|other)\b/i.test(q)
