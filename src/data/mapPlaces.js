@@ -9,8 +9,8 @@ import { communityListing } from './communityListings'
 import { givePlace, givePlaces, programPlaces, isGiving, itemGroup, movedTopics, serviceDatasets, shopRecords } from './mapFacets'
 import electronics from './electronics-directory.generated.json'
 
-// Recyclables stays in the guide and in item searches, but has no map filter.
-export const mapSections = [...categoryGroups.keys()].filter(label => label !== 'Recyclables')
+// Only the visible map filters change. Older Other waste links still resolve through restoreMapFilter.
+export const mapSections = [...categoryGroups.keys()].filter(label => label !== 'Recyclables' && label !== 'Other waste')
 
 export const programMethod = { id: 'programs', label: 'Ongoing events & programs' }
 export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
@@ -463,8 +463,6 @@ export function filterMap(rows, { method, via, section, family, topic, category,
     if (place && row.place !== place) continue
     results.push({ ...row, services })
   }
-  // A pantry's non-food services shouldn't offer an Other waste switch while browsing food.
-  if (section === 'Food and yard' || family === foodFamily) sections.delete('Other waste')
   return { results, methods, sections, groups, topics, categories, materials, origins, venueCounts, placeCounts }
 }
 

@@ -269,9 +269,10 @@ test('all smart bin services belong to Food and yard, including older plant wast
   assert.equal(query(map.restoreFoodFilter({ section: 'Other waste', method: 'compost' })).length, 526)
 })
 
-test('Other waste stays visible with zero matches after its map topics move', () => {
+test('Other waste remains in the guide but is absent from the map filters', () => {
   const other = query({ section: 'Other waste' })
-  assert.ok(map.mapSections.includes('Other waste'))
+  assert.ok(disposal.categoryGroups.has('Other waste'))
+  assert.ok(!map.mapSections.includes('Other waste'))
   assert.equal(other.length, 0)
   assert.ok(!map.filterMap(rows).sections.has('Other waste'))
   for (const [method, total] of [['', 908], ['compost', 526], ['give', 374], ['goods', 8]]) {
@@ -554,10 +555,10 @@ test('ongoing events and programs combine drives and enrollment without treating
   assert.equal(keys([...bins, ...drives, ...programs]).size, 136)
 })
 
-test('map filters omit Recyclables without removing guide categories or branch data', () => {
+test('map filters omit Recyclables and Other waste without removing guide categories or branch data', () => {
   const result = map.filterMap(rows)
   const categories = [...disposal.categoryGroups.keys()]
-  assert.deepEqual(map.mapSections, categories.filter(label => label !== 'Recyclables'))
+  assert.deepEqual(map.mapSections, categories.filter(label => !['Recyclables', 'Other waste'].includes(label)))
   assert.ok(result.sections.get('Recyclables') > 0)
   assert.ok(result.methods.get('recycle') > 0)
   assert.deepEqual(new Set([...result.sections.keys()].filter(Boolean)), new Set(categories.filter(label => label !== 'Other waste')))
