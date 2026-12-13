@@ -111,11 +111,12 @@ test('photo choices, ZIPs and bare guide labels keep the prior language, new lan
   for (const input of [{ q: 'Laptop', selectedId: id }, { q: '11201', previousId: id }, { q: 'Laptop' }]) {
     const result = await post('chat', { ...input, previousLanguage: 'zh' }, async () => reply('请送到回收点。'))
     assert.equal(result.language, 'zh')
-    assert.equal(result.answer, '请送到回收点。')
+    assert.equal(result.overview?.heading || result.answer, '请送到回收点。')
+    if (input.q === 'Laptop') assert.equal(result.overview.rows.length, 5)
   }
   const answer = await post('chat', { q: 'Hoe lever ik mijn laptop in?' }, async () => reply('[nl] Raadpleeg de gids.'))
   assert.equal(answer.language, 'nl')
-  assert.equal(answer.answer, 'Raadpleeg de gids.')
+  assert.equal(answer.overview.heading, 'Raadpleeg de gids.')
   assert.equal(detectLanguage('কোথায় দিতে পারি?'), 'bn')
   assert.equal(detectLanguage('Kote mwen kapab resikle li?'), 'ht')
   assert.equal(detectLanguage('וווּ קען איך עס געבן?'), 'yi')
@@ -179,6 +180,13 @@ test('voice priority, delayed loading, cancellation and replay use each reply la
   assert.equal(spoken[1].voice, en)
   player.stop()
   assert.equal(canceled, 2)
+  player.play('Overview\nDonate\nRecycle', 'en', assert.fail)
+  spoken.at(-1).onend()
+  assert.deepEqual(spoken.slice(-2).map(u => u.text), ['Overview', 'Donate'])
+  const stale = spoken.at(-1).onend
+  player.stop()
+  stale()
+  assert.equal(spoken.at(-1).text, 'Donate')
 })
 
 test('unclear items require a choice, including a laptop battery rather than a laptop', async () => {
@@ -253,4 +261,61 @@ test('lookup and district briefs retain their existing model', async () => {
   assert.equal(models.length, 2)
   assert.equal(models[0], models[1])
   assert.notEqual(models[0], model)
+})
+
+test('a broad question exposes every guide option even if Gemma returns just one', async () => {
+  const { guideOptions } = await server.ssrLoadModule('/src/lib/guideOptions.js')
+  for (const i of guideItems) {
+    const expected = guideOptions(i)
+    const result = await post('chat', { q: 'What are my options?', selectedId: i.id }, async () => reply('Overview\n1|Donate|Check first.'))
+    assert.deepEqual(result.overview.rows.map(r => r.id), expected.map(r => r.id), i.name)
+    assert.deepEqual(result.overview.rows.map(r => r.label), expected.map(r => r.rule?.status === 'prohibited' ? 'Do not use ' + r.title : r.title), i.name)
+    assert.ok(result.overview.rows.every(r => r.detail && result.answer.includes(r.label)))
+    assert.equal(result.overview.rows.filter(r => r.restricted).length,
+      expected.filter(r => r.rule?.status === 'prohibited' || r.donation?.eligibility_display_key === 'not_standard').length)
+  }
+})
+
+test('old computers get one overview with shared methods and a laptop-only repair path', async () => {
+  const run = async () => reply('旧电脑不能扔进普通垃圾桶。\n2|捐赠|先清除个人数据。\n9|虚构|不存在。')
+  const first = await post('chat', { q: '我的旧电脑怎么处理？' }, run)
+  assert.deepEqual(first.ids, [item('Laptop').id, item('Desktop computer').id])
+  assert.equal(first.subjectId, 'computers')
+  assert.deepEqual(first.overview.rows.map(r => r.label), ['电子产品回收', '捐赠', '厂商回收', 'SAFE 回收活动', '维修 (笔记本电脑)'])
+  assert.match(first.answer, /先清除个人数据/)
+  assert.doesNotMatch(first.answer, /虚构/)
+  const english = await post('chat', { q: 'What should I do with my old computer?' }, async () => reply('Here are your options.'))
+  assert.deepEqual(english.ids, first.ids)
+  assert.match(english.answer, /Manufacturer Take-Back/)
+  const prev = { previousId: first.subjectId, previousLanguage: 'zh' }
+  for (const [q, method] of [['捐赠的具体流程呢？', 'donate'], ['我想知道回收的具体流程', 'recycle'], ['厂商回收呢？', 'take-back']]) {
+    const next = await post('chat', { q, ...prev }, run)
+    assert.equal(next.subjectId, first.subjectId)
+    assert.equal(next.method, method)
+    assert.equal(next.overview, undefined)
+  }
+  const desktop = await post('chat', { q: '我的台式电脑怎么处理？', ...prev, previousMethod: 'donate' }, run)
+  assert.deepEqual(desktop.ids, [item('Desktop computer').id])
+  assert.equal(desktop.overview.rows.length, 4)
+  assert.doesNotMatch(desktop.answer, /维修/)
+  const clicked = await post('chat', { q: '捐赠', selectedId: first.subjectId, previousLanguage: 'zh', ruleId: first.overview.rows[1].id },
+    async (_, args) => {
+      assert.match(args.messages[0].content, /Explain only rule number 1 /)
+      assert.match(args.messages[1].content, /personal data/)
+      return reply('先确认对方接收，再清除个人数据。')
+    })
+  assert.equal(clicked.method, 'donate')
+  assert.equal(clicked.fallback, false)
+  assert.equal(clicked.overview, undefined)
+})
+
+test('prohibited options are warnings and rule requests are validated against the selected item', async () => {
+  const q = '充电电池怎么处理？'
+  const r = await post('chat', { q }, async () => reply('请单独回收。'))
+  assert.deepEqual(r.overview.rows.map(row => row.restricted), [false, false, true, true])
+  for (const row of r.overview.rows.slice(2)) {
+    assert.match(row.label, /禁止/)
+    await post('chat', { q, selectedId: r.ids[0], ruleId: row.id }, null, 400)
+  }
+  await post('chat', { q, selectedId: item('Laptop').id, ruleId: r.overview.rows[0].id }, null, 400)
 })

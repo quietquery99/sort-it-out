@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Camera, Image as ImageIcon, Mic, Square, Volume2, VolumeX, Send, X } from 'lucide-react'
+import { Ban, Camera, ChevronRight, Image as ImageIcon, Mic, Square, Volume2, VolumeX, Send, X } from 'lucide-react'
 import { SortyArt } from './Sorty'
 import guideIndex from 'virtual:guide-index'
 import zips from '../data/nyc-zips.json'
@@ -78,7 +78,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
     if (!muted.current) readAloud(message)
   }
 
-  async function ask(value, selected = null, image = null, contextLanguage = lang) {
+  async function ask(value, selected = null, image = null, contextLanguage = lang, ruleId) {
     const s = value.trim()
     if ((!s && !image && !selected) || busy || request.current) return
     player.stop()
@@ -102,7 +102,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
     let timeout
     async function post(path, body, type) {
       clearTimeout(timeout)
-      timeout = setTimeout(() => controller.abort('timeout'), 25000)
+      timeout = setTimeout(() => controller.abort('timeout'), 35000)
       const res = await fetch('/api/' + path, {
         signal: controller.signal, method: 'POST', headers: { 'Content-Type': type, 'Accept-Language': language }, body,
       })
@@ -129,13 +129,14 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
       const d = await post('chat', JSON.stringify({
         q: q || selected?.name || '', previousLanguage: contextLanguage,
         previousId: image ? undefined : last?.id, previousMethod: image ? undefined : last?.method,
-        selectedId: selected?.id,
+        selectedId: selected?.id, ruleId,
       }), 'application/json')
       if (!d.answer?.trim()) throw new Error('AI unavailable')
       const options = choices(d)
-      previous.current = options.length === 1 ? { id: options[0].id, method: d.method } : null
+      const subjectId = d.subjectId || (options.length === 1 ? options[0].id : null)
+      previous.current = subjectId ? { id: subjectId, method: d.method } : null
       setShowPlaces(Boolean(zip || origin || d.nearby))
-      reply({ text: d.answer, language: languageCode(d.language) || language, options,
+      reply({ text: d.answer, overview: d.overview, subjectId, language: languageCode(d.language) || language, options,
         search: d.fallback || !options.length, choose: d.choose, question: q, method: d.method })
       if (d.fallback && !selected) setText(v => v || s)
     } catch {
@@ -147,7 +148,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
         return
       }
       if (!selected) setText(v => v || s)
-      const options = selected ? [selected] : guideMatches(guideIndex, q, byId.get(last?.id)).slice(0, 8)
+      const options = ruleId ? selected.items : selected ? [selected] : guideMatches(guideIndex, q, byId.get(last?.id)).slice(0, 8)
       const method = sortyMethod(q) || (!image && options[0]?.id === last?.id ? last?.method : '')
       previous.current = options.length === 1 ? { id: options[0].id, method } : null
       setShowPlaces(Boolean(zip || origin || wantsPlaces(q)))
@@ -187,7 +188,20 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
           const local = uiFor(m.language)
           return (
             <div key={i} className={'msg ' + m.who} lang={m.language} dir="auto">
-              {m.text}
+              {m.overview ? <>
+                {m.overview.heading}
+                <div className="sorty-routes">
+                  {m.overview.rows.map(row => row.restricted
+                    ? <div className="sorty-limit" key={row.id}>
+                        <strong><Ban aria-hidden size={15} />{row.label}</strong>{row.detail}
+                      </div>
+                    : <button key={row.id} disabled={busy || !!photo || listening} onClick={() =>
+                        ask(row.label, { id: m.subjectId, items: m.options, label: row.label }, null, m.language, row.id)}>
+                        <strong>{row.label}<ChevronRight aria-hidden size={17} /></strong>{row.detail}
+                      </button>)}
+                </div>
+                {m.overview.followUp}
+              </> : m.text}
               {m.who === 'bot' && i > 0 && (
                 <span className="mact">
                   <button onClick={() => readAloud(m)}>{local.replay}</button>

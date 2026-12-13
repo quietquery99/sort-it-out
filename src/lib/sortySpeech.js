@@ -36,17 +36,23 @@ export function speechPlayer(synth, Utterance, browser) {
     stop()
     if (!synth || !Utterance) return onError()
     const locale = speechLocale(language, browser)
+    // Read the overview a row at a time, with a natural pause between methods.
+    const parts = text.split(/\n+/).filter(Boolean)
     function start() {
       pending?.()
       try {
         const voices = synth.getVoices()
         const voice = bestVoice(voices, locale)
         if (voices.length && !voice) return onError()
-        const utterance = new Utterance(text)
+        const utterance = new Utterance(parts.shift())
         if (voice) utterance.voice = voice
         utterance.lang = voice?.lang || locale
         utterance.rate = 0.97
-        utterance.onend = () => { if (active === utterance) active = null }
+        utterance.onend = () => {
+          if (active !== utterance) return
+          active = null
+          if (parts.length) start()
+        }
         utterance.onerror = e => {
           if (active !== utterance) return
           active = null
