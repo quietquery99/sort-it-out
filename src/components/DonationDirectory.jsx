@@ -105,7 +105,7 @@ function DonationSites({ sites, counts, tags, failed }) {
       <BackToTop />
       <h1 className="page-h">Donation Directory</h1>
       <p className="muted">Search by name, neighborhood or item. Confirm acceptance with the organization before visiting.</p>
-      {failed && <p role="alert">{failed} listings could not load.</p>
+      {failed && <p role="alert">{failed} listings could not load.</p>}
 
       <div className="dsearch">
         <Search size={20} aria-hidden="true" />

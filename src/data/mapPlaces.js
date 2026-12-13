@@ -1,3 +1,4 @@
+import { SITES } from './sites'
 import { methodDirectory } from './methodPlaces'
 import { methods } from './guideCatalog'
 import { hasCoordinates } from '../lib/guideOptions'
@@ -13,7 +14,7 @@ export const methodColors = {
   compost: '#784e26', repair: '#6741be', reuse: '#087c69', goods: '#bd4c20',
 }
 export const sources = {
-  facility: 'Verified facilities', donation: 'Community directory',
+  scraps: 'NYC food scrap directory', facility: 'Verified facilities', donation: 'Community directory',
   program: 'Operator programs', shop: 'Shop directory', electronics: 'NYC electronics directory',
   textiles: 'DSNY textile directory',
 }
@@ -60,7 +61,7 @@ export const families = {
   'Electronics & appliances': ['Electronics', 'Electronics & appliances', 'Phones & computers', 'Audio equipment'],
   Furniture: ['Furniture'], 'Household goods': ['Home & tools', 'Jewelry', 'General repair'],
   'Books & hobbies': ['Books & media', 'Book resale', 'Music & movies', 'Arts & music', 'Toys & sports'],
-  'Food & compost': ['Food', 'Smart composting bins'],
+  'Food & compost': ['Food', 'Smart composting bins', 'Community drop-offs'],
   'Health & care': ['Care supplies', 'Medication', 'Wheelchairs'],
   'Bikes & auto': ['Bicycles', 'Tires', 'Motor oil & fluids'],
   'Special waste': ['Batteries', 'Light bulbs', 'Paint'],
@@ -188,6 +189,20 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
       const method = categoryByMethod.reuse.has(label) ? 'reuse' : 'repair'
       row.services.push(serviceFields(method, label, 'shop', [shop.name, shop.address, shop.accepts, method === 'reuse' ? shop.available : null]))
     }
+  }
+  // The food-scrap export overlaps the citywide smart-bin inventory. Keep community
+  // schedules separate and never inherit the bins' paper, meat or dairy policy.
+  const bins = new Map(rows.filter(r => r.site.type === 'Smart Composting Bin')
+    .map(r => [[r.site.lat, r.site.lng].join(), r]))
+  for (const site of SITES) {
+    if (site.layer !== 'compost' || site.sample) continue
+    const bin = bins.get([site.lat, site.lng].join())
+    if (bin && /app to access bins/i.test(site.accepts)) {
+      bin.scrapId = site.id
+      continue
+    }
+    const service = serviceFields('compost', 'Food scraps', 'scraps', [site.name, site.address], 'Community drop-offs')
+    rows.push({ key: site.id, site, services: [service] })
   }
   addDirectories(rows, textiles)
   return rows.map(row => {

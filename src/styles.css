@@ -338,7 +338,33 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 .pickup-tools .btn[aria-expanded=true] { background: var(--accent); color: var(--on-accent); }
 .pickup-finder { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 .pickup-finder form input { flex: 1 1 185px; min-width: 0; }
-.pickup-map { width: 100%; height: 290px; isolation: isolate; border-radius: 12px; }
+.pickup-schedule:not(.compact) { grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); align-items: start; gap: clamp(20px, 2vw, 36px); }
+.pickup-results { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.pickup-finder { align-content: start; }
+.pickup-finder .input { margin-top: 0; }
+.pickup-finder .btn { justify-self: start; max-width: 100%; }
+.pickup-finder form { align-items: center; }
+.pickup-message { font-weight: 600; font-size: .9375rem; }
+.pickup-message:empty { display: none; }
+.pickup-map { width: 100%; aspect-ratio: 1; isolation: isolate; border-radius: 14px; border: 1px solid var(--line); }
+.pickup-map .leaflet-container, .pickup-map.leaflet-container { cursor: crosshair; }
+.pickup-map .pickup-pin { background: transparent; box-shadow: none; border: none; color: white; font-weight: 700; font-size: 14px; }
+.pickup-special { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 16px; border-radius: 14px; border: 1px solid var(--line); border-left: 5px solid #b26a00; }
+.pickup-special > div { flex: 1 1 280px; }
+.pickup-special p { margin-bottom: 0; }
+.pickup-special h3 svg { color: #bc7108; }
+.pickup-schedule:not(.compact) .pickup-cards { grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 12px; }
+.pickup-schedule:not(.compact) .pickup-choices { grid-template-columns: minmax(0, .95fr) minmax(0, 1.55fr) minmax(0, .85fr); }
+.pickup-card b { display: flex; align-items: center; gap: 8px; }
+.pickup-card b svg { flex: none; color: var(--c); }
+:root[data-theme='dark'] .pickup-card b svg { color: color-mix(in srgb, var(--c), white 42%); }
+@media (max-width: 65rem) {
+  .pickup-schedule:not(.compact) { grid-template-columns: minmax(0, 1fr); }
+  .pickup-finder { width: 100%; max-width: 600px; justify-self: center; }
+}
+@media (max-width: 40rem) {
+  .pickup-schedule:not(.compact) :is(.pickup-choices, .pickup-cards) { grid-template-columns: minmax(0, 1fr); }
+}
 .pickup-choices, .pickup-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 .pickup-choices label { min-width: 0; font-weight: 600; }
 .pickup-schedule .input { margin-top: 4px; min-height: 46px; border-color: var(--muted); font: inherit; font-weight: 400; color: var(--ink); text-overflow: ellipsis; }

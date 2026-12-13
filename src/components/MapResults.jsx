@@ -94,6 +94,7 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
   const labels = unique(services.map(s => s.material))
   const links = new Map()
   if (community) for (const url of site.sources || []) links.set(url, url.includes('data.cityofnewyork.us') ? 'City directory record' : url === site.coordinateSource ? 'Address match' : 'Service information')
+  if (site.layer === 'compost') links.set('https://data.cityofnewyork.us/d/if26-z6xq', 'NYC food scrap drop-offs')
   if (electronics) links.set(electronicsSource, 'NYC electronics drop-off directory')
   if (textileContact) links.set(textilesSource, 'DSNY clothing and textile directory')
   for (const service of rules) {
@@ -130,6 +131,7 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     {community && site.listingNote && <span>{site.listingNote}</span>}
     {!site.programOnly && !available.length && (shop || community || !mapped) && <span className="place-contact">{mapped
       ? 'Confirm services, hours and item acceptance before visiting.' : 'Contact only · Confirm the service address directly.'}</span>}
+    {site.layer === 'compost' && <div><b>Community drop-off</b><p>{site.accepts}</p>Confirm hours and accepted scraps with the host. Seasonal schedules may vary.</div>}
     {isDonation && site.accepts && site.accepts !== 'Check with site' && <div><b>Listed materials</b><br />{site.accepts}</div>}
     {isDonation && site.description && <div>{site.description}</div>}
     {shop && <div><b>Shop listing</b><br />{unique(services.filter(s => s.source === 'shop').map(s => s.material)).join(' · ')}</div>}
@@ -148,7 +150,7 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
         </details>
       })}
     </div>}
-    {!rules.length && !shop && !isDonation && !textileContact && labels.length > 0 && <span>{labels.join(', ')}</span>}
+    {site.layer !== 'compost' && !rules.length && !shop && !isDonation && !textileContact && labels.length > 0 && <span>{labels.join(', ')}</span>}
     <details><summary>Sources</summary>
       <span>{unique(services.map(s => s.source === 'donation' ? site.source || sources.donation : sources[s.source])).join(' · ')}</span>
       {site.verified && <small>Last verified {site.verified}</small>}

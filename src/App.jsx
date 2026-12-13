@@ -64,12 +64,23 @@ export default function App() {
   const [query, setQuery] = useState('')         // search typed on Home
   const [lookupId, setLookupId] = useState(null) // item picked from search suggestions or the pop-up
   const [mapLayer, setMapLayer] = useState(guideEntry.mapEntry)
+  const [returnMap, setReturnMap] = useState(null)
   const [voice, setVoice] = useState(false)      // is Sorty's panel open?
   const [guideId, setGuideId] = useState(null)   // item whose guide page is open, e.g. "clothes"
   const [learnPage, setLearnPage] = useState(guideEntry.page || 'district')
   const [theme, toggleTheme] = useTheme()
   useEffect(() => {
     const onPopState = () => {
+      if (returnMap && window.location.href === returnMap.url) {
+        setTab('map')
+        setReturnMap(null)
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: returnMap.scroll, behavior: 'instant' })
+          returnMap.trigger?.focus({ preventScroll: true })
+        })
+        return
+      }
+      setReturnMap(null)
       const entry = guideFromUrl()
       setGuideEntry(previous => ({ ...entry, visit: previous.visit + 1 }))
       setQuery('')
@@ -79,7 +90,7 @@ export default function App() {
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+  }, [returnMap])
 
   const top = () => window.scrollTo(0, 0)
   const clearGuideUrl = (shops = null) => updateGuideUrl({ ...clearMap, item: null, method: '', shops })
@@ -90,7 +101,17 @@ export default function App() {
     setTab('sort')
     top()
   }
+  // Keep Leaflet, the selected place, filters and both scroll panes mounted for this trip.
+  const openMapItem = (item, method) => {
+    const url = window.location.href
+    setReturnMap({ url, trigger: document.activeElement, scroll: window.scrollY })
+    window.history.pushState(null, '', url)
+    openItem(item, method)
+  }
+  const backToMap = returnMap ? () => window.history.back() : null
   const go = (id, page) => {
+    if (id === 'map' && backToMap) return backToMap()
+    setReturnMap(null)
     if (id === 'sort' || id === 'donate') return openItem(null, id === 'donate' ? 'donate' : '')
     if (id === 'pickup') { id = 'learn'; page = 'pickup' }
     if (id === 'learn') setLearnPage(page || 'district')
@@ -104,6 +125,7 @@ export default function App() {
     top()
   }
   const openMap = layer => {
+    setReturnMap(null)
     if (layer?.map || layer?.ruleId || layer?.donation) updateMapUrl(layer)
     else clearGuideUrl(layer?.shops)
     setMapLayer(layer)
@@ -122,13 +144,13 @@ export default function App() {
         {tab === 'home' && <Home onLookup={lookup} onTab={go} onSorty={() => setVoice(true)} />}
         {tab === 'sort' && (!guideEntry.item || itemsById.has(guideEntry.item)
           ? <DisposalCatalog key={guideEntry.visit} initial={query} initialId={guideEntry.item} initialMethod={guideEntry.method}
-              onMap={openMap} onItemUrl={updateItemUrl} onMethodUrl={updateMethodUrl} onGuide={openGuide} />
+              onBackToMap={backToMap} onMap={openMap} onItemUrl={updateItemUrl} onMethodUrl={updateMethodUrl} onGuide={openGuide} />
           : <Disposal key={guideEntry.visit} initial={query} initialId={guideEntry.item} onTab={go} onMap={openMap} onGuide={openGuide} />)}
         {tab === 'lookup' && <Lookup key={query + (lookupId || '')} query={query} itemId={lookupId} onSearch={lookup} onBack={() => go('home')} onMap={openMap} onItem={openItem} />}
         {tab === 'guide' && <Guide id={guideId} onBack={() => openItem(guideId)} onMap={openMap} />}
-        {tab === 'map' && <MapView key={JSON.stringify(mapLayer)} presetLayer={typeof mapLayer === 'string' ? mapLayer : null}
+        {(tab === 'map' || returnMap) && <div hidden={tab !== 'map'}><MapView key={JSON.stringify(mapLayer)} presetLayer={typeof mapLayer === 'string' ? mapLayer : null}
           presetShops={mapLayer?.shops} presetFilter={mapLayer?.map ? mapLayer : null} onFilter={updateMapUrl}
-          presetDisposal={mapLayer?.ruleId ? mapLayer : null} presetDonation={mapLayer?.donation} onOpenItem={openItem} theme={theme} />}
+          presetDisposal={mapLayer?.ruleId ? mapLayer : null} presetDonation={mapLayer?.donation} onOpenItem={openMapItem} theme={theme} /></div>}
         {tab === 'events' && <Events />}
         {tab === 'report' && <Report />}
         {tab === 'learn' && <Learn page={learnPage} onPage={page => go('learn', page)} />}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X, SlidersHorizontal, Check, LayoutGrid, List, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Armchair, BatteryCharging, ExternalLink, Leaf, MapPin, Monitor, Recycle, Refrigerator, Search, Trash2, X, SlidersHorizontal, Check, LayoutGrid, List, ChevronRight } from 'lucide-react'
 import { methodIcons } from './methodIcons'
 import { STREAMS } from '../data/streams'
 import { GUIDES } from '../data/guides'
@@ -84,7 +84,11 @@ function Rule({ item, option, expanded, distance, onMap }) {
 }
 
 // An item's disposal options: used in the pop-up (tiles) and in the side panel (list).
-function ItemDetail({ item: open, method, onClose, autoFocus, onMap, onGuide }) {
+function MapReturn({ onBack }) {
+  return <button className="btn" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" />Back to map</button>
+}
+
+function ItemDetail({ item: open, onBackToMap, method, onClose, autoFocus, onMap, onGuide }) {
   const distance = usePlaceDistance()
   const options = useMemo(() => guideOptions(open, method), [open, method])
   return (
@@ -94,6 +98,7 @@ function ItemDetail({ item: open, method, onClose, autoFocus, onMap, onGuide }) 
         <button className="x" onClick={onClose} aria-label="Close" ref={button => autoFocus && button?.focus()}><X size={18} /></button>
       </header>
       <div className="body">
+        {onBackToMap && <MapReturn onBack={onBackToMap} />}
         {open.material && <p className="muted small">DSNY material classification: {open.material}</p>}
         {options.map((option, index) => <Rule key={option.id} item={open} option={option} expanded={index === 0}
           onMap={onMap} distance={distance} />)}
@@ -114,7 +119,7 @@ function ItemDetail({ item: open, method, onClose, autoFocus, onMap, onGuide }) 
   )
 }
 
-export default function DisposalCatalog({ initial, initialId, initialMethod, onMap, onItemUrl, onMethodUrl, onGuide }) {
+export default function DisposalCatalog({ onBackToMap, initial, initialId, initialMethod, onMap, onItemUrl, onMethodUrl, onGuide }) {
   const [q, setQ] = useState(initial || '')
   const [category, setCategory] = useState(itemsById.get(initialId)?.category || '')
   const [subcategory, setSubcategory] = useState(itemsById.get(initialId)?.subcategory || '')
@@ -197,6 +202,7 @@ export default function DisposalCatalog({ initial, initialId, initialMethod, onM
   return (
     <section className="disposal-page">
       <BackToTop />
+      {onBackToMap && !open && <MapReturn onBack={onBackToMap} />}
       <h1 className="page-h">Where does it go?</h1>
       <p className="muted">Find out what you can do with an item, how to prepare it, and where to take it.</p>
       <form className="dsearch" onSubmit={ask}>
@@ -286,7 +292,7 @@ export default function DisposalCatalog({ initial, initialId, initialMethod, onM
         </ul>
         {/* Details for the clicked item, beside the list (full screen on phones). */}
         {open && <aside ref={detail} key={open.id} className="sheet disposal-detail" aria-label={open.name}>
-          <ItemDetail key={open.id} item={open} method={method} onClose={close} onMap={onMap} onGuide={onGuide} />
+          <ItemDetail onBackToMap={onBackToMap} key={open.id} item={open} method={method} onClose={close} onMap={onMap} onGuide={onGuide} />
         </aside>}
         </div>
       )}
@@ -308,7 +314,7 @@ export default function DisposalCatalog({ initial, initialId, initialMethod, onM
       {open && layout === 'tiles' && (
         <div className="overlay" onClick={close}>
           <div className="sheet disposal-dialog" role="dialog" aria-modal="true" aria-label={open.name} onClick={event => event.stopPropagation()}>
-            <ItemDetail item={open} method={method} onClose={close} autoFocus onMap={onMap} onGuide={onGuide} />
+            <ItemDetail onBackToMap={onBackToMap} item={open} method={method} onClose={close} autoFocus onMap={onMap} onGuide={onGuide} />
           </div>
         </div>
       )}

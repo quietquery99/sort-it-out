@@ -18,7 +18,7 @@ python scripts/build-disposal.py path/to/waste_knowledge_base_v2 path/to/geospat
 
 ## Citywide shop directory
 
-The map combines 1,377 guide listings with 4,943 shop listings, 98 electronics locations and 502 textile locations. Matching 58 shared shops, 51 electronics locations and 55 textile locations leaves 6,756 entries. Of these, 6,733 have coordinates. The other 23 are contact-only listings for 20 wheelchair repair services and three programs with no fixed drop-off point. Public litter baskets remain a separate layer.
+The map combines 1,377 guide listings with 4,943 shop listings, 98 electronics locations and 502 textile locations. Matching 58 shared shops, 51 electronics locations and 55 textile locations leaves 6,756 entries before the [food scrap directory](https://data.cityofnewyork.us/d/if26-z6xq). Of its 321 Brooklyn, Bronx and Queens records, 185 match Smart Bins by coordinates and app instructions. Another 136 community drop-offs bring the total to 6,892 entries, including 6,869 with coordinates. The other 23 are contact-only listings for 20 wheelchair repair services and three programs with no fixed drop-off point. Public litter baskets remain a separate layer.
 
 Of 152 untagged community listings, 137 matched goods offered in the [donateNYC export](https://data.cityofnewyork.us/d/gkgs-za6m). Run `python scripts/import-available-goods.py path/to/donatenyc-city-source.csv` with the December 12 snapshot. [Program and shop sources](src/data/communityListings.js) cover the remaining 15 listings. Find goods uses availability separately from donation intake. Categories can overlap. Counts refer to distinct listings within a filter.
 

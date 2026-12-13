@@ -22,6 +22,16 @@ before(async () => {
 })
 after(() => server?.close())
 
+test('a single letter offers up to six items, preferring names and word starts', () => {
+  for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
+    const options = disposal.suggestItems(disposal.guideItems, letter)
+    assert.ok(options.length > 0 && options.length <= 6, letter)
+    assert.equal(new Set(options.map(item => item.id)).size, options.length)
+  }
+  assert.deepEqual(disposal.suggestItems(disposal.guideItems, '  '), [])
+  assert.equal(disposal.suggestItems(disposal.guideItems, 'p')[0].name[0], 'P')
+})
+
 test('the combined map represents every source ID without duplicating a shared branch', () => {
   const merged = rows.filter(row => row.shop && row.shop !== row.site)
   assert.equal(merged.length, 58)
@@ -33,7 +43,10 @@ test('the combined map represents every source ID without duplicating a shared b
   assert.equal(keys(rows).size, rows.length)
   const newElectronics = rows.filter(r => r.key.startsWith('ewaste:'))
   const newTextiles = rows.filter(r => r.key.startsWith('textile:'))
-  assert.equal(rows.length, directory().places.length + shops.length - merged.length + newElectronics.length + newTextiles.length)
+  const scraps = query({ source: 'scraps' })
+  assert.equal(scraps.length, 136)
+  assert.equal(rows.filter(row => row.scrapId).length, 185)
+  assert.equal(rows.length, scraps.length + directory().places.length + shops.length - merged.length + newElectronics.length + newTextiles.length)
   assert.equal(rows.filter(row => !row.mapped && !row.site.programOnly).length, 20)
   assert.equal(rows.filter(row => !row.mapped && row.site.programOnly).length, 3)
   const imported = query({ source: 'shop' })
@@ -45,7 +58,7 @@ test('the combined map represents every source ID without duplicating a shared b
     new Set(json('donatenyc.generated.json').map(site => String(site.dsnyObjectId))))
   assert.equal(rows.some(r => r.site.sample), false)
   for (const branch of branches) {
-    assert.ok(rows.some(row => row.key === branch.id || (branch.layer === 'safe' &&
+    assert.ok(rows.some(row => row.key === branch.id || row.scrapId === branch.id || (branch.layer === 'safe' &&
       row.site.type === 'Special Waste Drop-Off Site' && row.site.lat === branch.lat && row.site.lng === branch.lng)))
   }
 })
@@ -68,7 +81,7 @@ test('every disposal method retains the guide records and all categories are rea
     assert.deepEqual(covered, keys(selection.results))
   }
   assert.equal(query({ method: 'donate', category: 'Food' }).length, 355)
-  assert.equal(query({ method: 'compost' }).length, 390)
+  assert.equal(query({ method: 'compost' }).length, 526)
   assert.equal(query({ method: 'take-back', category: 'Paint' }).length, 66)
   assert.equal(query({ method: 'take-back', category: 'Medication' }).length, 4)
   assert.equal(query({ method: 'recycle', category: 'Textiles' }).filter(r => r.mapped).length, 219)
@@ -114,7 +127,8 @@ test('item links remain limited to the exact service, excluding unverified shops
   assert.deepEqual(keys(matches), new Set(disposal.matchingFacilities(laptop.id, rule.id).map(s => s.id)))
   assert.ok(matches.every(r => r.services.every(s => s.source === 'program')))
   const fallback = map.mapDirectory([])
-  assert.deepEqual(keys(fallback.filter(r => !r.key.startsWith('ewaste:'))), keys(directory().places))
+  assert.deepEqual(keys(fallback.filter(r => !r.key.startsWith('ewaste:') && r.site.layer !== 'compost')), keys(directory().places))
+  assert.equal(map.filterMap(fallback, { source: 'scraps' }).results.length, 136)
   assert.equal(map.filterMap(fallback, { source: 'electronics' }).results.length, 98)
 })
 
@@ -168,7 +182,9 @@ test('single-letter autocomplete returns selectable names without unrelated subs
 })
 
 test('all four eligible Smart Bin rules point to the same 390 DSNY bins without repeated pins', () => {
-  const bins = query({ method: 'compost' })
+  const bins = query({ method: 'compost', category: 'Smart composting bins' })
+  assert.equal(query({ method: 'compost', material: 'Food scraps' }).length, 526)
+  assert.equal(query({ source: 'scraps', material: 'Pizza box' }).length, 0)
   assert.equal(bins.length, 390)
   assert.ok(bins.every(r => r.mapped && r.site.type === 'Smart Composting Bin'))
   for (const name of ['Pizza box', 'Food scraps', 'Plant waste', 'Paper plate']) {
@@ -177,7 +193,7 @@ test('all four eligible Smart Bin rules point to the same 390 DSNY bins without 
     const locations = disposal.matchingFacilities(item.id, rule.id)
     assert.deepEqual(new Set(locations.map(s => s.id)), keys(bins))
     assert.ok(locations.every(s => s.serviceHours.some(h => h.includes('24/7'))))
-    assert.deepEqual(keys(query({ method: 'compost', material: name })), keys(bins))
+    assert.deepEqual(keys(query({ method: 'compost', category: 'Smart composting bins', material: name })), keys(bins))
     for (const r of item.rules.filter(r => r.method === 'Curbside Composting')) {
       assert.equal(disposal.matchingFacilities(item.id, r.id).length, 0)
     }
