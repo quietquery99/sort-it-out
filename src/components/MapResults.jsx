@@ -6,19 +6,14 @@ import BasemapTiles from './BasemapTiles'
 import { methodIcons } from './methodIcons'
 import { directionsUrl, distMiles } from '../lib/geo'
 import { placePins, pinSlices } from '../lib/placePins'
-import { smartBin, venues } from '../data/compostVenues'
 import { placeHours } from '../lib/guideOptions'
 import { sourceLink } from '../data/shopDirectory'
-import { electronicsSource, textilesSource, mapMethods, methodColors, foodFamily, programMethod } from '../data/mapPlaces'
+import { electronicsSource, textilesSource, mapMethods, displayMethod, mapSymbol as symbol, foodFamily } from '../data/mapPlaces'
 import { datasets, giveFamilyLabel, givePlaces, isGiving } from '../data/mapFacets'
 
 const batch = 40
 const count = n => n.toLocaleString('en-US')
 const point = row => [row.site.lat, row.site.lng]
-const methodSymbols = Object.fromEntries([...mapMethods, programMethod].map(({ id, label }) => [id, { label, color: methodColors[id] }]))
-const displayMethod = service => service.browseMethod === 'programs' ? 'programs' : service.method
-const symbol = row => row.site.venue ? venues[row.site.venue]
-  : row.site.type === 'Smart Composting Bin' ? smartBin : methodSymbols[displayMethod(row.services[0])]
 const color = row => symbol(row).color
 const unique = values => [...new Set(values.filter(Boolean))]
 const methodLabel = Object.fromEntries(mapMethods.map(m => [m.id, m.label]))

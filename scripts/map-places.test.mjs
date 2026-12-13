@@ -25,6 +25,20 @@ before(async () => {
 })
 after(() => server?.close())
 
+test('map method colors follow the most common mapped pin, excluding contact-only listings', () => {
+  const drives = query({ method: 'programs' })
+  const program = drives.find(row => !row.mapped)
+  const repair = query({ method: 'repair' }).find(row => row.mapped)
+  const markets = query({ method: 'compost', venue: 'market' })
+  assert.equal(map.mostCommonPinColor(drives), map.methodColors.programs)
+  assert.equal(map.mostCommonPinColor([program]), undefined)
+  assert.equal(map.mostCommonPinColor([program, repair]), map.methodColors.repair)
+  assert.equal(map.mostCommonPinColor([repair, ...markets]), venues.market.color)
+  assert.equal(map.mostCommonPinColor([...markets, repair]), venues.market.color)
+  assert.equal(map.mostCommonPinColor(query({ method: 'compost' })), map.methodColors.compost)
+  assert.equal(map.mostCommonPinColor(query({ method: 'give' })), map.methodColors.reuse)
+})
+
 test('a single letter offers up to six items, preferring names and word starts', () => {
   for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
     const options = disposal.suggestItems(disposal.guideItems, letter)

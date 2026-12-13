@@ -146,8 +146,8 @@ export default function App() {
     <>
       {/* Guide and lookup pages belong to Disposal, so keep that tab highlighted while it's open. */}
       <Nav tab={tab === 'guide' || tab === 'lookup' ? 'sort' : tab} sub={learnPage} onTab={go} theme={theme} onToggleTheme={toggleTheme} />
-      <CoatDriveBanner onMap={() => openMap('coat')} />
       <PickupProvider theme={theme}><main>
+        <CoatDriveBanner onMap={() => openMap('coat')} />
         {tab === 'home' && <Home onLookup={lookup} onTab={go} onSorty={() => setVoice(true)} />}
         {tab === 'sort' && (!guideEntry.item || itemsById.has(guideEntry.item)
           ? <DisposalCatalog key={guideEntry.visit} initial={query} initialId={guideEntry.item} initialMethod={guideEntry.method}

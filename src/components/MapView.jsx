@@ -3,7 +3,7 @@ import { Check, LayoutGrid, LocateFixed, MapPin, Plus, Search, SlidersHorizontal
 import { categoryGroups, guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
-import { filterMap, mapDirectory, browseMethods, methodColors, mapPreset, sources, families, familyOf,
+import { filterMap, mapDirectory, browseMethods, methodColors, mostCommonPinColor, mapPreset, sources, families, familyOf,
   compostTypes, foodMethods, foodFamily, restoreFoodFilter, restoreProgramFilter } from '../data/mapPlaces'
 import { datasets, giveFamilyLabel, givePlaces, isGiving, programPlaces } from '../data/mapFacets'
 import { smartBin, venues } from '../data/compostVenues'
@@ -76,6 +76,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const scoped = useMemo(() => guide ? filterMap(data.rows, { ...criteria, scope: guide.scope }) : menu,
     [data.rows, guide, criteria, menu])
   const results = scoped.results
+  const pinColor = useMemo(() => method ? mostCommonPinColor(results) : undefined, [method, results])
   const compost = method === 'compost'
   const programs = method === 'programs'
   const food = (section === 'Food and yard' || family === foodFamily) && !guide
@@ -121,7 +122,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
       <div className="cats filter-toggles map-methods" role="group" aria-label="Filter by method">
         <Chip active={!method} number={menu.methods.get('') || 0} icon={method ? LayoutGrid : Check} onClick={() => chooseMethod('')}>All methods</Chip>
         {(food ? foodMethods : browseMethods).map(m => <Chip key={m.id} active={method === m.id} icon={methodIcons[m.id]} number={menu.methods.get(m.id) || 0}
-          color={methodColors[m.id === 'give' ? 'donate' : m.id]}
+          color={(method === m.id && pinColor) || methodColors[m.id === 'give' ? 'donate' : m.id]}
           disabled={method !== m.id && !menu.methods.has(m.id)}
           onClick={() => chooseMethod(m.id)}>{m.label}</Chip>)}
       </div>
@@ -159,6 +160,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
             <Chip active={!category} icon={category ? LayoutGrid : Check}
               onClick={() => change({ category: '', material: '' })}>All locations</Chip>
             {compostTypes.map(label => <Chip key={label} active={category === label}
+              color={category === label ? pinColor : undefined}
               number={scoped.categories.get(label) || 0} icon={categoryIcons[label]}
               disabled={category !== label && !scoped.categories.has(label)}
               onClick={() => change({ category: label, material: '' })}>{label}</Chip>)}
@@ -203,9 +205,10 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
           <Chip active={!venue} icon={venue ? LayoutGrid : Check} number={scoped.categories.get('Community drop-offs') || 0}
             onClick={() => change({ venue: '' })}>All venues</Chip>
           {Object.entries(venues).map(([id, type]) => <Chip key={id} active={venue === id}
+            color={venue === id ? type.color : undefined} icon={venue === id ? Check : undefined}
             number={scoped.venueCounts.get(id) || 0} disabled={!scoped.venueCounts.has(id) && venue !== id}
             onClick={() => change({ venue: id })}>
-            <span className="venue-dot" style={{ background: type.color }} aria-hidden="true" />{type.label}
+            {venue !== id && <span className="venue-dot" style={{ background: type.color }} aria-hidden="true" />}{type.label}
           </Chip>)}
         </div>
       </div>}

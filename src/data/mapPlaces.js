@@ -1,4 +1,4 @@
-import { compostVenue, venues } from './compostVenues'
+import { compostVenue, smartBin, venues } from './compostVenues'
 import { SITES } from './sites'
 import { methodDirectory } from './methodPlaces'
 import { methods } from './guideCatalog'
@@ -21,9 +21,26 @@ export const foodMethods = ['give', 'goods', 'compost'].map(id =>
   id === 'give' ? { id, label: 'Donate food' } : browseMethods.find(method => method.id === id))
 export const methodColors = {
   donate: '#b33674', recycle: '#21834f', 'take-back': '#126dac', disposal: '#af6300',
-  compost: '#784e26', repair: '#6741be', reuse: '#087c69', goods: '#bd4c20',
+  compost: smartBin.color, repair: '#6741be', reuse: '#087c69', goods: '#bd4c20',
   programs: '#00747b',
 }
+const methodSymbols = Object.fromEntries([...mapMethods, programMethod].map(({ id, label }) => [id, { label, color: methodColors[id] }]))
+export const displayMethod = service => service.browseMethod === 'programs' ? 'programs' : service.method
+export const mapSymbol = row => row.site.venue ? venues[row.site.venue]
+  : row.site.type === 'Smart Composting Bin' ? smartBin : methodSymbols[displayMethod(row.services[0])]
+
+// Combined methods can have several pin colors. Count mapped branches only,
+// independent of zoom level and the order of the visible list.
+export function mostCommonPinColor(rows) {
+  const counts = new Map()
+  for (const row of rows) {
+    if (!row.mapped) continue
+    const { color } = mapSymbol(row)
+    counts.set(color, (counts.get(color) || 0) + 1)
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]
+}
+
 export const sources = {
   scraps: 'NYC food scrap directory', facility: 'Verified facilities', donation: 'Community directory',
   program: 'Operator programs', shop: 'Shop directory', electronics: 'NYC electronics directory',
