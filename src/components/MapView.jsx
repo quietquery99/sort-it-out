@@ -4,7 +4,7 @@ import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } fr
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
 import { filterMap, mapDirectory, mapMethods, mapPreset, sources, families, familyOf, topicLabel, compostTypes } from '../data/mapPlaces'
-import { venues } from '../data/compostVenues'
+import { smartBin, venues } from '../data/compostVenues'
 import { loadDirectory } from '../data/loadDirectory'
 import { usePlaceDistance } from './GuideLocations'
 import { methodIcons, categoryIcons } from './methodIcons'
@@ -76,7 +76,9 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const topics = (families[family] || []).filter(label => scoped.categories.has(label) || label === category)
   const showTopics = !compost && family && (topics.length > 1 || (category && families[family]?.length > 1))
   const materials = [...scoped.materials].sort(([a], [b]) => a.localeCompare(b))
-  const refine = !guide && family && (category || (!compost && topics.length === 1)) && (materials.length > 1 || material)
+  // All Smart Bin materials lead to the same locations, even under All methods.
+  const topic = category || (topics.length === 1 ? topics[0] : '')
+  const refine = !guide && !compost && family && topic && topic !== smartBin.label && (materials.length > 1 || material)
   const community = category === 'Community drop-offs'
   const narrowed = method || family || category || source || query || borough || material || guide
 
@@ -139,7 +141,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
         </div>
       </div>}
       {refine && materials.length <= 9 && <div>
-        <div className="filter-caption filter-sub"><strong>{compost ? 'What to compost' : showTopics ? 'Material or specialty' : 'Subcategory'}</strong></div>
+        <div className="filter-caption filter-sub"><strong>{showTopics ? 'Material or specialty' : 'Subcategory'}</strong></div>
         <div className="cats filter-toggles" role="group" aria-label="Material or specialty">
           <Chip active={!material} icon={material ? LayoutGrid : Check} onClick={() => change({ family, material: '' })}>All</Chip>
           {materials.map(([label, n]) => <Chip key={label} active={material === label} number={n}
@@ -193,7 +195,9 @@ export default function MapView({ presetLayer, presetShops, presetFilter, preset
   const [initial, setInitial] = useState(() => {
     const filter = presetFilter && presetFilter.method !== 'baskets' ? presetFilter : mapPreset({ layer: presetLayer, shops: presetShops })
     if (filter.category === 'Books & hobbies') return { ...filter, family: filter.category, category: '' }
-    if (filter.category === 'Food scraps') return { ...filter, category: 'Smart composting bins' }
+    if (filter.category === 'Food scraps' || filter.category === smartBin.label) {
+      return { ...filter, category: smartBin.label, material: '' }
+    }
     if (filter.category === 'Other listings') return { ...filter, method: '', category: '', source: 'donation' }
     return filter
   })
