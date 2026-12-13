@@ -51,7 +51,7 @@ test('every published guide item can be looked up, with its own rules', () => {
 test('Gemma receives guide context and a follow-up can change the method or item', async () => {
   const calls = []
   const run = async (name, args) => {
-    calls.push([name, args.messages])
+    calls.push([name, args.messages, args.chat_template_kwargs])
     return reply('Check the guide.')
   }
   const a = await post('chat', { q: 'Where can I recycle my laptop near 11201?' }, run)
@@ -68,7 +68,7 @@ test('Gemma receives guide context and a follow-up can change the method or item
   assert.deepEqual(c.ids, [item('Pizza box').id])
   assert.equal(c.method, 'compost')
   assert.equal(calls.length, 3)
-  assert.ok(calls.every(([name]) => name === model))
+  assert.ok(calls.every(([name, , template]) => name === model && template.enable_thinking === false))
 })
 
 test('Chinese follow-ups retain the last item, and replies stay in Chinese', async () => {
@@ -120,6 +120,7 @@ test('photos accept only bounded JPEGs and return only catalog candidates', asyn
     return reply(String(guideItems.indexOf(item('Laptop')) + 1))
   })
   assert.equal(call.name, model)
+  assert.equal(call.args.chat_template_kwargs.enable_thinking, false)
   assert.match(call.args.messages[0].content, /348 /)
   assert.match(call.args.messages[1].content[1].image_url.url, /^data:image\/jpeg;base64,/)
   assert.deepEqual(result, { ids: [item('Laptop').id] })
@@ -130,7 +131,7 @@ test('photos accept only bounded JPEGs and return only catalog candidates', asyn
 
 test('unavailable inference and exhausted daily reservations preserve the guide', async () => {
   const q = 'Is a pizza box compostable?'
-  for (const run of [async () => ({}), async () => { throw Error('test outage') }]) {
+  for (const run of [async () => ({}), async () => ({ choices: [{ finish_reason: 'length', message: { content: 'incomplete' } }] }), async () => { throw Error('test outage') }]) {
     const result = await post('chat', { q }, run)
     assert.equal(result.fallback, true)
     assert.deepEqual(result.ids, [item('Pizza box').id])

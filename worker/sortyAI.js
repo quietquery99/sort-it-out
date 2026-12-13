@@ -24,6 +24,8 @@ export async function gemma(env, system, prompt, maxTokens, image) {
   ] : prompt
   const result = await env.AI.run(SORTY_MODEL, {
     messages: [{ role: 'system', content: system }, { role: 'user', content }],
+    // Reserve the short output window for the resident-facing answer.
+    chat_template_kwargs: { enable_thinking: false },
     temperature: 0, max_tokens: maxTokens,
   })
   const { prompt_tokens: input, completion_tokens: output } = result.usage || {}
