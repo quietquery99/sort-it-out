@@ -4,8 +4,7 @@ import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } fr
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
 import { filterMap, mapDirectory, mapMethods, mapPreset, sources, families, familyOf, topicLabel } from '../data/mapPlaces'
-import directoryUrl from '../data/shop-directory.generated.json?url'
-import textilesUrl from '../data/textiles-directory.generated.json?url'
+import { loadDirectory } from '../data/loadDirectory'
 import { usePlaceDistance } from './GuideLocations'
 import { methodIcons, categoryIcons } from './methodIcons'
 import MapResults from './MapResults'
@@ -15,24 +14,6 @@ import SuggestForm from './SuggestForm'
 const count = n => (n || 0).toLocaleString('en-US')
 const blank = { method: '', family: '', category: '', material: '', source: '', borough: '', query: '' }
 const boroughs = ['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island']
-
-// The five shop exports load only when the map is opened. A failed request
-// must leave the municipal facilities and guide contacts available.
-let directoryRequest
-async function readDirectory(url) {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error('Directory unavailable')
-  return response.json()
-}
-function loadDirectory() {
-  directoryRequest ??= Promise.allSettled([readDirectory(directoryUrl), readDirectory(textilesUrl)])
-    .then(([shop, textiles]) => {
-      const failed = [shop.status === 'rejected' && 'Shop', textiles.status === 'rejected' && 'Textile'].filter(Boolean)
-      if (failed.length) directoryRequest = null
-      return { ...shop.value, rows: mapDirectory(shop.value?.shops || [], textiles.value), failed: failed.join(' and ') }
-    })
-  return directoryRequest
-}
 
 function guideSelection(disposal, donation) {
   if (disposal) {

@@ -168,12 +168,14 @@ export function suggestItems(items, query, limit = 6) {
       const alias = i > 0 ? 1 : 0
       if (name.startsWith(text)) best = Math.min(best, 0 + alias)
       else if ((' ' + name).includes(' ' + text)) best = Math.min(best, 2 + alias)
-      else if (text.length > 1 && name.includes(text)) best = Math.min(best, 4 + alias)
+      else if (name.includes(text)) best = Math.min(best, 4 + alias)
     })
     if (text.length > 1 && best === Infinity && item.donation && matchesDonation(item.donation, query)) best = 6
     if (best < Infinity) scored.push([best, item])
   }
-  return scored.sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, limit).map(([, item]) => item)
+  const prefixOnly = text.length === 1 && scored.some(([score]) => score < 4)
+  return scored.filter(([score]) => !prefixOnly || score < 4)
+    .sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name)).slice(0, limit).map(([, item]) => item)
 }
 
 // Friendlier wording for rule statuses shown to visitors. The data itself keeps the original values.

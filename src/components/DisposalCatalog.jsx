@@ -9,6 +9,7 @@ import { guideItems, groupItems, guidePreview, itemsById, methods, officialGuide
 import { guideOptions, optionDescription, optionFacts, optionLinks, optionPlaces } from '../lib/guideOptions'
 import GuideLocations, { usePlaceDistance } from './GuideLocations'
 import { sortGuideItems } from '../data/guideCatalog'
+import DonationDirectory from './DonationDirectory'
 import BackToTop from './BackToTop'
 import Pickup from './Pickup'
 import { ruleStreams } from '../data/zones'
@@ -126,6 +127,7 @@ export default function DisposalCatalog({ initial, initialId, initialMethod, onM
   const [method, setMethod] = useState(initialMethod || '')
   const [sort, setSort] = useState('subcategory')
   const [busy, setBusy] = useState(false)
+  const [directory, setDirectory] = useState(false)
   const [layout, setLayout] = useState('list')   // 'list' or 'tiles' (the switch above the items)
   const [message, setMessage] = useState('')
   const matches = useMemo(() => searchItems(guideItems, q), [q])
@@ -187,6 +189,11 @@ export default function DisposalCatalog({ initial, initialId, initialMethod, onM
     } finally { setBusy(false) }
   }
 
+  if (directory) return <>
+    <button className="btn" onClick={() => { setDirectory(false); window.scrollTo(0, 0) }}>Back to donation items</button>
+    <DonationDirectory />
+  </>
+
   return (
     <section className="disposal-page">
       <BackToTop />
@@ -243,6 +250,7 @@ export default function DisposalCatalog({ initial, initialId, initialMethod, onM
           })}
         </div>
         <p className="filter-status" role="status">
+          {method === 'donate' && <button className="linkish" onClick={() => { close(); setDirectory(true); window.scrollTo(0, 0) }}>Browse donation directory</button>}
           Showing {visible.length} {visible.length === 1 ? 'item' : 'items'}{category && <> in <b>{subcategory || category}</b></>}
           {method && <> · <b>{methodLabels.get(method)}</b></>}
           {(category || method || q) && <button className="linkish" onClick={() => { setQ(''); filterCategory(''); filterMethod('') }}>Clear filters</button>}

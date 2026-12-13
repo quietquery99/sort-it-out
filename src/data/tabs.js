@@ -11,8 +11,8 @@ export const TABS = [
   { id: 'boards', label: 'Officials', Icon: Landmark },
   { id: 'learn',  label: 'Learn',    Icon: BookOpen, sub: [
     { id: 'district', label: 'Your district in numbers' },
-    { id: 'pickup',   label: 'Pick Up Times' },
+    { id: 'pickup',   label: 'Pick up times' },
     { id: 'quiz',     label: 'How well do you know your trash?' },
-    { id: 'guides',   label: 'Guides' },
+    { id: 'guides',   label: 'Short Guides' },
   ] },
 ]

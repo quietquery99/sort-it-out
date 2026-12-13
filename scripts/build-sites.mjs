@@ -58,8 +58,13 @@ for (const job of JOBS) {
     let sites = rows.map(job.convert).filter(Boolean)
     if (job.onlyPilot) sites = sites.filter(s => KEEP.has(s.borough))
     console.log(`${job.label}: kept ${sites.length} of ${rows.length}`)
+    if (!sites.length) throw new Error('no sites were kept')
     all.push(...sites)
-  } catch (e) { console.warn(`Skipped ${job.label}: ${e.message}`) }
+  } catch (e) {
+    // Stop without saving, so the map and Events calendar keep their current sites instead of losing a whole layer.
+    console.error(`\nStopped: couldn't load ${job.label}. ${e.message}\nNothing was changed. Try again later.`)
+    process.exit(1)
+  }
 }
 
 // Donation sites come from the Google Sheet (see donation-sheet.mjs). If the sheet can't be read,
