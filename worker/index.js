@@ -113,27 +113,22 @@ async function chat(request, env) {
       // can confuse a physical collection site with a website.
       const chinese = lang === 'zh'
       const instructions = chinese
-        ? '你是纽约市垃圾分类助手 Sorty。用简体中文直接回答居民的问题，最多三句短句。只依据提供的资料，不要编造规定、条件、地址、日期或联系方式。资料不足时说明不确定，并建议查看 DSNY 官网或拨打 311。collection site 指实体回收点。除 ecycleNYC 等专有名词外，中文回答里不要夹杂英文。先在 answerZh 写完整的中文回答，再在 answerEn 写对应的英文译文。'
+        ? '你是纽约市垃圾分类助手 Sorty。只用简体中文回答问题，最多三句短句，只输出给居民的答复。仅使用提供的资料，不要编造规定、条件、地址或联系方式。若资料不足，请建议查看 DSNY 官网或拨打 311。把 collection site 译为“回收点”，back up and wipe your data 译为“备份并清除个人数据”，case 译为“保护套”。仅保留项目名称和英文缩写。'
         : 'You are Sorty, a friendly New York City pigeon who helps residents sort waste. Answer ONLY using the CONTEXT. Use at most 3 short spoken sentences per language. No lists, emojis or markdown. If the context does not answer the question, say you are not sure and suggest the DSNY website or 311. If the question is about pickup days, the map, donating, or reporting a problem, point to Pick Up Times, Map, Disposal or Report an issue. Never invent rules, conditions, dates, phone numbers or addresses. Reply in English.'
       const ai = await env.AI.run(MODEL, {
         messages: [
           { role: 'system', content: instructions },
           { role: 'user', content: chinese ? `资料\n${context}\n\n居民提问\n${text}` : `CONTEXT:\n${context}\n\nQUESTION: ${qEn}` },
         ],
-        ...(chinese && { response_format: { type: 'json_schema', json_schema: {
-          type: 'object', properties: { answerZh: { type: 'string' }, answerEn: { type: 'string' } },
-          required: ['answerZh', 'answerEn'],
-        } } }),
-        max_tokens: chinese ? 320 : 160, temperature: 0,
+        max_tokens: 180, temperature: 0,
       })
-      if (chinese) {
-        const pair = readObject(ai.response)
-        if (typeof pair.answerEn === 'string' && typeof pair.answerZh === 'string' &&
-            /\p{Script=Han}/u.test(pair.answerZh) && !/(?:\b[a-z]+\s+){3}[a-z]+/i.test(pair.answerZh)) {
-          answerEn = pair.answerEn.trim()
-          answerZh = pair.answerZh.trim().replace(/^[：:\s]+/u, '')
-        }
-      } else answerEn = typeof ai.response === 'string' ? ai.response.trim() : ''
+      const reply = typeof ai.response === 'string' ? ai.response.trim() : ''
+      if (!chinese) answerEn = reply
+      else if (/\p{Script=Han}/u.test(reply) && !/(?:\b[a-z]+\s+){3}[a-z]+/i.test(reply)) {
+        answerZh = reply.replace(/^[：:\s]+/u, '').replace(/e+cycleNYC/gi, 'ecycleNYC')
+          .replace(/collection sites?/gi, '回收点')
+        answerEn = await tr(env, answerZh, 'zh', 'en')
+      }
     } catch { /* Keep the guide usable if the provider is unavailable. */ }
     if (!answerEn) {
       fallback = true
