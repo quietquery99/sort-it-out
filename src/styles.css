@@ -649,6 +649,8 @@ main .map-filters .filter-caption .linkish { min-height: 0; margin-left: auto; }
   color: var(--on-accent); background: var(--accent-fill);
 }
 .sorty-photo-options, .sorty-preview { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; }
+.sorty-photo-options, .sorty-links { flex-wrap: wrap; }
+.vp button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 .sorty-preview { border-top: 1px solid var(--line); font-size: 13px; }
 .sorty-preview img { width: 27%; max-height: 100px; object-fit: contain; border-radius: 10px; }
 .sorty-preview .sorty-photo-options { padding: 8px 0 0; justify-content: start; flex-wrap: wrap; }

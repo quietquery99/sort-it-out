@@ -131,6 +131,28 @@ test('ambiguous and unavailable answers use the input language without a languag
   assert.equal(unknown.answer, prompts('fr').unknown)
 })
 
+test('translated choices retain catalog IDs and reject partial or duplicate translations', async () => {
+  const q = '电池怎么处理？'
+  const translations = ['充电电池', '锂离子电池', '碱性电池', '纽扣电池', '汽车电池', '电动自行车电池']
+  const choices = await post('chat', { q }, async () => reply(JSON.stringify(translations)))
+  assert.equal(choices.labels[item('Rechargeable battery').id], '充电电池')
+  assert.deepEqual(Object.keys(choices.labels), choices.ids)
+  for (const labels of [['仅一项'], translations.map(() => '电池')]) {
+    const fallback = await post('chat', { q }, async () => reply(JSON.stringify(labels)))
+    assert.equal(fallback.labels, undefined)
+    assert.deepEqual(fallback.ids, choices.ids)
+  }
+})
+
+test('all supported interface languages have a complete set of controls', () => {
+  const ui = JSON.parse(readFileSync(new URL('../src/lib/sortyUI.json', import.meta.url), 'utf8'))
+  for (const [lang, labels] of Object.entries(ui)) {
+    assert.deepEqual(Object.keys(labels), Object.keys(ui.en), lang)
+    assert.ok(Object.values(labels).every(v => v.trim()))
+    if (lang !== 'en') assert.notEqual(labels.replay, ui.en.replay)
+  }
+})
+
 test('voice priority, delayed loading, cancellation and replay use each reply language', () => {
   const en = { name: 'Default', lang: 'en-US', default: true }
   const zh = { name: 'Natural', lang: 'zh-CN' }

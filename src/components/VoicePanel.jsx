@@ -7,17 +7,18 @@ import { preparePhoto } from '../lib/sortyPhoto'
 import { guideMatches, sortyMethod, stripZip, wantsPlaces } from '../lib/sortySearch'
 import { detectLanguage, languageCode, prompts } from '../lib/sortyLanguage'
 import { speechLocale, speechPlayer } from '../lib/sortySpeech'
+import labels from '../lib/sortyUI.json'
 
 const byId = new Map(guideIndex.map(item => [item.id, item]))
 const SortyPlaces = lazy(() => import('./SortyPlaces'))
 
-const EXAMPLES = ['Can I put my old fridge on the curb?', 'Where do batteries go?', 'Is a pizza box compostable?']
+const uiFor = language => labels[language] || labels.en
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
 
 export default function VoicePanel({ onClose, onOpenItem, onMap }) {
   const [lang, setLang] = useState(() => languageCode(navigator.language) || 'en')
   const [player] = useState(() => speechPlayer(window.speechSynthesis, window.SpeechSynthesisUtterance, navigator.language))
-  const [log, setLog] = useState([{ who: 'bot', text: 'Ask about an item or show me a photo. Add an NYC ZIP code to find nearby places.' }])
+  const [log, setLog] = useState(() => [{ who: 'bot', language: lang, text: uiFor(lang).intro }])
   const [text, setText] = useState('')
   const [listening, setListening] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -44,8 +45,8 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
   const [chooser, setChooser] = useState(false)
   const camera = useRef(null), upload = useRef(null)
   const previous = useRef(null)
-  const chinese = lang === 'zh'
-  const t = (en, zh) => chinese ? zh : en
+  const ui = uiFor(lang)
+  const t = (en, zh) => lang === 'zh' ? zh : en
 
   useEffect(() => {
     if (!photo) { setPreview(''); return }
@@ -67,11 +68,8 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
   }
 
   function readAloud(message) {
-    player.play(message.text, message.language, () => {
-      setNote(message.language === 'zh' ? '当前设备无法朗读这条回复。可查看文字或点击重播。'
-        : message.language === 'es' ? 'No se pudo leer la respuesta. Puedes volver a reproducirla.'
-          : 'Audio unavailable. Read the reply or tap Replay to try again.')
-    })
+    setNote('')
+    player.play(message.text, message.language, () => setNote(uiFor(message.language).noVoice))
   }
 
   function reply(message) {
@@ -95,8 +93,8 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
     const q = stripZip(s)
     const language = (selected || image ? contextLanguage : detectLanguage(q)) || contextLanguage
     const copy = prompts(language)
-    const label = image ? t('Identify my photo', '识别照片') : selected?.name || s
-    setLog(l => [...l, { who: 'you', text: label }])
+    const label = image ? ui.identify : selected?.label || selected?.name || s
+    setLog(l => [...l, { who: 'you', text: label, language }])
     setLang(language)
     setBusy(true)
     const controller = new AbortController()
@@ -106,7 +104,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
       clearTimeout(timeout)
       timeout = setTimeout(() => controller.abort('timeout'), 25000)
       const res = await fetch('/api/' + path, {
-        signal: controller.signal, method: 'POST', headers: { 'Content-Type': type }, body,
+        signal: controller.signal, method: 'POST', headers: { 'Content-Type': type, 'Accept-Language': language }, body,
       })
       if (!res.ok) throw new Error('AI unavailable')
       const data = await res.json()
@@ -114,6 +112,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
       return data
     }
     const choices = data => (data.ids || []).map(id => byId.get(id)).filter(Boolean)
+      .map(item => ({ ...item, label: data.labels?.[item.id] || item.name }))
     try {
       if (image) {
         const options = choices(await post('identify', image, 'image/jpeg'))
@@ -152,7 +151,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
       const method = sortyMethod(q) || (!image && options[0]?.id === last?.id ? last?.method : '')
       previous.current = options.length === 1 ? { id: options[0].id, method } : null
       setShowPlaces(Boolean(zip || origin || wantsPlaces(q)))
-      reply({ language, options, method, search: true, text: copy.unavailable })
+      reply({ language, options, method, choose: options.length > 1, question: q, search: true, text: copy.unavailable })
     } finally {
       clearTimeout(timeout)
       request.current = null
@@ -174,68 +173,71 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
   const stop = () => { rec.current?.stop(); setListening(false) }
 
   return (
-    <aside className="vp" aria-label="Talk to Sorty">
+    <aside className="vp" lang={lang} aria-label="Sorty">
       <div className="vp-head">
         <SortyArt size={34} /><b>Sorty</b><span className="sp" />
-        <button className="xbtn" onClick={() => { player.stop(); muted.current = speakOn; setSpeakOn(!speakOn) }} aria-pressed={speakOn} aria-label={speakOn ? 'Mute spoken replies' : 'Turn on spoken replies'}>
+        <button className="xbtn" onClick={() => { player.stop(); muted.current = speakOn; setSpeakOn(!speakOn) }} aria-pressed={speakOn} aria-label={speakOn ? ui.mute : ui.unmute}>
           {speakOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
         </button>
-        <button className="xbtn" onClick={onClose} aria-label="Close"><X size={17} /></button>
+        <button className="xbtn" onClick={onClose} aria-label={ui.close}><X size={17} /></button>
       </div>
 
       <div className="vp-log" aria-live="polite">
-        {log.map((m, i) => (
-          <div key={i} className={'msg ' + m.who} lang={m.language} dir="auto">
-            {i === 0 && chinese ? '输入物品名称、语音提问或上传照片。加上纽约市邮编，就能查找附近的地点。' : m.text}
-            {m.who === 'bot' && i > 0 && (
-              <span className="mact">
-                <button onClick={() => readAloud(m)}>Replay</button>
-                {m.options?.map(item => m.choose
-                  ? <button key={item.id} disabled={busy || !!photo} onClick={() => ask(m.question || item.name, item, null, m.language)}>{item.name}</button>
-                  : <button key={item.id} onClick={() => { onClose(); onOpenItem(item.id) }}>Open: {item.name}</button>)}
-                {m.search && <button onClick={() => { onClose(); onOpenItem() }}>Browse disposal guide</button>}
-                {i === log.length - 1 && !m.choose && m.options?.length === 1 &&
-                  <button aria-expanded={showPlaces} onClick={() => setShowPlaces(!showPlaces)}>
-                    {showPlaces ? t('Hide places', '收起地点') : t('Nearby places', '附近地点')}
-                  </button>}
-              </span>
-            )}
-            {i === log.length - 1 && showPlaces && !m.choose && m.options?.length === 1 &&
-              <Suspense fallback={<p role="status">Loading places…</p>}>
-                <SortyPlaces id={m.options[0].id} method={m.method} origin={origin} setOrigin={setOrigin}
-                  chinese={chinese} onMap={layer => { onClose(); onMap(layer) }} />
-              </Suspense>}
-          </div>
-        ))}
-        {busy && <div className="msg bot">{photo ? t('Identifying…', '正在识别…') : t('Thinking…', '正在查询…')}</div>}
-        {log.length === 1 && !photo && !busy && <div className="vp-ex">{(chinese ? ['冰箱怎么处理？', '充电电池可以扔进垃圾桶吗？', '披萨盒能堆肥吗？'] : EXAMPLES).map(x => <button key={x} className="chip" onClick={() => ask(x)}>{x}</button>)}</div>}
+        {log.map((m, i) => {
+          const local = uiFor(m.language)
+          return (
+            <div key={i} className={'msg ' + m.who} lang={m.language} dir="auto">
+              {m.text}
+              {m.who === 'bot' && i > 0 && (
+                <span className="mact">
+                  <button onClick={() => readAloud(m)}>{local.replay}</button>
+                  {m.options?.map(item => m.choose
+                    ? <button key={item.id} disabled={busy || !!photo} title={item.name} onClick={() => ask(m.question || item.name, item, null, m.language)}>{item.label || item.name}</button>
+                    : <button key={item.id} title={item.name} onClick={() => { onClose(); onOpenItem(item.id) }}>{local === labels.en ? 'Open: ' + item.name : local.open}</button>)}
+                  {m.search && <button onClick={() => { onClose(); onOpenItem() }}>{local.browse}</button>}
+                  {i === log.length - 1 && !m.choose && m.options?.length === 1 &&
+                    <button aria-expanded={showPlaces} onClick={() => setShowPlaces(!showPlaces)}>
+                      {showPlaces ? local.hide : local.nearby}
+                    </button>}
+                </span>
+              )}
+              {i === log.length - 1 && showPlaces && !m.choose && m.options?.length === 1 &&
+                <Suspense fallback={<p role="status">{local.thinking}</p>}>
+                  <SortyPlaces id={m.options[0].id} method={m.method} origin={origin} setOrigin={setOrigin}
+                    ui={local} language={m.language} onMap={layer => { onClose(); onMap(layer) }} />
+                </Suspense>}
+            </div>
+          )
+        })}
+        {busy && <div className="msg bot" dir="auto">{photo ? ui.identifying : ui.thinking}</div>}
+        {log.length === 1 && !photo && !busy && <div className="vp-ex">{[ui.example1, ui.example2, ui.example3].map(x => <button key={x} className="chip" onClick={() => ask(x)}>{x}</button>)}</div>}
         <div ref={endRef} />
       </div>
 
       {note && <p className="vp-note" role="status">{note}</p>}
-      <input hidden ref={camera} type="file" aria-label="Take photo" accept="image/*" capture="environment" onChange={choosePhoto} />
-      <input hidden ref={upload} type="file" aria-label="Choose photo" accept="image/*" onChange={choosePhoto} />
+      <input hidden ref={camera} type="file" aria-label={ui.take} accept="image/*" capture="environment" onChange={choosePhoto} />
+      <input hidden ref={upload} type="file" aria-label={ui.upload} accept="image/*" onChange={choosePhoto} />
       {chooser && <div className="sorty-photo-options">
-        <button onClick={() => camera.current.click()}><Camera size={16} />{t('Take photo', '拍照')}</button>
-        <button onClick={() => upload.current.click()}><ImageIcon size={16} />{t('Choose photo', '选择照片')}</button>
+        <button onClick={() => camera.current.click()}><Camera size={16} />{ui.take}</button>
+        <button onClick={() => upload.current.click()}><ImageIcon size={16} />{ui.upload}</button>
       </div>}
       {photo ? <div className="sorty-preview">
         {preview && <img src={preview} alt={t('Selected item', '已选物品')} />}
-        <div>{t('Send this photo to Cloudflare AI for identification? Keep personal details out of view.', '将照片发送到 Cloudflare AI 识别物品？请避开个人信息。')}
+        <div dir="auto">{ui.preview}
           <div className="sorty-photo-options">
-            <button disabled={busy} onClick={() => { setPhoto(null); setNote('') }}>{t('Cancel', '取消')}</button>
-            <button className="primary" disabled={busy} onClick={() => ask('', null, photo)}>{t('Identify', '识别物品')}</button>
+            <button disabled={busy} onClick={() => { setPhoto(null); setNote('') }}>{ui.cancel}</button>
+            <button className="primary" disabled={busy} onClick={() => ask('', null, photo)}>{ui.identify}</button>
           </div>
         </div>
       </div> : <form className="vp-foot" onSubmit={e => { e.preventDefault(); ask(text) }}>
-        <button type="button" disabled={busy} className={'mic' + (listening ? ' live' : '')} onClick={listening ? stop : listen} aria-label={listening ? 'Stop listening' : 'Start talking'}>
+        <button type="button" disabled={busy} className={'mic' + (listening ? ' live' : '')} onClick={listening ? stop : listen} aria-label={listening ? ui.stop : ui.talk}>
           {listening ? <Square size={18} /> : <Mic size={20} />}
         </button>
-        <button className="vp-camera" type="button" disabled={busy || listening} aria-label="Identify a photo" aria-expanded={chooser}
+        <button className="vp-camera" type="button" disabled={busy || listening} aria-label={lang === 'en' ? 'Identify a photo' : ui.identify} aria-expanded={chooser}
           onClick={() => setChooser(!chooser)}><Camera size={20} /></button>
         <input dir="auto" className="vin" maxLength={300} value={text} onChange={e => setText(e.target.value)}
-          placeholder={listening ? t('Listening…', '聆听中…') : t('Ask about an item', '输入物品或追问')} aria-label="Type a question" />
-        <button className="xbtn send" aria-label="Send" disabled={busy || listening || !text.trim()}><Send size={17} /></button>
+          placeholder={listening ? ui.listening : ui.question} aria-label={lang === 'en' ? 'Type a question' : ui.question} />
+        <button className="xbtn send" aria-label={ui.send} disabled={busy || listening || !text.trim()}><Send size={17} /></button>
       </form>}
     </aside>
   )
