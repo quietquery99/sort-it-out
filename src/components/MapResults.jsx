@@ -246,7 +246,7 @@ function PlaceRow({ row, miles, selected, onClick }) {
   </button>
 }
 
-export default function MapResults({ toolbar, panel, rows, programs, position, theme, date, onOpenItem, fromGuide }) {
+export default function MapResults({ toolbar, rows, programs, position, theme, date, onOpenItem, fromGuide }) {
   const [listOpen, setListOpen] = useState(false)
   const [limit, setLimit] = useState(batch)
   const [selection, setSelection] = useState(null)
@@ -279,8 +279,7 @@ export default function MapResults({ toolbar, panel, rows, programs, position, t
   }, [ranked])
   return <div className={'mapgrid' + (listOpen && !focus ? ' list-open' : '')} onKeyDown={e => { if (e.key === 'Escape') select(null) }}>
     {toolbar}
-    {panel}
-    <div className="map-count-bar" hidden={!!panel}>
+    <div className="map-count-bar">
       <p className="mcount" role="status"><b>{count(rows.length)} {rows.length === 1 ? 'listing' : 'listings'}</b>
         {rows.length !== locations.length && ' · ' + count(locations.length) + ' mapped'}
         {position && ' · closest first'}</p>
@@ -289,7 +288,7 @@ export default function MapResults({ toolbar, panel, rows, programs, position, t
         select(null)
       }}>{listOpen && !focus ? 'View map' : 'View list'}</button>
     </div>
-    <div className="mlist" id="location-list" hidden={!!panel} tabIndex={-1} ref={list} aria-label="Location list">
+    <div className="mlist" id="location-list" tabIndex={-1} ref={list} aria-label="Location list">
       {!rows.length && <p className="muted pad">No matches. Try another category or clear the filters.</p>}
       {ranked.slice(0, limit).map(({ row, miles }) => <PlaceRow key={row.key} row={row} miles={miles} selected={focus === row} onClick={() => { setListOpen(false); select(row) }} />)}
       {ranked.length > limit && <button className="btn" onClick={() => setLimit(n => n + batch)}>Show more places</button>}

@@ -227,14 +227,15 @@ main .cats .chip, main select.minput, main select.input { font-size: 1.0625rem; 
 .sheet li { margin: 4px 0; }
 .cats.disposal-filters, .cats.map-facility-filters { flex-wrap: wrap; overflow: visible; }
 .disposal-filters .chip, .map-facility-filters .chip { max-width: 100%; white-space: normal; }
-.disposal-cards { grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); }
-@media (min-width: 1024px) {
-  .disposal-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+/* Five equal columns on desktop. The results pane can be narrower than the viewport. */
+.disposal-cards { grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.5rem,(100% - 48px)/5)),1fr)); }
+.disposal-cards .icard {
+  grid-row:span 4; grid-template-rows:subgrid; align-items:start; row-gap:7px;
+  min-width:0; padding:14px 12px 16px 17px; background-size:4px 100%; overflow-wrap:anywhere;
 }
-.disposal-cards .icard { grid-row: span 4; grid-template-rows: subgrid; align-items: start; row-gap: 8px; min-width: 0; min-height: 126px; overflow-wrap: anywhere; }
-.disposal-cards .icard b { font-size: 1.25rem; line-height: 1.25; }
-.disposal-cards .small { font-size: 1rem; line-height: 1.4; }
-.disposal-cards .stream { font-size: .9375rem; }
+.disposal-cards .icard b { font-size:clamp(1.0625rem,1.32vw,1.25rem); line-height:1.27; text-wrap:balance; }
+.disposal-cards .small { font-size:.9375rem; line-height:1.4; }
+.disposal-cards .stream { font-size:.875rem; line-height:1.45; color:var(--ink); text-wrap:pretty; }
 .disposal-page .disposal-rule { line-height: 1.5; }
 .layout-switch { display: flex; gap: 8px; margin: 14px 0 10px; }
 .layout-switch .chip { display: inline-flex; align-items: center; gap: 6px; }
@@ -292,7 +293,7 @@ main .search-tools .dsearch input:focus-visible { outline: none; }
 .disposal-row-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .disposal-row-text b { font-size: 1.125rem; line-height: 1.35; }
 .disposal-row-text .small, .disposal-row-count { font-size: .9875rem; line-height: 1.45; }
-.disposal-row-count { text-align: right; }
+.disposal-row-count { text-align:right; text-wrap:balance; }
 @container (max-width: 660px) {
   .disposal-row { grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 3px 10px; padding: 12px; }
   .disposal-row > svg { grid-column: 3; grid-row: 1 / span 2; }
@@ -333,8 +334,12 @@ main .search-tools .dsearch input:focus-visible { outline: none; }
 }
 .disposal-card-icon, .disposal-filters { --icon-tint: 17%; }
 .disposal-card-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--c) var(--icon-tint), var(--card)); color: var(--c); }
-@media (max-width: 600px) {
-  .disposal-cards { grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr)); }
+@media (max-width:600px) {
+  .disposal-cards { gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .disposal-cards .icard { padding:12px 9px 12px 13px; }
+}
+@media (max-width:359px) {
+  .disposal-cards { grid-template-columns:1fr; }
 }
 .disposal-rule { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
 .disposal-rule summary { cursor: pointer; }
@@ -474,7 +479,6 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 .msite .cdot { margin-top: 6px; }
 .shop-directory .msite[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .map-selected { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 12px 0 2px; }
-main .map-filters .filter-caption .linkish { min-height: 0; margin-left: auto; }
 .map-chip-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 :root[data-theme='dark'] .map-page .place-icon { color: color-mix(in srgb, var(--place-color), white 65%); }
 .map-count-bar { display: flex; align-items: center; gap: 6px; justify-content: space-between; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
@@ -492,7 +496,6 @@ main .map-filters .filter-caption .linkish { min-height: 0; margin-left: auto; }
 .place-kicker { color: var(--accent); font-size: 13px; font-weight: 600; }
 .place-copy .small { color: var(--muted); }
 .map-empty { position: absolute; left: 50%; top: 45%; width: max-content; max-width: 88%; transform: translateX(-50%); border-radius: 14px; background: var(--card); padding: 14px; }
-.map-credit { margin-top: 9px; }
 .map-marker, .map-cluster, .map-single { display: grid; place-items: center; }
 .map-cluster, .map-single { border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px #051b3944; }
 .map-single { position: relative; width: 15px; height: 15px; }
@@ -502,13 +505,8 @@ main .map-filters .filter-caption .linkish { min-height: 0; margin-left: auto; }
 .mixed-count { display: grid; place-items: center; border-radius: 50%; background: #162342; width: 26px; height: 26px; font-size: 12px; box-shadow: 0 0 0 1px #fff8; }
 .map-marker:hover span, .map-marker:focus-visible span { outline: 3px solid #162342a0; }
 .venue-dot { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px #ffffffb0; }
-.compost-locations .venue-dot { background: var(--chip-color); vertical-align: middle; margin: 0 6px 2px 2px; }
+.compost-locations .venue-dot { background:var(--chip-color); margin-left:2px; }
 .compost-locations .on .venue-dot { box-shadow: 0 0 0 2px white; }
-.map-filters .topic-select { display: none; }
-@media (max-width: 700px) {
-  main .map-filters .many-topics .cats.map-topics { display: none; }
-  main .map-filters .minput.topic-select { display: block; width: 100%; border-color: var(--accent); color: var(--accent); text-overflow: ellipsis; }
-}
 .map-key { position: absolute; top: 12px; right: 12px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 2px 8px #051b3926; background: var(--card); font-size: .875rem; max-width: min(260px, 100% - 70px); max-height: calc(100% - 50px); overflow: auto; }
 .map-key summary { cursor: pointer; padding: 10px 13px; font-weight: 700; }
 .map-key div { display: flex; align-items: center; gap: 8px; margin: 0 12px 7px; }
@@ -865,26 +863,6 @@ main .map-page .cats.filter-toggles .chip.tinted.on { background-color: var(--ch
 :root[data-theme='dark'] main .cats.filter-toggles .chip.tinted:not(.on):enabled:hover { --icon-tint: 25%; }
 @media (pointer: fine) {
   main :is(.disposal-page, .map-page) .filter-panel .cats.filter-toggles .chip { min-height: 38px; }
-}
-main .map-page .map-giving .cats.filter-toggles { column-gap: 6px; }
-main .map-page .map-giving .cats.filter-toggles .chip { padding-inline: 8px; }
-@media (min-width: 621px) {
-  main .map-page .map-filters .cats:is(.map-methods, .map-places, .compost-locations) { column-gap: 6px; }
-  main .map-page .map-filters .cats:is(.map-methods, .map-places, .compost-locations) .chip { padding-inline: 6px; gap: 4px; }
-}
-@media (max-width: 620px) {
-  main .map-giving .cats.filter-toggles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
-    gap: 6px;
-  }
-  main .map-page .map-giving .cats.filter-toggles .chip {
-    border-radius: 16px;
-    min-height: 44px;
-    padding: 6px;
-    text-wrap: balance;
-    overflow-wrap: normal;
-  }
 }
 main .filter-panel :is(.minput, .btn, .linkish), main .bar2 .minput, main .guide-sort .minput {
   min-height: 44px; font-size: 1rem;

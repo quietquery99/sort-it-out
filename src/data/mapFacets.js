@@ -1,4 +1,4 @@
-import { smartBin } from './compostVenues'
+import { smartBin, venues } from './compostVenues'
 
 // These are the actual datasets behind the combined map. The older source codes
 // (e.g. "shop") still identify import pipelines and are accepted in shared links.
@@ -72,6 +72,30 @@ export const givePlaces = {
 export const programPlaces = {
   drive: 'Seasonal coat drives',
   program: 'Ongoing programs',
+}
+
+// One type per service. A mixed-use branch can appear in multiple sets.
+export const locationTypes = {
+  ...givePlaces, ...programPlaces,
+  repair: 'Repair shops & services', goods: 'Goods providers',
+  electronics: 'Electronics drop-offs', fabrics: 'Textile return sites',
+  special: 'DSNY special waste sites', medication: 'Medication returns',
+  sharps: 'Sharps collection sites', paint: 'Paint drop-offs', film: 'Bag & film returns',
+  bin: smartBin.label,
+  ...Object.fromEntries(Object.entries(venues).map(([id, venue]) => ['compost-' + id, venue.label])),
+}
+
+export function locationType(service, site, place) {
+  if (isGiving(service.method)) return place
+  if (service.method === 'compost') return site.venue ? 'compost-' + site.venue : 'bin'
+  if (service.method === 'disposal') return 'special'
+  if (service.method === 'repair' || service.method === 'goods') return service.method
+  if (service.category === 'Textiles') return 'fabrics'
+  if (service.category === 'Electronics') return 'electronics'
+  if (site.type === 'Sharps collection') return 'sharps'
+  if (site.type === 'Medical Waste Drop-Off Location') return 'medication'
+  if (site.type === 'Paint Recycling Location') return 'paint'
+  if (site.type?.startsWith('Plastic bag')) return 'film'
 }
 
 export const giveFamilyLabel = family => ({

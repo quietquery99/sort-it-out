@@ -29,7 +29,7 @@ dialog::backdrop { background:#06192b70; }
   .brand { gap:4px; font-size:18px; }
   .nav-tools { gap:2px; }
 }
-
+/* Leaflet remains mounted behind the filter dialog. */
 /* Keep search, the campaign and all six destinations together. */
 .home-top, .home-side .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(10px,1vw,20px); }
 .home-side { display:flex; flex-direction:column; }
@@ -89,7 +89,7 @@ dialog::backdrop { background:#06192b70; }
   .home-top .tile .ic { width:30px; height:30px; margin:0; }
 }
 
-/* The left column swaps between filters and places. Leaflet stays mounted. */
+/* The map and results keep their size while the filter dialog is open. */
 @media screen {
   #root:has(main[data-page=map]) { height:100dvh; display:flex; flex-direction:column; }
   main[data-page=map], main[data-page=map] > div:not([hidden]), .map-page {
@@ -116,21 +116,68 @@ dialog::backdrop { background:#06192b70; }
   .map-controls .item-condition b { width:100%; }
   .map-controls .item-condition .chip { padding:6px 8px; font-size:14px; }
   .map-count-bar { grid-area:2 / 1; }
-  .map-count-bar[hidden] { display:none; }
   .map-page .mlist { grid-area:3 / 1; overscroll-behavior:contain; }
   .map-page .shop-map { grid-area:1 / 2 / -1 / 3; min-height:0; }
-  .map-page .map-filters {
-    grid-area:2 / 1 / -1 / 2; min-height:0; border:0; border-radius:0; padding:12px 14px;
-    overflow-y:auto; overscroll-behavior:contain; background:var(--card); margin:0;
-  }
-  .map-origin { display:grid; gap:7px; }
-  main .map-origin select.minput { font-size:15px; width:100%; padding:8px; }
-  main .map-page .map-filters .cats.filter-toggles { gap:5px; }
-  main .map-page .map-filters .cats.filter-toggles .chip { font-size:14px; padding:6px 8px; text-align:left; }
-  .map-page .show-locations { position:sticky; bottom:0; width:100%; min-height:44px; justify-content:center; box-shadow:0 0 0 6px var(--card); }
-  .map-credit { font-size:13px; }
-  main .map-filters .many-topics .cats.map-topics { display:none; }
-  main .map-filters .minput.topic-select { display:block; width:100%; border-color:var(--accent); color:var(--accent); text-overflow:ellipsis; }
+}
+.map-page dialog.map-filters {
+  --pad:clamp(16px,2vw,26px); --gap:clamp(12px,2.1vh,22px);
+  margin:auto; padding:0; width:min(1160px,96vw); max-width:none; max-height:96dvh;
+  color:var(--ink); overscroll-behavior:contain; box-shadow:0 16px 60px #07163130;
+}
+.filter-body { display:grid; gap:var(--gap); padding:0 var(--pad); }
+.filter-body header, .filter-body footer, .filter-body h2 { display:flex; align-items:center; gap:12px; }
+.filter-body header, .filter-body footer { position:sticky; z-index:1; background:var(--card); }
+.filter-body header { top:0; padding-block:10px; border-bottom:1px solid var(--line); }
+.filter-body h2 { margin:0 auto 0 0; font-size:1.4rem; color:var(--accent); }
+.filter-body header .xbtn { width:42px; height:42px; background:var(--soft-fill); border-radius:50%; }
+.filter-body footer { bottom:0; justify-content:space-between; border-top:1px solid var(--line); padding-block:14px; }
+.filter-body .show-locations { flex:none; justify-content:center; }
+.filter-body .map-credit { font-size:.8125rem; margin:0; }
+.filter-body .filter-notes { color:var(--muted); font-size:.9rem; }
+.filter-body .filter-notes:empty { display:none; }
+.filter-body :is(.filter-notes p, .intake-toggle, .map-selected) { margin:0; }
+.map-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.map-fields:has(label:nth-child(4)) { grid-template-columns:1fr 1.2fr .76fr 1.16fr; }
+.map-fields label { min-width:0; display:grid; gap:6px; font-size:.9375rem; font-weight:600; }
+main .map-page .map-filters .minput {
+  width:100%; min-width:0; font-weight:400; text-overflow:ellipsis; color:var(--accent); border-color:var(--accent);
+}
+.map-fields select:disabled { color:var(--muted); opacity:.7; }
+.map-options select { display:none; }
+main .map-page .map-filters .cats.filter-toggles .chip { font-size:.9375rem; padding:7px 11px; }
+@media screen and (max-height:760px) {
+  .map-page dialog.map-filters { --gap:10px; }
+  .filter-body header, .filter-body footer { padding-block:6px; }
+}
+@media screen and (max-width:980px) {
+  .map-fields:has(label:nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media screen and (max-height:720px), screen and (max-width:1150px) and (max-height:870px) {
+  main .map-page .map-filters .compost-locations .cats { display:none; }
+  .compost-locations select { display:block; }
+}
+@media screen and (max-width:720px), screen and (max-height:610px), screen and (max-width:1100px) and (max-height:680px), screen and (max-width:980px) and (max-height:800px) {
+  .map-page dialog.map-filters { width:min(620px,100%); --gap:12px; }
+  main .map-page .map-filters .map-options .cats { display:none; }
+  .map-options select { display:block; }
+  .map-fields:has(label:nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .filter-body .filter-caption { margin-bottom:5px; }
+  .filter-body .minput { padding:8px 10px; }
+  .filter-body header, .filter-body footer { padding-block:6px; }
+  .filter-body .filter-notes { font-size:.875rem; }
+}
+@media screen and (max-width:600px) {
+  .map-page dialog.map-filters { margin:auto 0 0; border-radius:18px 18px 0 0; max-height:100dvh; }
+  .filter-body footer { flex-direction:column; gap:8px; padding-bottom:calc(10px + env(safe-area-inset-bottom,0px)); }
+  .filter-body .show-locations { width:100%; }
+  .filter-body .map-credit span { display:none; }
+}
+@media screen and (max-width:600px) and (min-height:760px) {
+  .map-fields:has(select[aria-label="Location type"] option:checked:not([value=""])) label:nth-child(-n+2) { grid-column:1/-1; }
+}
+@media screen and (max-height:700px) and (max-width:600px) {
+  .map-page dialog.map-filters { --gap:8px; --pad:12px; }
+  .map-fields { gap:8px; }
 }
 @media screen and (max-width:980px) {
   main[data-page=map] { padding:8px 10px; }
@@ -142,8 +189,7 @@ dialog::backdrop { background:#06192b70; }
   .map-page .map-search { grid-template-columns:minmax(0,1fr) auto auto auto; }
   .map-search .dsearch { grid-column:auto; gap:6px; }
   .map-page .shop-map { grid-area:2 / 1; overflow:hidden; }
-  .map-page .map-filters { grid-area:2 / 1 / -1 / 2; position:relative; z-index:3; }
-  .map-page .mapgrid:has(.map-filters) .shop-map, .map-page .list-open .shop-map { visibility:hidden; }
+  .map-page .list-open .shop-map { visibility:hidden; }
   .map-count-bar { grid-area:3 / 1; padding-right:12px; border-right:0; }
   .map-page .mcount { padding:6px 12px; }
   .map-page .map-mobile.linkish { display:inline-flex; align-items:center; white-space:nowrap; min-height:44px; }

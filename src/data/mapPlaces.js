@@ -9,7 +9,7 @@ export { mapMethods, sources, communityDropOffs } from './mapOptions'
 import { categoryGroups, itemsById, guideItems } from './disposal'
 import { hasCoordinates } from '../lib/guideOptions'
 import { communityListing } from './communityListings'
-import { givePlace, givePlaces, programPlaces, isGiving, itemGroup, movedTopics, serviceDatasets, shopRecords } from './mapFacets'
+import { givePlace, givePlaces, programPlaces, isGiving, itemGroup, movedTopics, serviceDatasets, shopRecords, locationType } from './mapFacets'
 import electronics from './electronics-directory.generated.json'
 
 // Only the visible map filters change. Older Other waste links still resolve through restoreMapFilter.
@@ -385,6 +385,7 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
       // Keep the original donation method for item guides, but count each
       // service under only one of the two public browsing options.
       service.browseMethod = isGiving(service.method) ? (program ? 'programs' : 'give') : service.method
+      service.locationType = locationType(service, site, place)
       service.datasets = serviceDatasets(service, site)
       if (service.listed) service.datasets.push('operator')
       service.items = service.listed || (service.local ? [service.local] : itemGroups(service, row.shop))
@@ -453,7 +454,7 @@ function computeFilters(rows, { method, via, section, family, topic, category, m
   const terms = normalize(canonicalName(guideItems,intent.text)).split(' ').filter(Boolean)
   const venueCounts = new Map(), placeCounts = new Map(), topics = new Map(), sections = new Map()
   const methods = new Map(), groups = new Map(), categories = new Map(), materials = new Map(), origins = new Map()
-  const giving = method === 'give'
+  const matchesPlace = service => !place || service.locationType === place
   const inSection = item => !section || item.sections.includes(section)
   const inFamily = item => inSection(item) && (!family || item.family === family)
   const detail = item => family ? item.topic : item.detail
@@ -480,24 +481,26 @@ function computeFilters(rows, { method, via, section, family, topic, category, m
     if (method) services = services.filter(s => via ? s.method === via : s.browseMethod === method || s.method === method)
     if (!services.length) continue
     // Count the other datasets using the same item and venue, without the current source.
-    if ((!place || place === row.place) && (!venue || venue === row.site.venue)) {
-      const matches = services.filter(s => matchesItem(s) && (!category || s.category === category) &&
+    if (!venue || venue === row.site.venue) {
+      const matches = services.filter(s => matchesPlace(s) && matchesItem(s) && (!category || s.category === category) &&
         (!material || s.material === material))
       if (matches.length) bump(origins, ['', ...matches.flatMap(s => s.datasets)])
     }
     if (source) services = services.filter(matchesSource)
     if (!services.length) continue
-    bump(sections, ['', ...services.flatMap(s => s.items.flatMap(item => item.sections))])
+    const forSection = place ? services.filter(matchesPlace) : services
+    if (forSection.length) bump(sections, ['', ...forSection.flatMap(s => s.items.flatMap(item => item.sections))])
     if (section) services = services.filter(s => s.items.some(inSection))
     if (!services.length) continue
     bump(groups, ['', ...services.flatMap(s => s.items.filter(inSection).map(item => item.family))])
     if (family) services = services.filter(s => (!section && s.family === family) || s.items.some(inFamily))
     if (!services.length) continue
-    if (family || section) {
-      bump(topics, ['', ...services.flatMap(s => s.items.filter(inFamily).map(detail).filter(Boolean))])
-      if (topic) services = services.filter(matchesItem)
-      if (!services.length) continue
-    }
+    // A subcategory can be chosen before a category. Ignore only its own selection.
+    const candidates = services.filter(s => matchesPlace(s) && (!category || category === s.category) &&
+      (!material || material === s.material) && (!venue || venue === row.site.venue))
+    if (candidates.length) bump(topics, ['', ...candidates.flatMap(s => s.items.filter(inFamily).map(detail).filter(Boolean))])
+    if (topic) services = services.filter(matchesItem)
+    if (!services.length) continue
     bump(categories, ['', ...services.map(service => service.category)])
     // Smart bins and individual venues are peers. Count both before narrowing to one.
     if (row.site.venue) bump(venueCounts, [row.site.venue])
@@ -507,8 +510,9 @@ function computeFilters(rows, { method, via, section, family, topic, category, m
     bump(materials, services.map(service => service.material).filter(Boolean))
     if (material) services = services.filter(service => service.material === material)
     if (!services.length) continue
-    if (giving) bump(placeCounts, ['', row.place])
-    if (place && row.place !== place) continue
+    bump(placeCounts, ['', ...services.map(s => s.locationType).filter(Boolean)])
+    if (place) services = services.filter(matchesPlace)
+    if (!services.length) continue
     results.push({ ...row, services })
   }
   return { results, methods, sections, groups, topics, categories, materials, origins, venueCounts, placeCounts }

@@ -760,3 +760,34 @@ for (const [alias, full] of [['iPhone','mobile phone'], ['clothes','clothing'], 
     if (alias.includes('repair')) assert.ok(query({query:alias}).every(r=>r.services.every(s=>s.method === 'repair')))
   })
 }
+
+test('every map service has a type, counted once per branch', () => {
+  const all = map.filterMap(rows)
+  const expected = new Map()
+  for (const row of all.results) {
+    for (const type of new Set(row.services.map(s => s.locationType))) {
+      assert.ok(Object.hasOwn(facets.locationTypes, type), row.key)
+      expected.set(type, (expected.get(type) || 0) + 1)
+    }
+  }
+  assert.deepEqual(all.placeCounts, new Map([['', all.results.length], ...expected]))
+  assert.ok(query({ place: 'electronics' }).every(row => row.services.every(s => s.category === 'Electronics')))
+  assert.deepEqual(keys(query({place:'compost-garden'})), keys(query({method:'compost',venue:'garden'})))
+  assert.deepEqual(keys(query({place:'bin'})), keys(query({method:'compost',category:smartBin.label})))
+})
+
+test('subcategory and location type match the same service in either order, even before choosing a category', () => {
+  for (const [place, topic] of [['secondhand','Clothing'],['repair','Laptop'],['sharps','Sharps']]) {
+    const selected = query({place, topic})
+    assert.ok(selected.length)
+    assert.equal(map.filterMap(rows, {place}).topics.get(topic), selected.length)
+    assert.equal(map.filterMap(rows, {topic}).placeCounts.get(place), selected.length)
+    assert.ok(selected.every(r => r.services.every(s => s.locationType === place && s.items.some(i => i.detail === topic))))
+  }
+  assert.equal(query({place:'bin',topic:'Clothing'}).length, 0)
+  const section = 'Household goods'
+  for (const place of ['secondhand','repair','bin']) {
+    const selected = query({place,section})
+    assert.equal(map.filterMap(rows,{place}).sections.get(section) || 0,selected.length)
+  }
+})

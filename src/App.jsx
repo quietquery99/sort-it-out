@@ -11,7 +11,7 @@ import { fetchDirectories } from './data/directoryFiles'
 import { shopTypes } from './data/shopDirectory'
 import { venues } from './data/compostVenues'
 import { boroughs, mapPreset, communityDropOffs, mapMethods, sources } from './data/mapOptions'
-import { datasets, givePlaces, isGiving, programPlaces } from './data/mapFacets'
+import { datasets, locationTypes } from './data/mapFacets'
 import { PickupProvider } from './components/PickupProvider'
 import Sorty from './components/Sorty'
 
@@ -53,12 +53,11 @@ function guideFromUrl() {
   const validSection = mapSections.has(section)
   // A topic from a retired section would otherwise act as an invisible filter.
   const topic = section && !validSection ? '' : params.get('topic') || ''
-  const validPlace = (isGiving(map) && Object.hasOwn(givePlaces, place)) ||
-    ((isGiving(map) || map === 'programs') && Object.hasOwn(programPlaces, place))
+  const validPlace = Object.hasOwn(locationTypes, place)
   const mapEntry = mapMethods.some(m => m.id === map) || ['all', 'give', 'programs'].includes(map)
     ? { map: true, method: map === 'all' ? '' : map, family: params.get('family') || '', category: params.get('category') || '',
         borough: boroughs.includes(params.get('borough')) ? params.get('borough') : '',
-        listed: map === 'give' && place === 'secondhand' && params.get('intake') === 'listed',
+        listed: place === 'secondhand' && params.get('intake') === 'listed',
         query: history.state?.mapQuery || '',
         section: validSection ? section : '', material: params.get('material') || '', topic,
         venue: [params.get('category'), topic].includes(communityDropOffs) && Object.hasOwn(venues, params.get('venue')) ? params.get('venue') : '',

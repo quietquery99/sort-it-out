@@ -31,7 +31,10 @@ function Population({ p }) {
       <div><h4>Age</h4><Bars max={100} digits={1} unit="%" rows={['Under 18','18–24','25–44','45–64','65 and over'].map((v,i)=>[v,p.age[i]])}/></div>
       <div><h4>Race and ethnicity</h4><Bars max={100} digits={1} unit="%" rows={['Asian & Pacific Islander','Black','Latino','White','Other or multiracial'].map((v,i)=>[v,p.race[i]])}/></div>
     </div>
-    <p className="board-note">Below NYC poverty threshold (2018–22) <b>{p.poverty}%</b>　Rent burden (2019–23) <b>{p.rent}%</b></p>
+    <p className="board-note board-income">
+      <span>Below NYC poverty threshold (2018–22) <b>{p.poverty}%</b></span>
+      <span>Rent burden (2019–23) <b>{p.rent}%</b></span>
+    </p>
   </section>
 }
 

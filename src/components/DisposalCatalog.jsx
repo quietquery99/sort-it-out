@@ -26,7 +26,7 @@ function itemSummary(item, method) {
     const count = directoryCounts.get(name)
     return count === 1 ? '1 directory listing' : `${count} directory listings`
   }
-  return item.methods.map(id => methodLabels.get(id)).join(' · ') || 'Restricted methods'
+  return item.methods.map(id => methodLabels.get(id)).join('\u00a0· ') || 'Restricted methods'
 }
 
 function OfficialLink({ url, children }) {
@@ -327,7 +327,7 @@ export default function DisposalCatalog({ onBackToMap, saved, initialId, initial
               <span className="disposal-card-icon"><Icon size={19} aria-hidden="true" /></span>
               <b>{item.name}</b>
               <span className="muted small">{item.subcategory}</span>
-              <span className="stream"><i />{itemSummary(item, method)}</span>
+              <span className="stream">{itemSummary(item, method)}</span>
             </button>
           )
         })}
