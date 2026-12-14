@@ -105,6 +105,13 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
     assert.equal(evidence(branch.site,branch.services),'public')
     assert.ok(!filterMap(rows,{method:'repair',section:'Appliances'}).results.some(r=>r.key===branch.key))
   }
+  const movies=checked.find(r=>r.site.address==='288 GRAND ST' && r.site.website?.includes('nightowlvid'))
+  assert.match(movies.site.hours,/trades Tue–Thu/)
+  assert.match(movies.site.serviceNotes,/No donations/)
+  assert.ok(!movies.services.some(s=>s.listed?.some(item=>/video game/i.test(item.detail))))
+  const screens=checked.find(r=>r.site.website?.includes('screensfixcenter'))
+  assert.equal(evidence(screens.site,screens.services.filter(s=>s.method==='repair')),'public')
+  assert.equal(evidence(screens.site,screens.services.filter(s=>s.browseMethod==='give')),'license')
   const phones=filterMap(rows,{method:'give',query:'mobile phone'}).results
   assert.ok(phones.some(r=>r.site.inside || r.site.serviceNotes?.includes('ecoATM')))
   const tablets=filterMap(rows,{method:'give',query:'tablet'}).results

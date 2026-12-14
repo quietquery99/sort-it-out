@@ -100,6 +100,8 @@ On December 14, 2026, the [Brooklyn review](src/data/brooklyn.js) matched 104 of
 
 Of the 1,091, 299 have additional directory details. [Overture Places](https://docs.overturemaps.org/guides/places/) (November 18, 2026, [CDLA-Permissive-2.0](public/CDLA-Permissive-2.0.txt)) supplied business categories for 293 and eight missing business phones. Matches require the street address and a nearby point, a close name or matching phone with a compatible name, and an open listing with confidence of at least 0.70. Use the GERS ID in Sources or the spreadsheet Dataset column to [inspect the record](https://explore.overturemaps.org/). Hours for 25 are from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), matched by name with address or nearby point and phone. Sources links identify each contributing record. Neither a business category nor opening hours verify item acceptance. The remaining 792 have no additional match in these batches.
 
+The next pass started with those 792 listings. Batch 5 matched 24 operator pages. Fifteen describe specific item services and nine require contact. Store hours can differ from buying hours. Night Owl Video, for example, buys or trades in store Tuesday through Thursday only. The Brooklyn IKEA listing uses the national customer service number.
+
 ## Monthly waste by district
 
 [`waste.generated.json`](src/data/waste.generated.json) holds 24 months of totals for 59 NYC districts and a breakdown of the latest month's curbside collection across trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board report and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.
