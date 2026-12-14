@@ -76,7 +76,7 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
   const rows=mapDirectory(shops,data('textiles-directory'))
   const checked=rows.filter(r=>r.site.checked===review.checked)
   assert.equal(checked.length,Object.keys(review.rows).length)
-  assert.equal(checked.filter(r=>r.site.phone).length,1238)
+  assert.equal(checked.filter(r=>r.site.phone).length,1239)
   for(const {site,key,services} of checked){
     const record=review.rows[key]
     assert.equal(site.borough,'Brooklyn')

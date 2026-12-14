@@ -63,7 +63,8 @@ export function brooklynReview({key,site,services}) {
       s.listed = items.map(detail=>({family:s.family, sections:[section], topic:detail, detail}))
     }
   }
-  return { ...info, website:r.url, reviewSource:r.url, hours:r.hours, closed:r.policy==='closed',
+  return { ...info, website:r.url, reviewSource:r.closed ? r.terms : r.url, hours:r.hours,
+    closed:r.policy==='closed' || !!r.closed || !!r.ended, eventEnded:r.ended,
     evidenceLevel:r.notes ? (repair || resale ? 'public' : 'contact') : (['geekSale','staples'].includes(r.policy) ? 'contact' : 'public'),
     policySource:r.terms || terms[r.policy], hoursSource:r.host,
     serviceNotes:[r.inside,notes,services.some(s=>s.licenseOnly && s.method==='repair') && 'Repair scope is unverified.'].filter(Boolean).join(' · ') }

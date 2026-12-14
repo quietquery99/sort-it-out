@@ -43,7 +43,7 @@ try {
       join([...ss.flatMap(s=>s.datasets.map(id=>datasets[id])),
         p.directoryId && 'Overture Places Nov 2026 (cdla.dev/permissive-2-0/) · GERS '+p.directoryId,
         p.hoursSource?.startsWith('https://www.openstreetmap.org/') && '© OpenStreetMap contributors · '+p.hoursSource])||'Donation Sites tab',
-      p.closed?'Closed':p.programOnly?'Program':mapped?'Mapped':'Contact only',key])
+      p.eventEnded?'Event ended':p.closed?'Closed':p.programOnly?'Program':mapped?'Mapped':'Contact only',key])
   }
   if (new Set(rows.map(r=>r.key)).size!==rows.length) throw Error('Duplicate location key')
   writeFileSync('src/data/coverage.generated.json',JSON.stringify(coverage)+'\n')
