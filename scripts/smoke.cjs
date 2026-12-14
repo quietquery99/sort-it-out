@@ -65,7 +65,7 @@ await $('.item-condition').getByText('Damaged').first().click()
 assert.match(await $('.disposal-rule:visible summary').first().innerText(),/Bulk Collection/i)
 await go('map=all','input[aria-label="Search places"]')
 const input=$('input[aria-label="Search places"]')
-for(const [q,n] of [['syringe','201'],['medication','138'],['laptop repair','16'],['药品回收','138']]){
+for(const [q,n] of [['syringe','201'],['medication','138'],['laptop repair','17'],['药品回收','138']]){
 await input.fill(q)
 await p.getByText(new RegExp('^'+n+' listings')).first().waitFor()
 await check()

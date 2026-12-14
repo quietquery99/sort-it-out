@@ -369,7 +369,7 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
     service.local = { family:section, sections:[section], topic:material, detail:material }
     joined.push({key,site,services:[service]})
   }
-  return joined.filter(row=>!edits[row.key]?.paused).map(row => {
+  const directory = joined.filter(row=>!edits[row.key]?.paused).map(row => {
     const update = edits[row.key]?.site
     const review = brooklynReview(update ? {...row, site:{...row.site,...update}} : row)
     if (review || update) row = {...row,site:{...row.site,...review,...update}}
@@ -394,6 +394,22 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
     return { ...row, place, mapped: hasCoordinates(site),
       text: normalize([site.name, ...aliases, site.address, site.nta, site.zip, site.borough, site.operator, site.filmDataset].join(' ')) }
   })
+  // Keep source IDs stable for sheet edits. An addressless repair pin can
+  // represent a reviewed branch only when the name and location are unique.
+  const repairs = directory.filter(r=>r.site.reviewSource && !r.site.closed && r.site.address &&
+    r.services.some(s=>s.method==='repair' && s.listed))
+  for (const pin of directory) {
+    if (pin.site.address || !pin.key.startsWith('osm:') || edits[pin.key] ||
+      !pin.services.every(s=>s.method==='repair' && s.datasets.length===1 && s.datasets[0]==='osm')) continue
+    const matches = repairs.filter(r=>pin.site.borough===r.site.borough && pinDistance(pin.site,r.site)<=20 &&
+      nameKey(pin.site.name)===nameKey(r.site.name))
+    if (matches.length!==1) continue
+    pin.aliasOf = matches[0].key
+    const repair = matches[0].services.find(s=>s.method==='repair' && s.listed)
+    repair.datasets = [...new Set([...repair.datasets,'osm'])]
+    repair.records = [...new Set([...repair.records,...pin.services.flatMap(s=>s.records)])]
+  }
+  return directory
 }
 
 const bump = (counts, values) => {
@@ -447,7 +463,7 @@ function computeFilters(rows, { method, via, section, family, topic, category, m
   const matchesSource = s => !source || s.datasets.includes(source) || s.source === source
   const results = []
   for (const row of rows) {
-    if (row.site.closed && row.site.reviewSource) continue
+    if (row.aliasOf || (row.site.closed && row.site.reviewSource)) continue
     if (borough && row.site.borough !== borough) continue
     let services = row.services
     if (intent.method) services = services.filter(s => s.method === intent.method || s.guideMethod === intent.method)

@@ -76,7 +76,7 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
   const rows=mapDirectory(shops,data('textiles-directory'))
   const checked=rows.filter(r=>r.site.checked===review.checked)
   assert.equal(checked.length,Object.keys(review.rows).length)
-  assert.equal(checked.filter(r=>r.site.phone).length,1237)
+  assert.equal(checked.filter(r=>r.site.phone).length,1238)
   for(const {site,key,services} of checked){
     const record=review.rows[key]
     assert.equal(site.borough,'Brooklyn')
@@ -112,6 +112,10 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
   const screens=checked.find(r=>r.site.website?.includes('screensfixcenter'))
   assert.equal(evidence(screens.site,screens.services.filter(s=>s.method==='repair')),'public')
   assert.equal(evidence(screens.site,screens.services.filter(s=>s.browseMethod==='give')),'license')
+  const matches=filterMap(rows,{query:'screensfixcenter'}).results
+  assert.deepEqual(matches.map(r=>r.key),[screens.key])
+  assert.equal(rows.find(r=>r.key==='osm:node/4939084627').aliasOf,screens.key)
+  assert.equal(matches[0].site.phone,'347-480-4808')
   const phones=filterMap(rows,{method:'give',query:'mobile phone'}).results
   assert.ok(phones.some(r=>r.site.inside || r.site.serviceNotes?.includes('ecoATM')))
   const tablets=filterMap(rows,{method:'give',query:'tablet'}).results

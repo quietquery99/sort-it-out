@@ -102,6 +102,8 @@ Of the 1,091, 299 have additional directory details. [Overture Places](https://d
 
 The next pass started with those 792 listings. Batch 5 matched 24 operator pages. Fifteen describe specific item services and nine require contact. Store hours can differ from buying hours. Night Owl Video, for example, buys or trades in store Tuesday through Thursday only. The Brooklyn IKEA listing uses the national customer service number.
 
+Batch 6 matched 25 additional operator listings, including six with item-specific evidence. The other 19 require contact. Vehicle services and retail sales alone do not establish buyback. An addressless OpenStreetMap repair pin is shown under the unique reviewed repair branch within 20 meters with the same normalized name. The project keeps both source IDs for sheet updates.
+
 ## Monthly waste by district
 
 [`waste.generated.json`](src/data/waste.generated.json) holds 24 months of totals for 59 NYC districts and a breakdown of the latest month's curbside collection across trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board report and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.

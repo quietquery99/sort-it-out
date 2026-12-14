@@ -27,10 +27,10 @@ try {
   const rows = mapDirectory(shops,textiles,undefined,edits)
   const fallback = {'dsny-textiles':textilesSource,electronics:electronicsSource,scraps:'https://data.cityofnewyork.us/d/if26-z6xq'}
   const data = [['Action','Location','Street address','Borough','ZIP','Phone','Hours','Website','Services','Category','Accepted items / service notes','Evidence','Source page','Checked on','Latitude','Longitude','District','Dataset','Status','Record ID']]
-  for (const {key,site:p,services:ss,mapped} of rows) {
+  for (const {key,site:p,services:ss,mapped,aliasOf} of rows) {
     const status = evidence(p,ss), ids = [...new Set(ss.flatMap(s=>s.browseMethod))]
     const district = mapped && areas[areaAt(boundaries,[p.lat,p.lng])]?.code
-    if (coverage[district] && !p.closed && !p.programOnly && status!=='license' && !(p.checked && status==='contact')) {
+    if (coverage[district] && !aliasOf && !p.closed && !p.programOnly && status!=='license' && !(p.checked && status==='contact')) {
       if (p.type === 'Smart Composting Bin' && ids.includes('compost')) coverage[district]['Smart bins']++
       for (const id of ids) if (measures[id] && ss.some(s=>s.browseMethod===id && !s.licenseOnly)) coverage[district][measures[id]]++
     }
@@ -38,7 +38,7 @@ try {
     const sections = ss.flatMap(s=>s.items.flatMap(i=>i.sections)).filter(x=>mapSections.includes(x))
     data.push(['',p.name,p.address||p.nta,p.borough,p.zip,p.phone,p.hours||p.serviceHours?.join(' '),p.website,
       join(ids.map(id=>browseMethods.find(m=>m.id===id)?.label||id)),join(sections)||'Unspecified',
-      p.serviceNotes || join(ss.flatMap(s=>[s.material,...s.items.map(i=>i.detail)]))||p.accepts||'Contact first',evidenceLabels[status],
+      aliasOf ? `Duplicate pin. Edit ${aliasOf} for this branch.` : p.serviceNotes || join(ss.flatMap(s=>[s.material,...s.items.map(i=>i.detail)]))||p.accepts||'Contact first',evidenceLabels[status],
       p.reviewSource || links.find(x=>/^https?:/.test(x)) || p.website || fallback[ss[0].datasets[0]],p.confirmationDate || p.checked || p.verified,p.lat,p.lng,district||'',
       join([...ss.flatMap(s=>s.datasets.map(id=>datasets[id])),
         p.directoryId && 'Overture Places Nov 2026 (cdla.dev/permissive-2-0/) · GERS '+p.directoryId,

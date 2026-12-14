@@ -76,7 +76,10 @@ test('the combined map represents every source ID without duplicating a shared b
   const closed = rows.filter(r=>r.shop && r.site.closed && r.site.reviewSource)
   assert.equal(closed.length, 6)
   assert.ok(closed.every(r=>r.site.reviewSource.startsWith('https://www.gamestop.com/') && !keys(query({})).has(r.key)))
-  const imported = [...query({ source: 'shop' }), ...closed]
+  const aliases = rows.filter(r=>r.aliasOf)
+  assert.equal(aliases.length, 1)
+  for (const pin of aliases) assert.ok(query({source:'osm'}).some(r=>r.key===pin.aliasOf && r.services.some(s=>s.records?.includes(pin.key))))
+  const imported = [...query({ source: 'shop' }), ...closed, ...aliases]
   const shopOnly = imported.filter(row => row.key === row.shop.records[0])
   assert.equal(rows.length, scraps.length + directory().places.length + shopOnly.length + newElectronics.length + newTextiles.length)
   assert.equal(rows.filter(row => !row.mapped && !row.site.programOnly).length, 20)
@@ -124,7 +127,7 @@ test('every disposal method retains the guide records and all categories are rea
 })
 
 test('shop shortcuts retain all open listings and support borough and search', () => {
-  for (const [type, size] of [['all', 4887], ['repair', 1188], ['thrift', 132], ['resale', 3914]]) {
+  for (const [type, size] of [['all', 4886], ['repair', 1187], ['thrift', 132], ['resale', 3914]]) {
     const results = query(map.mapPreset({ shops: type }))
     assert.equal(results.length, size)
     assert.ok(results.every(r => r.services.every(s => s.source === 'shop')))
@@ -292,7 +295,7 @@ test('Other waste remains in the guide but is absent from the map filters', () =
 test('former Other waste topics merge into one subcategory per destination without losing branches', () => {
   const household = map.filterMap(rows, { section: 'Household goods' })
   const special = map.filterMap(rows, { section: 'Special waste' })
-  assert.equal(household.results.length, 1456)
+  assert.equal(household.results.length, 1461)
   assert.equal(special.results.length, 450)
   for (const [topic, total] of [
     ['Bicycles', 74], ['Books & media', 193], ['Household furniture', 172],
@@ -451,9 +454,9 @@ test('resident filters skip material menus and retain specific service evidence'
   const shoes = query({ family: 'Clothing & textiles', topic: 'Shoes', method: 'repair' })
   assert.equal(shoes.length, 83)
   assert.ok(shoes.every(r => r.services.every(s => s.material === 'Shoe repair')))
-  assert.deepEqual(topicsFor('Electronics & appliances'), ['Camera','Desktop computer','Dishwasher','Dryer','Laptop','Microwave','Mobile phone','Oven','Refrigerator','Speakers','Tablet','Television','Video game console','Washing machine'])
+  assert.deepEqual(topicsFor('Electronics & appliances'), ['Camera','Desktop computer','Dishwasher','Dryer','Headphones','Laptop','Microwave','Mobile phone','Oven','Refrigerator','Speakers','Tablet','Television','Video game console','Washing machine'])
   const repair = query({ family: 'Electronics & appliances', method: 'repair' })
-  assert.equal(repair.length, 1027)
+  assert.equal(repair.length, 1026)
   for (const material of ['DJ equipment', 'Computer repair', 'Mobile phone', 'Phone repair']) {
     assert.ok(repair.some(r => r.services.some(s => s.material === material)))
   }
@@ -588,8 +591,8 @@ test('map filters omit Recyclables and Other waste without removing guide catego
   }
   assert.equal(query({ section: 'Household goods', topic: 'Plastic bags & film' }).length, 69)
   assert.equal(query({ section: 'Special waste', topic: 'Medication' }).length, 138)
-  assert.equal(query({ section: 'Electronics', method: 'repair' }).length, 1024)
-  assert.equal(query({ section: 'Appliances', method: 'repair' }).length, 999)
+  assert.equal(query({ section: 'Electronics', method: 'repair' }).length, 1023)
+  assert.equal(query({ section: 'Appliances', method: 'repair' }).length, 998)
   assert.ok(query({ section: 'Household goods', family: 'Clothing & textiles', topic: 'Shoes' }).length > 0)
   assert.equal(query({ section: 'Electronics', family: 'Clothing & textiles' }).length, 0)
 })
@@ -700,7 +703,7 @@ test('secondhand intake ranking uses item evidence for the selected service, not
   const shops = query({ method: 'give', place: 'secondhand' })
   const listed = shops.filter(map.hasListedIntake)
   assert.equal(listed.filter(r=>!r.site.reviewSource).length, 61)
-  assert.equal(listed.filter(r=>r.site.reviewSource).length, 125)
+  assert.equal(listed.filter(r=>r.site.reviewSource).length, 130)
   const ranked = map.prioritizeIntake(shops)
   assert.deepEqual(ranked.slice(0, listed.length).map(r => r.key), listed.map(r => r.key))
   assert.equal(ranked.length, shops.length)
