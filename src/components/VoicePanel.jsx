@@ -1,3 +1,4 @@
+import { useCondition } from './Condition'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Ban, Camera, ChevronRight, Image as ImageIcon, Mic, Square, Volume2, VolumeX, Send, X } from 'lucide-react'
 import { SortyArt } from './Sorty'
@@ -14,6 +15,12 @@ const SortyPlaces = lazy(() => import('./SortyPlaces'))
 
 const uiFor = language => labels[language] || labels.en
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
+
+function SortyRoutes({message:m,children}) {
+  const name = m.subjectId === 'computers' ? 'computer' : m.options?.[0]?.name
+  const [rows, condition] = useCondition(name, m.overview.rows, m.language)
+  return <>{condition}<div className="sorty-routes">{rows.map(children)}</div></>
+}
 
 export default function VoicePanel({ onClose, onOpenItem, onMap }) {
   const [lang, setLang] = useState(() => languageCode(navigator.language) || 'en')
@@ -129,14 +136,14 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
       const d = await post('chat', JSON.stringify({
         q: q || selected?.name || '', previousLanguage: contextLanguage,
         previousId: image ? undefined : last?.id, previousMethod: image ? undefined : last?.method,
-        selectedId: selected?.id, ruleId,
+        selectedId: selected?.id, ruleId, previousRuleId: image ? undefined : last?.ruleId,
       }), 'application/json')
       if (!d.answer?.trim()) throw new Error('AI unavailable')
       const options = choices(d)
       const subjectId = d.subjectId || (options.length === 1 ? options[0].id : null)
-      previous.current = subjectId ? { id: subjectId, method: d.method } : null
+      previous.current = subjectId ? { id: subjectId, method: d.method, ruleId: d.ruleId } : null
       setShowPlaces(Boolean(zip || origin || d.nearby))
-      reply({ text: d.answer, overview: d.overview, subjectId, language: languageCode(d.language) || language, options,
+      reply({ text: d.answer, overview: d.overview, subjectId, ruleId: d.ruleId, language: languageCode(d.language) || language, options,
         search: d.fallback || !options.length, choose: d.choose, question: q, method: d.method })
       if (d.fallback && !selected) setText(v => v || s)
     } catch {
@@ -152,7 +159,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
       const method = sortyMethod(q) || (!image && options[0]?.id === last?.id ? last?.method : '')
       previous.current = options.length === 1 ? { id: options[0].id, method } : null
       setShowPlaces(Boolean(zip || origin || wantsPlaces(q)))
-      reply({ language, options, method, choose: options.length > 1, question: q, search: true, text: copy.unavailable })
+      reply({ language, options, method, ruleId: ruleId || (options[0]?.id === last?.id && method === last?.method ? last?.ruleId : undefined), choose: options.length > 1, question: q, search: true, text: copy.unavailable })
     } finally {
       clearTimeout(timeout)
       request.current = null
@@ -190,16 +197,16 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
             <div key={i} className={'msg ' + m.who} lang={m.language} dir="auto">
               {m.overview ? <>
                 {m.overview.heading}
-                <div className="sorty-routes">
-                  {m.overview.rows.map(row => row.restricted
+                <SortyRoutes message={m}>
+                  {row => row.restricted
                     ? <div className="sorty-limit" key={row.id}>
                         <strong><Ban aria-hidden size={15} />{row.label}</strong>{row.detail}
                       </div>
                     : <button key={row.id} disabled={busy || !!photo || listening} onClick={() =>
                         ask(row.label, { id: m.subjectId, items: m.options, label: row.label }, null, m.language, row.id)}>
                         <strong>{row.label}<ChevronRight aria-hidden size={17} /></strong>{row.detail}
-                      </button>)}
-                </div>
+                      </button>}
+                </SortyRoutes>
                 {m.overview.followUp}
               </> : m.text}
               {m.who === 'bot' && i > 0 && (
@@ -217,7 +224,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
               )}
               {i === log.length - 1 && showPlaces && !m.choose && m.options?.length === 1 &&
                 <Suspense fallback={<p role="status">{local.thinking}</p>}>
-                  <SortyPlaces id={m.options[0].id} method={m.method} origin={origin} setOrigin={setOrigin}
+                  <SortyPlaces id={m.options[0].id} method={m.method} ruleId={m.ruleId} origin={origin} setOrigin={setOrigin}
                     ui={local} language={m.language} onMap={layer => { onClose(); onMap(layer) }} />
                 </Suspense>}
             </div>

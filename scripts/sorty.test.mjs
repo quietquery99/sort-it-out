@@ -42,7 +42,7 @@ async function post(path, body, run, status = 200) {
 }
 
 test('every published guide item can be looked up, with its own rules', () => {
-  assert.equal(guideItems.length, 348)
+  assert.equal(guideItems.length, 349)
   for (const i of guideItems) {
     assert.deepEqual(search.guideMatches(guideItems, i.name).map(m => m.id), [i.id])
     assert.ok(guidance(i, '', i.name).length > 0, i.name)
@@ -113,7 +113,7 @@ test('photo choices, ZIPs and bare guide labels keep the prior language, new lan
     assert.equal(result.language, 'zh')
     if (input.q === 'Laptop') {
       assert.equal(result.overview.heading, '请送到回收点。请勿放进普通垃圾桶或路边回收桶。')
-      assert.equal(result.overview.rows.length, 5)
+      assert.equal(result.overview.rows.length, 8)
     } else assert.equal(result.answer, '请送到回收点。')
   }
   const answer = await post('chat', { q: 'Hoe lever ik mijn laptop in?' }, async () => reply('[nl] Raadpleeg de gids.'))
@@ -228,10 +228,10 @@ test('photos accept only bounded JPEGs and return only catalog candidates', asyn
   })
   assert.equal(call.name, model)
   assert.equal(call.args.chat_template_kwargs.enable_thinking, false)
-  assert.match(call.args.messages[0].content, /348 /)
+  assert.match(call.args.messages[0].content, new RegExp(guideItems.length + ' '))
   assert.match(call.args.messages[1].content[1].image_url.url, /^data:image\/jpeg;base64,/)
   assert.deepEqual(result, { ids: [item('Laptop').id] })
-  for (const s of ['0', '349', '1,999', 'made up']) {
+  for (const s of ['0', String(guideItems.length + 1), '1,999', 'made up']) {
     assert.deepEqual(await post('identify', jpeg, async () => reply(s)), { ids: [] })
   }
 })
@@ -278,12 +278,12 @@ test('a broad question exposes every guide option even if Gemma returns just one
   }
 })
 
-test('old computers get one overview with shared methods and a laptop-only repair path', async () => {
+test('old computers get one overview with shared methods and shared repair services', async () => {
   const run = async () => reply('旧电脑不能扔进普通垃圾桶。\nDONATE|捐赠|先清除个人数据。\nINVALID|虚构|不存在。')
   const first = await post('chat', { q: '我的旧电脑怎么处理？' }, run)
   assert.deepEqual(first.ids, [item('Laptop').id, item('Desktop computer').id])
   assert.equal(first.subjectId, 'computers')
-  assert.deepEqual(first.overview.rows.map(r => r.label), ['电子产品回收', '捐赠', '厂商回收', 'SAFE 回收活动', '维修 (笔记本电脑)'])
+  assert.deepEqual(first.overview.rows.map(r => r.label), ['电子产品回收', '捐赠', '厂商回收', 'SAFE 回收活动', '楼宇电子废品收运', 'Apple 设备回收', '维修', 'uBreakiFix 门店回收 (笔记本电脑)'])
   assert.match(first.answer, /清除个人数据/)
   assert.doesNotMatch(first.answer, /虚构/)
   const english = await post('chat', { q: 'What should I do with my old computer?' }, async () => reply('Here are your options.'))
@@ -301,8 +301,9 @@ test('old computers get one overview with shared methods and a laptop-only repai
   }
   const desktop = await post('chat', { q: '我的台式电脑怎么处理？', ...prev, previousMethod: 'donate' }, run)
   assert.deepEqual(desktop.ids, [item('Desktop computer').id])
-  assert.equal(desktop.overview.rows.length, 4)
-  assert.doesNotMatch(desktop.answer, /维修/)
+  assert.equal(desktop.overview.rows.length, 7)
+  assert.match(desktop.answer, /维修/)
+  assert.doesNotMatch(desktop.answer, /uBreakiFix 门店回收/)
   const clicked = await post('chat', { q: '捐赠', selectedId: first.subjectId, previousLanguage: 'zh', ruleId: first.overview.rows[1].id },
     async (_, args) => {
       assert.match(args.messages[0].content, /Explain only Donate /)

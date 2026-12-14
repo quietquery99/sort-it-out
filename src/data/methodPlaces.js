@@ -14,7 +14,7 @@ function buildServices() {
   for (const item of guideItems) {
     for (const option of guideOptions(item)) {
       if (!option.method || option.rule?.status === 'prohibited') continue
-      for (const place of optionPlaces(item, option)) {
+      for (const place of optionPlaces(item, option, {})) {
         const { site } = place
         if (site.sample) continue
         let material = item.name

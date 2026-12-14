@@ -1,3 +1,4 @@
+import { useCondition } from './Condition'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, LayoutGrid, LocateFixed, MapPin, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
@@ -84,7 +85,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
     [data.rows, guide, criteria, menu])
   const secondhand = giving && place === 'secondhand' && !guide
   const listedShops = useMemo(() => secondhand ? scoped.results.filter(hasListedIntake) : [], [secondhand, scoped.results])
-  const results = secondhand && filters.listed ? listedShops : scoped.results
+  const [results,condition] = useCondition(query, secondhand && filters.listed ? listedShops : scoped.results)
   const compost = method === 'compost'
   const compostColor = useMemo(() => compost ? mostCommonPinColor(results) : undefined, [compost, results])
   const programs = method === 'programs'
@@ -159,6 +160,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
       <span>{active.join(' · ') || (distance.position ? 'Closest first' : 'Search results')}</span>
       <button className="linkish" onClick={reset}>Clear filters</button>
     </div>}
+    {condition}
     <div id="place-filters" className={'filter-panel map-filters' + (giving ? ' map-giving' : '') + (expanded ? ' expanded' : '')}
       onKeyDown={e => { if (expanded && e.key === 'Escape') closeFilters() }}>
       <div className="filter-caption">

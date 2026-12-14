@@ -1,6 +1,13 @@
 import { guideOptions, optionDescription, optionFacts } from '../src/lib/guideOptions'
 
 const titles = {
+  'Request ecycleNYC through your building': '楼宇电子废品收运',
+  'Check Apple recycling': 'Apple 设备回收',
+  'Recycle at uBreakiFix': 'uBreakiFix 门店回收',
+  'Request Housing Works furniture pickup': 'Housing Works 家具取件',
+  'Request building textile collection': '楼宇旧衣收运',
+  'Request a Patagonia repair': 'Patagonia 衣物维修',
+  'Sharps drop-off': '家用锐器收集点',
   'Electronics Recycling': '电子产品回收', Donate: '捐赠', 'Manufacturer Take-Back': '厂商回收',
   'SAFE Disposal Event': 'SAFE 回收活动', Repair: '维修', 'Special Waste Drop-Off': '特殊废物投放点',
   'In-store drop-off': '门店回收', 'Regular Trash': '普通垃圾', 'MGP Recycling': '金属、玻璃和塑料回收',
@@ -16,6 +23,11 @@ const titles = {
 
 // Keep the important preparation and eligibility distinctions intact in Chinese.
 const computerNotes = {
+  'Request ecycleNYC through your building': '有至少 10 户的公寓楼可请物业申请，在楼内集中收运。',
+  'Check Apple recycling': '先核对型号和回收资格，交机前备份并抹掉个人数据。',
+  'Recycle at uBreakiFix': '两家门店列明可回收笔记本和手机，请先确认型号及损坏情况。',
+  'Request building textile collection': '请向物业确认是否有 refashionNYC 收集箱和取件服务。',
+  'Request a Patagonia repair': '仅适用于洗净的 Patagonia 品牌衣物，先查询寄修条件及运费。',
   'Electronics Recycling': '送去电子废弃物回收点。出发前先确认对方接收你的机型。',
   Donate: '电脑还能用的话，先问接收方是否需要。捐前退出账号、清除个人数据，配好电源。',
   'Manufacturer Take-Back': '查一下电脑品牌的旧机回收计划，确认是否接收这款电脑。',
@@ -24,6 +36,7 @@ const computerNotes = {
 }
 
 const sofaNotes = {
+  'Request Housing Works furniture pickup': '至少五件状况极好的家具，需提交照片审核并付费。破损或有污渍的沙发不符合条件。',
   'Donate a small sofa': 'Ruth’s Refuge 接收状况良好的小沙发。软包沙发须来自无烟、无宠物的家庭，先发照片和尺寸，获批后再预约送达。',
   'Donate a new sofa': 'Big Reuse 的 Gowanus 门店只接收完好、干净的全新沙发。旧沙发不符合条件。',
   'Bulk Collection': '主要是金属或塑料的沙发在回收日放到路边，其他沙发在只收普通垃圾的日子放出。能拆的话先拆开。',
@@ -84,7 +97,7 @@ export function overviewFor(routes, reply, language, group) {
     const scoped = group && items.length === 1
     if (scoped) label += ' (' + (group.labels?.[items[0].id] || items[0].name) + ')'
     let detail = details.join(' ')
-    if (!restricted && zh && items.every(item => ['Laptop', 'Desktop computer'].includes(item.name))) {
+    if (!restricted && zh && (option.rule?.operatorService && computerNotes[option.title] || items.every(item => ['Laptop', 'Desktop computer'].includes(item.name)))) {
       detail = computerNotes[option.title] || detail
     } else if (!restricted && items[0].name === 'Sofa') {
       if (zh) detail = sofaNotes[option.title] || detail
@@ -99,7 +112,7 @@ export function overviewFor(routes, reply, language, group) {
       label = '禁止投放至' + label
       if (!detail || !/禁|不能|不可|不要|不得|不应|不允许|切勿/.test(detail)) detail = '请使用指南中允许的其他方式。'
     }
-    return { id: option.id, label, detail, restricted }
+    return { id: option.id, method: option.method, label, detail, restricted }
   })
   if (rows.some(row => !row.restricted)) {
     if (zh) followUp = '想了解哪种方式的具体步骤？可以直接点选。'

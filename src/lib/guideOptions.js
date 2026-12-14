@@ -1,3 +1,4 @@
+import edits from '../data/location-edits.json'
 import { donationRule, matchingFacilities, ruleMethod } from '../data/disposal'
 import { donationLocations } from '../data/donationLocations'
 import { donationSources } from '../data/donate'
@@ -30,6 +31,10 @@ const descriptions = {
 // General directory leads stay separate from item-specific sites and distance ranking.
 function relatedDirectory(item, rule) {
   if (rule.status === 'prohibited') return
+  if (rule.id?.startsWith('bike-repair-')) return {
+    filter:{map:true,method:'repair',category:'Bicycles'}, label:'Find bicycle repair shops',
+    note:'Directory leads only. Confirm your repair with the shop.',
+  }
   if (rule.method === 'Textile Recycling' && !rule.operatorService &&
     ['Fabric', 'Clothing', 'Shoes', 'Coat', 'Bedding', 'Linens', 'Towel', 'Rug'].includes(item.name)) return {
     filter: { map: true, method: '', category: 'Textiles', material: item.name },
@@ -144,14 +149,15 @@ export function optionLinks({ rule, donation }) {
   return [...links]
 }
 
-export function optionPlaces(item, { rule, donation }) {
+export function optionPlaces(item, { rule, donation }, overrides = edits) {
   if (rule?.status === 'prohibited' || donation?.eligibility_display_key === 'not_standard') return []
   const verified = rule ? matchingFacilities(item.id, rule.id) : []
   return [
     ...verified.map(site => ({ site, map: { itemId: item.id, ruleId: rule.id } })),
     ...(donation ? donationLocations(donation.name).map(site => ({ site, directory: true, map: { donation: donation.name } })) : []),
     ...(rule?.sites || []).filter(site => !rule.operatorService || !hasCoordinates(site)).map(site => ({ site })),
-  ]
+  ].filter(p=>!overrides[p.site.id]?.paused).map(p=>overrides[p.site.id]?.site
+    ? {...p,site:{...p.site,...overrides[p.site.id].site}} : p)
 }
 
 export function hasCoordinates(site) {

@@ -83,7 +83,7 @@ async function brief(request, env) {
     const ai = await env.AI.run(MODEL, {
       messages: [
         { role: 'system', content: 'You write plain-language briefs for NYC Community Boards. Use ONLY the facts given. Never invent numbers, programs, places or dates. Write exactly 3 short sentences: what the numbers show, the main problem, one outreach suggestion.' },
-        { role: 'user', content: `District: ${d.name}\nMonth: ${facts.month}\nCurbside waste collected: ${facts.total} tons (trash ${facts.refuse}, paper ${facts.paper}, metal/glass/plastic ${facts.mgp}, organics ${facts.organics})\nRecycled or composted: ${facts.diversion}% (citywide potential 75%)` },
+        { role: 'user', content: `District: ${d.name}\nMonth: ${facts.month}\nCurbside waste collected: ${facts.total} tons (trash ${facts.refuse}, paper ${facts.paper}, metal/glass/plastic ${facts.mgp}, organics ${facts.organics})\nCollected for recycling or compost: ${facts.diversion}%` },
       ], max_tokens: 220,
     })
     en = ai.response?.trim()

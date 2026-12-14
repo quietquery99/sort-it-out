@@ -1,3 +1,4 @@
+import { useCondition } from './Condition'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ExternalLink, MapPin, Search, X, SlidersHorizontal, Check, LayoutGrid, List, ChevronRight } from 'lucide-react'
 import { categoryStyles, methodIcons } from './methodIcons'
@@ -81,7 +82,7 @@ function MapReturn({ onBack }) {
 
 function ItemDetail({ item: open, onBackToMap, method, onClose, autoFocus, onMap, onGuide }) {
   const distance = usePlaceDistance()
-  const options = useMemo(() => guideOptions(open, method), [open, method])
+  const [options, condition, ordering] = useCondition(open.name, useMemo(() => guideOptions(open, method), [open, method]))
   const color = (categoryStyles[open.category] || categoryStyles['Other waste'])[0]
   return (
     <>
@@ -92,7 +93,8 @@ function ItemDetail({ item: open, onBackToMap, method, onClose, autoFocus, onMap
       <div className="body" style={{ '--item-color': color }}>
         {onBackToMap && <MapReturn onBack={onBackToMap} />}
         {open.material && <p className="muted small">DSNY material classification: {open.material}</p>}
-        {options.map((option, index) => <Rule key={option.id} item={open} option={option} expanded={index === 0}
+        {condition}
+        {options.map((option, index) => <Rule key={ordering + option.id} item={open} option={option} expanded={index === 0}
           onMap={onMap} distance={distance} />)}
         {open.steps && <details className="disposal-rule">
           <summary><b>{open.rules ? 'Item preparation and guidance' : STREAMS[open.stream].name}</b></summary>

@@ -33,6 +33,17 @@ const recycle = (id, name, aliases, preparation) => ({
 })
 
 export const MANUAL_ITEMS = [
+  {
+    id: 'household-sharps', name: 'Household sharps', aliases: ['syringe', 'syringes', 'needle', 'needles', 'lancet', 'lancets', 'insulin needles', 'used sharps'],
+    category: 'Special waste', subcategory: 'Medication and sharps',
+    rules: [{
+      id: 'sharps-return', method: 'Medication Take-Back', title: 'Sharps drop-off', status: 'conditional',
+      summary: 'Call a listed sharps collection site before traveling. A medicine kiosk alone does not accept sharps.',
+      details: { Preparation: 'Use a sealed, puncture-resistant, leakproof container labeled “HOME SHARPS – NOT FOR RECYCLING”.',
+        Restrictions: 'Household sharps only. Keep out of recycling. See DSNY for the sealed-container trash alternative.' },
+      sources: [['https://www.nyc.gov/site/dsny/collection/get-rid-of/pharmaceutical-sharps-drop-off.page', 'DSNY household sharps']],
+    }],
+  },
   // ---- Plastic items that can't be recycled
   trash('manual-binder', '3-ring binder', ['binder', 'ring binder', 'three ring binder'],
     'If you can separate them, the metal rings can go in the blue recycling bin. The plastic binder goes in the trash.'),

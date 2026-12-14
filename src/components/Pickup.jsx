@@ -206,7 +206,7 @@ function CollectionDay({ stream, compact }) {
       <span className="muted small">{instructions}</span>
       {!compact && <button className="btn" onClick={() => addToCalendar(title, days, areaId)} aria-label={'Remind me about ' + title}>
         <Bell size={17} aria-hidden="true" />Remind me</button>}
-    </> : <span>Day unavailable for this area. Confirm with NYC311.</span>}
+    </> : <span>Day unavailable for this area. <a href={collectionGuide}>Confirm with NYC311</a>.</span>}
   </div>
 }
 
@@ -218,6 +218,7 @@ export default function Pickup({ only }) {
       {(areaId || !only) && <div aria-live="polite">
         <div className="pickup-cards">{keys.map(stream => <CollectionDay key={stream} compact={!!only} stream={stream} />)}</div>
         <p className="small muted">Set out by midnight the evening before collection. Truck arrival times vary. Check for holiday and storm changes.</p>
+        {!only && areaId && areas[areaId]?.code && <a href={'?learn=district&district='+areas[areaId].code}>See this district’s collection data</a>}
         {!only && areaId && <p className="small muted">For bulky metal or rigid plastic items, use recycling day. A reminder downloads a weekly calendar file with an alert the evening before.</p>}
         <div className="pickup-sources small">
           <a href={collectionData} target="_blank" rel="noreferrer">DSNY area data</a>

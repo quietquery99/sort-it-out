@@ -81,5 +81,5 @@ test('only published dates appear, with organizer links and no duplicate session
   }
   const waste = JSON.parse(await readFile('src/data/waste.generated.json', 'utf8'))
   assert.deepEqual(Object.keys(waste.districts), Object.keys(zones.districts))
-  for (const district of Object.values(waste.districts)) assert.equal(district.history.length, 12)
+  for (const district of Object.values(waste.districts)) assert.equal(district.history.length, 24)
 })

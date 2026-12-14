@@ -14,7 +14,8 @@ export const datasets = {
   electronics: 'NYC electronics drop-offs',
   special: 'DSNY special waste sites',
   paint: 'PaintCare site locator',
-  medication: 'CVS medication disposal',
+  medication: 'DSNY medication returns',
+  sharps: 'DSNY sharps drop-offs',
   target: 'Target store directory',
   lowes: 'Lowe’s store directory',
   stopshop: 'Stop & Shop store directory',
@@ -28,6 +29,7 @@ const facilityDatasets = {
   'Special Waste Drop-Off Site': 'special',
   'Textile Drop-Off Site': 'dsny-textiles',
   'Paint Recycling Location': 'paint',
+  'Sharps collection': 'sharps',
   'Medical Waste Drop-Off Location': 'medication',
 }
 
@@ -142,7 +144,7 @@ function sectionsFor(family, category, material, item, detail) {
   if (material === 'Electronics & appliances') return ['Electronics', 'Appliances']
   if (material === 'Appliances') return ['Appliances']
   if (family === 'Electronics & appliances') return ['Electronics']
-  if (family === 'Special waste' || category === 'Medication') return ['Special waste']
+  if (family === 'Special waste' || ['Medication', 'Sharps'].includes(category)) return ['Special waste']
   if (family === 'Bikes & auto') return ['Special waste']
   if (family === 'Food & beverages') return ['Food and yard']
   return ['Household goods']

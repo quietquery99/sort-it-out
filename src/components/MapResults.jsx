@@ -1,3 +1,4 @@
+import { evidence, evidenceLabels } from '../lib/evidence'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CircleMarker, MapContainer, useMap } from 'react-leaflet'
 import L from 'leaflet'
@@ -137,6 +138,7 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     for (const url of service.site.sources || []) links.set(url, service.source === 'program' ? 'Operator information' : 'Facility guidance')
   }
   for (const record of services.flatMap(s => s.records || [])) links.set(...sourceLink(record))
+  if (site.evidenceLevel && site.sources?.[0]) links.set(site.sources[0], 'Listing source')
   const index = group.indexOf(row)
   return <section className="shop-info" aria-label="Location details" aria-live="polite">
     <button className="shop-close" aria-label="Close location details" onClick={() => select(null)}><X size={18} /></button>
@@ -145,6 +147,8 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     </button>}
     <span className="place-kicker">{summary(row)}</span>
     <strong>{site.name}</strong>
+    <b className="small">{evidenceLabels[evidence(site, services)]}</b>
+    {site.confirmationDate && <small>Confirmed {site.confirmationDate}</small>}
     {!site.programOnly && <span><MapPin size={14} /> {address(site) || 'Map location only'}</span>}
     {resale && <div className="intake-notice">
       <b>{listed ? 'Items listed by the source' : 'Confirm with store'}</b>

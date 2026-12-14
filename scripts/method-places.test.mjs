@@ -83,7 +83,10 @@ test('public rules survive branch enrichment and the directory retains evidence 
       assert.ok(rule.sources.length && rule.sources.every(([url]) => url.startsWith('https://')))
       const places = optionPlaces(entry, { rule })
       assert.equal(new Set(places.map(place => place.site.id)).size, places.length, rule.id)
-      assert.ok(places.length > 0)
+      if (rule.remote) {
+        assert.equal(places.length, 0)
+        assert.ok(rule.summary && rule.title)
+      } else assert.ok(places.length > 0)
       for (const place of places) {
         assert.ok(place.site.address && !place.directory && !place.site.sample)
         if (place.map) assert.deepEqual(place.map, { itemId: entry.id, ruleId: rule.id })

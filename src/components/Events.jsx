@@ -1,3 +1,4 @@
+import { happensOn, nextOccurrence } from '../lib/calendarDates'
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check } from 'lucide-react'
 import { SITES } from '../data/sites'
@@ -18,17 +19,6 @@ const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 const ampm = t => {
   const [h, m] = t.split(':').map(Number)
   return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`
-}
-
-// Is a month (1-12) inside a season like April-October? Also works for seasons over New Year (Nov-Mar).
-const inSeason = (month, s) => !s.from || (s.from <= s.to ? month >= s.from && month <= s.to : month >= s.from || month <= s.to)
-
-// Does a repeating schedule happen on this date?
-function happensOn(s, date) {
-  if (!s.days.includes(date.getDay())) return false
-  if (!inSeason(date.getMonth() + 1, s)) return false
-  if (s.nth && Math.ceil(date.getDate() / 7) !== s.nth) return false   // e.g. only the 3rd Saturday
-  return true
 }
 
 const REPEATING = SITES.filter(s => s.schedule)
@@ -62,7 +52,7 @@ export default function Events() {
     : (!borough || e.borough === borough) && (!nta || e.nta === nta)
 
   const keep = e => (!type || type === e.layer) && inArea(e)
-  const upcoming = datedEvents.find(e => e.date >= key(today) && keep(e))
+  const upcoming = nextOccurrence(today, day, datedEvents.filter(keep), REPEATING.filter(keep), key)
 
   function jumpTo(date) {
     const d = new Date(date + 'T12:00')

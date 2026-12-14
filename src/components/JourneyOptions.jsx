@@ -1,3 +1,5 @@
+import { evidence, evidenceLabels } from '../lib/evidence'
+import { useCondition } from './Condition'
 import { useMemo, useState } from 'react'
 import { CircleMarker, MapContainer } from 'react-leaflet'
 import { MapPin, Navigation, LocateFixed } from 'lucide-react'
@@ -14,7 +16,7 @@ function Place({ place, distance, onMap }) {
   return <>
     <div className="journey-place">
       <small>{miles != null ? `Nearest listed location · ${miles.toFixed(1)} mi` : directory ? 'Donation directory' : 'Listed location'}</small>
-      <strong>{site.name}</strong>
+      <strong>{site.name}</strong><small>{evidenceLabels[evidence(site)]}</small>
       {address && <span>{address}</span>}
       {site.callFirst && <span>Call <a href={'tel:' + site.phone}>{site.phone}</a> to confirm a bin at this branch.</span>}
       <span>{hours ? 'Hours · ' + hours : 'Hours not listed'}</span>
@@ -80,7 +82,8 @@ function QuickOption({ item, option, distance, onMap, startOpen }) {
 
 export default function JourneyOptions({ item, onMap, requestedMethod = '', query }) {
   const distance = usePlaceDistance()
-  const options = useMemo(() => guideOptions(item, requestedMethod, query), [item, requestedMethod, query])
-  return options.map((option, index) => <QuickOption key={option.id} item={item} option={option}
-    startOpen={Boolean(requestedMethod) && (option.method === requestedMethod || Boolean(option.matchesQuestion)) && index === 0} distance={distance} onMap={onMap} />)
+  const choices = useMemo(() => guideOptions(item, requestedMethod, query), [item, requestedMethod, query])
+  const [options, condition, ordering] = useCondition(item.name, choices)
+  return <>{condition}{options.map((option, index) => <QuickOption key={ordering + option.id} item={item} option={option}
+    startOpen={Boolean(requestedMethod) && (option.method === requestedMethod || Boolean(option.matchesQuestion)) && index === 0} distance={distance} onMap={onMap} />)}</>
 }

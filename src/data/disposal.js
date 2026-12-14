@@ -1,3 +1,4 @@
+import medical from './medical.generated.json'
 import { publicSearchItems, publicElectronicsSites } from './publicElectronics'
 import published from './disposal.published.json'
 import { withManualItems } from './manual-items'
@@ -66,6 +67,13 @@ export function matchingFacilities(itemId, ruleId) {
   const item = itemsById.get(itemId)
   const rule = item?.rules?.find(option => option.id === ruleId)
   if (!rule || rule.status === 'prohibited') return []
+  if (rule.method === 'Medication Take-Back') {
+    const sharps = rule.id === 'sharps-return'
+    return (sharps ? medical.sharps : medical.medication).map(site => ({ ...site,
+      type: sharps ? 'Sharps collection' : 'Medical Waste Drop-Off Location',
+      sources: ['https://data.cityofnewyork.us/d/edk2-vkjh'], serviceHours: site.hours ? [site.hours] : [],
+      accepts: sharps ? 'Household sharps only. Call ahead.' : 'Household medicines. Confirm eligibility before visiting.' }))
+  }
   if (rule.operatorService) return rule.sites.filter(site => Number.isFinite(site.lat) && Number.isFinite(site.lng))
   if (ruleId.startsWith('public-electronics-')) return publicElectronicsSites(ruleId, catalog.facilities)
   const sites = new Map()

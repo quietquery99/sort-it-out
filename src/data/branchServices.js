@@ -14,7 +14,7 @@ export function withBranchServices(items) {
       title: service.title,
       summary: service.summary,
       status: 'conditional',
-      operatorService: true,
+      operatorService: true, remote: !service.sites.length,
       details: service.details,
       sources: service.sources,
       reviewed: service.reviewed,
@@ -32,7 +32,7 @@ export function branchDirectory(items) {
   for (const item of items) {
     for (const rule of item.rules || []) {
       if (!rule.operatorService) continue
-      const layer = { Repair: 'repair', Resell: 'resale', Donate: 'donation', 'Textile Recycling': 'textile' }[rule.method]
+      const layer = { Repair: 'repair', 'Electronics Recycling': 'recycle', Resell: 'resale', Donate: 'donation', 'Textile Recycling': 'textile' }[rule.method]
       for (const site of rule.sites) {
         const current = sites.get(site.id) || { ...site, layer, layers: [], source: 'Operator website' }
         sites.set(site.id, {

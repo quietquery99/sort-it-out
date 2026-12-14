@@ -81,7 +81,10 @@ test('the combined map represents every source ID without duplicating a shared b
   assert.equal(imported.length, 4893)
   assert.deepEqual(imported.flatMap(row => row.shop.records).sort(), shops.flatMap(shop => shop.records).sort())
   assert.deepEqual(keys(query({ source: 'donation' })), new Set(contacts.map(site => site.id)))
-  assert.deepEqual(keys(query({ source: 'facility' })), new Set(Object.keys(disposal.catalog.facilities)))
+  assert.deepEqual(keys(query({ source: 'facility' })), new Set([
+    ...Object.values(disposal.catalog.facilities).filter(s => s.type !== 'Medical Waste Drop-Off Location').map(s => s.id),
+    ...Object.values(json('medical.generated.json')).flat().map(s => s.id),
+  ]))
   assert.deepEqual(new Set(rows.map(r => String(r.site.dsnyObjectId)).filter(id => id !== 'undefined')),
     new Set(json('donatenyc.generated.json').map(site => String(site.dsnyObjectId))))
   assert.equal(rows.some(r => r.site.sample), false)
@@ -111,7 +114,7 @@ test('every disposal method retains the guide records and all categories are rea
   assert.equal(query({ method: 'donate', category: 'Food' }).length, 355)
   assert.equal(query({ method: 'compost' }).length, 526)
   assert.equal(query({ method: 'take-back', category: 'Paint' }).length, 66)
-  assert.equal(query({ method: 'take-back', category: 'Medication' }).length, 4)
+  assert.equal(query({ method: 'take-back', category: 'Medication' }).length, 138)
   assert.equal(query({ method: 'recycle', category: 'Textiles' }).filter(r => r.mapped).length, 219)
   assert.equal(query({ method: 'repair', category: 'Wheelchairs' }).some(r => r.mapped), false)
   assert.equal(query({ method: 'disposal', category: 'Batteries', material: 'Rechargeable battery' }).length, 5)
@@ -166,7 +169,8 @@ test('DSNY sites and city electronics contacts have distinct map actions and pre
   assert.ok(special.every(r => r.site.type === 'Special Waste Drop-Off Site'))
   assert.equal(map.mapMethods.find(m => m.id === 'disposal').label, 'DSNY Special Drop-Off')
   assert.ok(query({ method: 'recycle' }).every(r => !keys(special).has(r.key)))
-  const ewaste = query({ method: 'recycle', category: 'Electronics' })
+  const ewaste = query({ method: 'recycle', category: 'Electronics', source:'electronics' })
+  assert.equal(query({ method:'recycle', category:'Electronics',source:'operator' }).length,2)
   assert.equal(ewaste.length, 98)
   assert.equal(new Set(ewaste.flatMap(r => r.electronics.records)).size, 99)
   assert.equal(ewaste.filter(r => !r.key.startsWith('ewaste:')).length, 54)
@@ -286,7 +290,7 @@ test('former Other waste topics merge into one subcategory per destination witho
   const household = map.filterMap(rows, { section: 'Household goods' })
   const special = map.filterMap(rows, { section: 'Special waste' })
   assert.equal(household.results.length, 1420)
-  assert.equal(special.results.length, 115)
+  assert.equal(special.results.length, 450)
   for (const [topic, total] of [
     ['Bicycles', 74], ['Books & media', 193], ['Household furniture', 171],
     ['Plastic bags & film', 69], ['Sports equipment', 104], ['Light bulbs', 5], ['Motor oil & fluids', 5],
@@ -438,7 +442,7 @@ test('every guide preview opens the complete set of branches for the same item a
 test('resident filters skip material menus and retain specific service evidence', () => {
   const topicsFor = family => [...map.filterMap(rows, { family }).topics.keys()].filter(Boolean).sort()
   assert.deepEqual(topicsFor('Health & care'), ['Baby care', 'Healthcare', 'Medication',
-    'Personal care & hygiene', 'Pet care & food', 'Wheelchairs'])
+    'Personal care & hygiene', 'Pet care & food', 'Sharps', 'Wheelchairs'])
   const apparel = topicsFor('Clothing & textiles')
   assert.ok(apparel.includes('Clothing') && apparel.includes('Shoes') && !apparel.includes('Clothing & shoes'))
   const shoes = query({ family: 'Clothing & textiles', topic: 'Shoes', method: 'repair' })
@@ -580,7 +584,7 @@ test('map filters omit Recyclables and Other waste without removing guide catego
       section === 'Other waste' ? facets.movedTopics.get(i.detail) : section)))
   }
   assert.equal(query({ section: 'Household goods', topic: 'Plastic bags & film' }).length, 69)
-  assert.equal(query({ section: 'Special waste', topic: 'Medication' }).length, 4)
+  assert.equal(query({ section: 'Special waste', topic: 'Medication' }).length, 138)
   assert.equal(query({ section: 'Electronics', method: 'repair' }).length, 1028)
   assert.equal(query({ section: 'Appliances', method: 'repair' }).length, 1021)
   assert.ok(query({ section: 'Household goods', family: 'Clothing & textiles', topic: 'Shoes' }).length > 0)
@@ -715,3 +719,31 @@ test('home search index has the same names, categories and aliases as the full g
       disposal.journeyMatches(q).options.map(i => i.id))
   }
 })
+
+for (const id of ['RULE_0032','RULE_9dd3e9b45600','RULE_0e6c4c9e3e54','RULE_0062','RULE_0063','RULE_0068',
+  'ruths-refuge-small-sofa','RULE_33830b9820b6','RULE_39ae48a97889','RULE_dbbbea4267fd']) {
+  test('Sorty does not borrow places from another rule for ' + id, async () => {
+    const { guideOptions } = await server.ssrLoadModule('/src/lib/guideOptions.js')
+    const { placeOptions } = await server.ssrLoadModule('/src/lib/sortyPlaces.js')
+    const item = disposal.guideItems.find(i => i.rules?.some(r => r.id === id))
+    const option = guideOptions(item).find(o => o.id === id)
+    assert.deepEqual(placeOptions(item.id, option.method, id), [])
+  })
+}
+
+for (const [q, n, type] of [['syringe',201,'sharps'], ['针头',201,'sharps'], ['medication',138,'medication']]) {
+  test(q + ' retrieves only the correct medical service', () => {
+    const matching = query({ query:q })
+    assert.equal(matching.length,n)
+    assert.ok(matching.every(row => row.key.startsWith(type + '-')))
+    assert.ok(disposal.searchItems(disposal.guideItems,q).every(i => (i.id === 'household-sharps') === (type === 'sharps')))
+  })
+}
+
+for (const [alias, full] of [['iPhone','mobile phone'], ['clothes','clothing'], ['laptop repair','repair laptop']]) {
+  test(alias + ' has consistent search results', () => {
+    assert.deepEqual(keys(query({query: alias})), keys(query({query: full})))
+    assert.equal(disposal.searchItems(disposal.guideItems,alias)[0].id,disposal.searchItems(disposal.guideItems,full)[0].id)
+    if (alias.includes('repair')) assert.ok(query({query:alias}).every(r=>r.services.every(s=>s.method === 'repair')))
+  })
+}

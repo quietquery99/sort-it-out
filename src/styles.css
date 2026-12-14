@@ -972,3 +972,21 @@ main .cats.filter-toggles .chip:disabled svg { color: currentColor; }
   .map-page .map-search { grid-template-columns: 1fr 1fr 44px; }
   .map-suggest > span { display: none; }
 }
+.district-report { margin-top:20px; max-width:1240px; }
+.district-report header h2,.district-report h3 { margin:4px 0 10px; }
+.district-report .vcard strong { font-size:clamp(23px,3vw,36px); color:var(--accent); }
+.report-grid { display:grid; grid-template-columns:1.4fr 1fr; gap:12px; margin:12px 0; }
+.report-grid > * { padding:18px; margin:0; border-radius:18px; border:1px solid var(--line); background:var(--card); min-width:0; }
+.report-line { display:grid; grid-template-columns:1fr auto; gap:4px; margin-bottom:10px; font-size:14px; }
+.report-line i { grid-column:1/-1; height:5px; background:#10836f; border-radius:4px; }
+@media(max-width:800px){.report-grid { grid-template-columns:1fr; }}
+@media print {
+  .district-report { font-size:11px; print-color-adjust:exact; }
+  .district-report .report-grid { grid-template-columns:1.4fr 1fr; }
+  .district-report .big3 { grid-template-columns:repeat(3,1fr); }
+  .district-report .vcard strong { font-size:20px; }
+  .report-grid > * { padding:9px; break-inside:avoid; }
+  .report-line { font-size:11px; margin-bottom:5px; }
+}
+.item-condition { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0; font-size:14px; }
+.item-condition .chip[aria-pressed=true] { background:var(--accent-fill); color:var(--on-accent); }

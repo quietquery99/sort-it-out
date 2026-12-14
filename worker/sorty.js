@@ -95,10 +95,12 @@ export async function chat(request, env, languages) {
   const carry = item === previous && !selected && item.methods.includes(body.previousMethod)
     && (nearby || /流程|具体|步骤|手续|准备|详细|费用|免费|\b(?:steps?|more|details?|free|cost|process)\b/i.test(q))
   const routes = routesFor(items, requested, q)
-  const focus = selected && routes.find(r => r.option.id === body.ruleId && !r.restricted)
+  const keepRule = item === previous && !selected && (carry || nearby) && (!requested || requested === body.previousMethod)
+  const scope = selected ? body.ruleId : keepRule ? body.previousRuleId : null
+  const focus = scope && routes.find(r => r.option.id === scope && !r.restricted)
   if (body.ruleId && !focus) return send({ error: 'Choose an available guide option.' }, 400)
   const method = focus?.option.method || requested || (carry ? body.previousMethod : '')
-  const intent = { method, nearby }
+  const intent = { method, nearby, ruleId: focus?.option.id }
   const overview = !focus && !method && !nearby
   const rules = routes.filter(r => !focus || r === focus || r.restricted).map((route, i) => {
     const scope = grouped && route.items.length === 1 ? route.items[0].name + ' only | ' : ''
@@ -119,7 +121,7 @@ export async function chat(request, env, languages) {
   try {
     const reply = await gemma(env, instructions, 'Item: ' + item.name + '\nGuide:\n' + rules +
       '\nRequested method: ' + (focus?.option.title || method || 'general') +
-      '\nQuestion: ' + (focus ? 'Walk me through this process.' : q || 'Where can I take this item?'), overview ? 800 : 420)
+      '\nQuestion: ' + (body.ruleId ? 'Walk me through this process.' : q || 'Where can I take this item?'), overview ? 800 : 420)
     const tag = reply.match(/^\[([a-z]{2})\]\s*/i)
     const answer = reply.slice(tag?.[0].length || 0).replace(/^[：:\s]+/u, '')
     const output = detected || languageCode(tag?.[1]) || detectLanguage(answer) || language

@@ -1,9 +1,11 @@
+import locationEdits from './location-edits.json'
+import { searchIntent, canonicalName } from './itemMatching'
 import { compostVenue, smartBin, venues } from './compostVenues'
 import { SITES } from './sites'
 import { methodDirectory } from './methodPlaces'
 import { mapMethods, communityDropOffs } from './mapOptions'
 export { mapMethods, sources, communityDropOffs } from './mapOptions'
-import { categoryGroups, itemsById } from './disposal'
+import { categoryGroups, itemsById, guideItems } from './disposal'
 import { hasCoordinates } from '../lib/guideOptions'
 import { communityListing } from './communityListings'
 import { givePlace, givePlaces, programPlaces, isGiving, itemGroup, movedTopics, serviceDatasets, shopRecords } from './mapFacets'
@@ -58,7 +60,7 @@ const categories = {
     'Care supplies': ['HealthCare', 'Personal Care / Hygiene', 'Baby Care', 'Pet Care / Food'],
   },
   'take-back': {
-    Paint: ['House paint', 'Stain', 'Varnish'], Medication: ['Expired medication'],
+    Paint: ['House paint', 'Stain', 'Varnish'], Medication: ['Expired medication', 'Unwanted medication'], Sharps: ['Household sharps'],
     'Plastic bags & film': ['Plastic bag', 'Plastic wrap and film', 'Bubble wrap'],
   },
   disposal: {
@@ -70,7 +72,7 @@ const categories = {
   compost: { 'Smart composting bins': ['Food scraps', 'Plant waste', 'Paper plate', 'Pizza box'] },
   repair: {
     'Electronics & appliances': ['Electronics & appliances'],
-    'Phones & computers': ['Laptop', 'Mobile phone', 'Computer repair', 'Computer shop', 'Phone repair'],
+    'Phones & computers': ['Laptop', 'Desktop computer', 'Tablet', 'Mobile phone', 'Computer repair', 'Computer shop', 'Phone repair'],
     Bicycles: ['Bicycle shop'], Shoes: ['Shoe repair'], Wheelchairs: ['Wheelchair'], 'General repair': ['Repair shop'],
   },
   reuse: {
@@ -89,7 +91,7 @@ export const families = {
   Furniture: ['Furniture'], 'Household goods': ['Home & tools', 'Jewelry', 'General repair'],
   'Books & hobbies': ['Books & media', 'Book resale', 'Music & movies', 'Arts & music', 'Toys & sports'],
   [foodFamily]: ['Food', ...compostTypes],
-  'Health & care': ['Care supplies', 'Medication', 'Wheelchairs'],
+  'Health & care': ['Care supplies', 'Medication', 'Sharps', 'Wheelchairs'],
   'Bikes & auto': ['Bicycles', 'Automotive', 'Tires', 'Motor oil & fluids'],
   'Special waste': ['Batteries', 'Light bulbs', 'Paint'],
   'Plastic bags & film': ['Plastic bags & film'],
@@ -296,7 +298,7 @@ function addDirectories(rows, textiles) {
 }
 
 // Keep guide relationships separate from general shop listings, even at a shared branch.
-export function mapDirectory(shops, textiles = [], places = methodDirectory().places) {
+export function mapDirectory(shops, textiles = [], places = methodDirectory().places, edits = locationEdits) {
   const byCityId = new Map()
   const byBranch = new Map()
   const rows = places.map(({ key, site, services }) => {
@@ -310,7 +312,7 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
     const row = { key, site, services: services.map(service => {
       const source = service.directory ? 'donation' : site.type ? 'facility' : 'program'
       const special = site.type === 'Special Waste Drop-Off Site'
-      const group = special && service.method === 'recycle' ? 'Electronics'
+      const group = (special || service.ruleId?.startsWith('ubreakifix-')) && service.method === 'recycle' ? 'Electronics'
         : site.type === 'Textile Drop-Off Site' || (service.method === 'recycle' && service.material === 'Fabric') ? 'Textiles' : null
       const method = special ? 'disposal' : service.listingMethod || service.method
       return { ...service, guideMethod: service.method, ...serviceFields(method, service.material, source,
@@ -358,7 +360,17 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
   }
   const branches = joinShops(rows)
   addDirectories(branches, textiles)
-  return joinUnnumberedPins(branches).map(row => {
+  const joined = joinUnnumberedPins(branches)
+  for (const [key, edit] of Object.entries(edits)) {
+    if (!edit.method) continue
+    const {site,method,section,material} = edit
+    const service = serviceFields(method,material,'operator',[section],section)
+    service.local = { family:section, sections:[section], topic:material, detail:material }
+    joined.push({key,site,services:[service]})
+  }
+  return joined.filter(row=>!edits[row.key]?.paused).map(row => {
+    const update = edits[row.key]?.site
+    if (update) row = {...row,site:{...row.site,...update}}
     const { site } = row
     const place = givePlace(row)
     const program = programPlaces[place]
@@ -372,7 +384,7 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
       // service under only one of the two public browsing options.
       service.browseMethod = isGiving(service.method) ? (program ? 'programs' : 'give') : service.method
       service.datasets = serviceDatasets(service, site)
-      service.items = itemGroups(service, row.shop)
+      service.items = service.local ? [service.local] : itemGroups(service, row.shop)
       service.text += ' ' + normalize([isGiving(service.method) ? placeTerms : '',
         ...service.items.flatMap(item => [item.family, item.topic])].join(' '))
     }
@@ -403,8 +415,23 @@ export function prioritizeIntake(rows) {
 }
 
 // Counts are per branch, never per tag, per record or per rule.
-export function filterMap(rows, { method, via, section, family, topic, category, material, place, venue, source, borough, query, scope } = {}) {
-  const terms = normalize(query || '').split(' ').filter(Boolean)
+const recent = new WeakMap()
+const filterFields = ['method','via','section','family','topic','category','material','place','venue','source','borough','query']
+export function filterMap(rows, filters = {}) {
+  if (filters.scope) return computeFilters(rows,filters)
+  if (!recent.has(rows)) recent.set(rows,new Map())
+  const cache = recent.get(rows)
+  const key = JSON.stringify(filterFields.map(k=>filters[k] || ''))
+  if (!cache.has(key)) {
+    if (cache.size >= 8) cache.delete(cache.keys().next().value)
+    cache.set(key,computeFilters(rows,filters))
+  }
+  return cache.get(key)
+}
+
+function computeFilters(rows, { method, via, section, family, topic, category, material, place, venue, source, borough, query, scope }) {
+  const intent = searchIntent(query)
+  const terms = normalize(canonicalName(guideItems,intent.text)).split(' ').filter(Boolean)
   const venueCounts = new Map(), placeCounts = new Map(), topics = new Map(), sections = new Map()
   const methods = new Map(), groups = new Map(), categories = new Map(), materials = new Map(), origins = new Map()
   const giving = method === 'give'
@@ -419,6 +446,7 @@ export function filterMap(rows, { method, via, section, family, topic, category,
   for (const row of rows) {
     if (borough && row.site.borough !== borough) continue
     let services = row.services
+    if (intent.method) services = services.filter(s => s.method === intent.method || s.guideMethod === intent.method)
     if (scope) services = services.filter(service => scope(row, service))
     if (terms.length) services = services.filter(service =>
       terms.every(term => row.text.includes(term) || service.text.includes(term)))

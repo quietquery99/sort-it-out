@@ -1,134 +1,112 @@
-import { districtWaste, monthName, WASTE_SOURCE } from '../data/districts'
-import generatedSites from '../data/sites.generated.json'
+import { useState } from 'react'
+import { DISTRICTS, districtWaste, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
+import coverage from '../data/coverage.generated.json'
 
-// District report MOCK-UP for the Officials page.
-//
-// Real data (from files already in the repo):
-//   - DSNY tonnage by stream and the 6-month change (waste.generated.json)
-//   - Orange smart compost bins and food scrap drop-off sites (sites.generated.json, NYC Open Data)
-//
-// Everything in SAMPLE is a placeholder that shows the layout. It is the same for every district
-// and is labeled "Sample" on the page. Replace each block with a real source before sharing.
-const SAMPLE = {
-  officials: [
-    ['City Council Member', 'Council Member name', 'Council District ##'],
-    ['State Senator', 'Senator name', 'Senate District ##'],
-    ['State Assembly Member', 'Assembly Member name', 'Assembly District ##'],
-  ],
-  census: {
-    population: 150000,
-    vacancy: 6.2,             // % of housing units vacant
-    income: 72000,            // median household income, $
-    race: [['Hispanic or Latino', 30], ['White', 28], ['Black', 22], ['Asian', 14], ['Other / two or more', 6]],
-    age: [['Under 18', 21], ['18–34', 29], ['35–64', 36], ['65 and over', 14]],
-    health: [['Adults with asthma', '9%'], ['Adults with no health insurance', '11%'], ['Life expectancy', '81 years']],
-  },
-  complaints: [
-    ['Dirty condition', 1240], ['Missed collection', 860], ['Illegal dumping', 610], ['Overflowing litter basket', 540],
-    ['Derelict vehicle', 410], ['Graffiti', 380], ['Rodent', 350], ['Sanitation condition', 290],
-    ['Commercial disposal complaint', 170], ['Recycling enforcement', 120],
-  ],
-  travelMiles: 25,          // average miles from curb to final disposal
-  transferStations: 3,
-}
+const fmt = n => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: n < 1000 ? 0 : 1 }).format(n).toLowerCase()
 
-const fmt = n => n.toLocaleString('en-US')
-const Sample = ({ source }) => <span className="rep-tag" title={`Sample data. Source to connect: ${source}`}>Sample · {source}</span>
-const Real = ({ source }) => <span className="rep-tag real">{source}</span>
-
-function Bars({ rows, unit = '%' }) {
-  const max = Math.max(...rows.map(r => r[1]))
+// Line chart of a district's monthly curbside tons, from w.history ({ month, total }, oldest first),
+// with the NYC district average for the same months as a dashed line.
+function WasteTrend({ history }) {
+  const [hover, setHover] = useState(null)
+  if (!history?.length) return null
+  const W = 640, H = 220, L = 44, R = 12, T = 14, B = 28
+  const avg = history.map(h => AVERAGE_HISTORY.find(a => a.month === h.month)?.total ?? null)
+  const max = Math.max(...history.map(h => h.total), ...avg.filter(v => v != null))
+  const step = 10 ** Math.floor(Math.log10(max)) / 2
+  const top = Math.ceil(max * 1.05 / step) * step
+  const x = i => L + (history.length === 1 ? 0 : i * (W - L - R) / (history.length - 1))
+  const y = v => T + (1 - v / top) * (H - T - B)
+  const ticks = [0, top / 2, top]
+  const short = ym => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+  const pts = history.map((h, i) => `${x(i)},${y(h.total)}`).join(' ')
+  const avgPts = avg.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean).join(' ')
+  const h = hover != null ? history[hover] : null
+  const label = (v, a) => a == null ? '' : v > a * 1.05 ? 'above average' : v < a * 0.95 ? 'below average' : 'about average'
   return (
-    <div className="rep-bars">
-      {rows.map(([label, v]) => (
-        <div key={label} className="rep-bar">
-          <span>{label}</span>
-          <i style={{ width: `${(v / max) * 100}%` }} />
-          <b>{fmt(v)}{unit}</b>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-export default function DistrictReport({ district }) {
-  const w = districtWaste(district)
-  const cdLabel = `CD ${Number(district.code.slice(2))}`
-  const compost = generatedSites.filter(s => s.layer === 'compost' && s.borough === district.borough && s.cd === cdLabel)
-  const smartBins = compost.filter(s => /access bins/i.test(s.accepts)).length
-  const dropoffs = compost.filter(s => !/access bins/i.test(s.accepts))
-  const scheduled = dropoffs.filter(s => s.schedule).length
-
-  // Change over the last six months: latest month vs. the month six months before it.
-  const hist = w?.history ?? []
-  const now = hist.at(-1), then = hist.at(-7)
-  const change = now && then ? Math.round((now.total - then.total) / then.total * 1000) / 10 : null
-  const c = SAMPLE.census
-
-  return (
-    <article className="doc rep">
-      <span className="badge">Mock-up: sections marked “Sample” use placeholder figures</span>
-      <h2 style={{ marginTop: 14 }}>{district.name}</h2>
-      <p style={{ margin: '2px 0 0', color: '#555' }}>Community District report · {district.borough}</p>
-
-      <h3>Representatives <Sample source="NYC Council, NYS Senate & Assembly district maps" /></h3>
-      <div className="t3row">
-        {SAMPLE.officials.map(([role, name, dist]) => (
-          <div key={role} className="t3"><span>{role}</span><b className="rep-name">{name}</b>{dist}</div>
+    <figure className="trend">
+      <figcaption>
+        <b>Tons collected each month</b> <span className="muted small">{monthName(history[0].month)} to {monthName(history.at(-1).month)}</span>
+        <span className="trend-key small"><i className="k-district" /> This district <i className="k-avg" /> NYC district average</span>
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Monthly curbside waste: ${history.map((h, i) => `${monthName(h.month)} ${fmt(h.total)} tons${avg[i] != null ? `, NYC district average ${fmt(avg[i])}` : ''}`).join('; ')}`} onMouseLeave={() => setHover(null)}>
+        {ticks.map(t => (
+          <g key={t}>
+            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="grid" />
+            <text x={L - 8} y={y(t)} dy="0.35em" textAnchor="end">{fmt(t)}</text>
+          </g>
         ))}
-      </div>
-
-      <h3>Community profile <Sample source="2020 Census, ACS 5-year, DOHMH Community Health Profiles" /></h3>
-      <div className="t3row">
-        <div className="t3"><b>{fmt(c.population)}</b>residents</div>
-        <div className="t3"><b>${fmt(c.income)}</b>median household income</div>
-        <div className="t3"><b>{c.vacancy}%</b>of housing units vacant</div>
-      </div>
-      <div className="rep-two">
-        <div><h4>Race and ethnicity</h4><Bars rows={c.race} /></div>
-        <div><h4>Age</h4><Bars rows={c.age} /></div>
-      </div>
-      <h4>Health</h4>
-      <ul className="rep-list">{c.health.map(([k, v]) => <li key={k}><span>{k}</span><b>{v}</b></li>)}</ul>
-
-      <h3>Waste collected <Real source={WASTE_SOURCE.label} /></h3>
-      {w ? (
-        <>
-          <p className="rep-note">Tons collected at the curb in {monthName(w.month)}.</p>
-          <div className="rep-four">
-            <div className="t3"><b>{fmt(w.refuse)}</b>refuse</div>
-            <div className="t3"><b>{fmt(w.paper)}</b>paper</div>
-            <div className="t3"><b>{fmt(w.mgp)}</b>metal, glass &amp; plastic</div>
-            <div className="t3"><b>{fmt(w.organics)}</b>organics</div>
-          </div>
-          {change != null && (
-            <p className="rep-change">
-              <b className={change > 0 ? 'up' : 'down'}>{change > 0 ? '▲' : '▼'} {Math.abs(change)}%</b>{' '}
-              total waste in the last six months ({fmt(then.total)} tons in {monthName(then.month)} → {fmt(now.total)} tons in {monthName(now.month)}). {w.diversion}% was recycled or composted in {monthName(w.month)}.
-            </p>
-          )}
-        </>
-      ) : <p className="rep-note">DSNY doesn’t report household collection for this area.</p>}
-
-      <h3>Composting and drop-off <Real source="NYC Open Data · Food Scrap Drop-off Locations" /></h3>
-      <div className="t3row">
-        <div className="t3"><b>{smartBins}</b>orange smart compost bins</div>
-        <div className="t3"><b>{dropoffs.length}</b>food scrap drop-off sites</div>
-        <div className="t3"><b>{scheduled}</b>drop-off sites with weekly hours on our Events calendar</div>
-      </div>
-
-      <h3>Top 10 sanitation 311 complaints, last 12 months <Sample source="NYC Open Data · 311 Service Requests" /></h3>
-      <Bars rows={SAMPLE.complaints} unit="" />
-
-      <h3>Where the waste goes <Sample source="DSNY waste export contracts, transfer station permits" /></h3>
-      <div className="t3row">
-        <div className="t3"><b>{SAMPLE.travelMiles} mi</b>average distance from curb to final disposal</div>
-        <div className="t3"><b>{SAMPLE.transferStations}</b>waste transfer stations in the district</div>
-      </div>
-
-      <p style={{ fontSize: 12, color: '#777', marginTop: 16 }}>
-        Waste and composting figures come from NYC Open Data (updated {WASTE_SOURCE.updated}). Sections marked “Sample” are placeholders for layout only.
-      </p>
-    </article>
+        {history.map((h, i) => <text key={h.month} x={x(i)} y={H - 8} textAnchor="middle">{short(h.month)}</text>)}
+        {avgPts && <polyline points={avgPts} className="avg" />}
+        <polyline points={pts} className="line" />
+        {history.map((h, i) => (
+          <g key={h.month} onMouseEnter={() => setHover(i)}>
+            <rect x={x(i) - (W - L - R) / history.length / 2} y={T} width={(W - L - R) / history.length} height={H - T - B} fill="transparent" />
+            <circle cx={x(i)} cy={y(h.total)} r={hover === i ? 5 : 3} className="dot" />
+          </g>
+        ))}
+        {h && (
+          <text x={Math.min(Math.max(x(hover), L + 130), W - R - 130)} y={y(h.total) - 12} textAnchor="middle" className="tip">{short(h.month)}: {fmt(h.total)} tons{avg[hover] != null ? `, ${label(h.total, avg[hover])} (${fmt(avg[hover])})` : ''}</text>
+        )}
+      </svg>
+    </figure>
   )
+}
+
+
+const number = n => Math.round(n).toLocaleString('en-US')
+const boroughs = [...new Set(DISTRICTS.map(d => d.borough))].sort()
+
+function Bars({ rows }) {
+  const max = Math.max(1,...rows.map(([,n]) => n))
+  return rows.map(([name,n]) => <div key={name} className="report-line">
+    <span>{name}</span><strong>{number(n)}</strong><i style={{width: n/max*100+'%'}}/>
+  </div>)
+}
+
+export default function DistrictReport({ officials, children }) {
+  const [d,set] = useState(() => DISTRICTS.find(x=>x.code === new URLSearchParams(location.search).get('district')) || DISTRICTS[0])
+  const w = districtWaste(d), local = coverage[d.code]
+  const range = monthName(w.start) + ' – ' + monthName(w.month)
+  return <>
+    <div className="bar2 noprint">
+      <select className="minput" value={d.code} aria-label="Community district" onChange={e=>set(DISTRICTS.find(x=>x.code===e.target.value))}>
+        {boroughs.map(b=><optgroup key={b} label={b}>{DISTRICTS.filter(x=>x.borough===b).map(x=>
+          <option key={x.code} value={x.code}>{x.name}</option>)}</optgroup>)}
+      </select>
+      {children || <a className="btn" href={'?page=officials&district='+d.code}>Full district report</a>}
+    </div>
+    <article className="district-report">
+      <header><div className="muted small">{d.borough} · {range}</div><h2>{d.name}</h2></header>
+      <div className="big3">
+        {[[number(w.current),'tons collected in 12 months'],[w.change == null ? '—' : (w.change>0?'+':'')+w.change.toFixed(1)+'%', 'change from the previous 12 months'],[w.diversion+'%', 'collected for recycling or compost in '+monthName(w.month)]].map(([v,k])=>
+          <div className="vcard" key={k} style={{'--c':'var(--accent)'}}><strong>{v}</strong>{k}</div>)}
+      </div>
+      <div className="report-grid">
+        <WasteTrend key={d.code} history={w.history.slice(-12)} />
+        <section><h3>Collection in tons · {monthName(w.month)}</h3>
+          <Bars rows={[['Trash',w.refuse],['Paper & cardboard',w.paper],['Metal, glass & plastic',w.mgp],['Organics',w.organics]]}/>
+          <p className="small">{number(w.total)} tons in total · {number(w.lastYear)} in {monthName(w.history.at(-13).month)}.</p>
+          <small>Collection weights do not measure final recycling outcomes.</small>
+        </section>
+        {officials && <>
+          <section><h3>{number(w.calls)} DSNY service requests</h3>
+            <p className="muted small">Top 311 topics · {range}. Reporting varies by neighborhood. {number(WASTE_SOURCE.unassigned)} citywide requests outside the 59 district codes are excluded.</p>
+            <Bars rows={w.requests.slice(0,5)}/>
+          </section>
+          <section><h3>Local services on the map</h3>
+            <p className="muted small">Locations can offer multiple services. License-only listings and ambiguous boundaries are excluded.</p>
+            <Bars rows={Object.entries(local)} />
+          </section>
+        </>}
+      </div>
+      <details className="noprint"><summary>24 months of collection by stream (tons)</summary>
+        <div style={{overflowX:'auto'}}><table><thead><tr>{['Month','Trash','Paper','Metal, glass & plastic','Organics','Total'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+          <tbody>{[...w.history].reverse().map(h=><tr key={h.month}>{['month','refuse','paper','mgp','organics','total'].map(k=><td style={{padding:'6px 12px'}} key={k}>{h[k]}</td>)}</tr>)}</tbody>
+        </table></div>
+      </details>
+      <footer className="small">Updated {WASTE_SOURCE.updated} · <a href="https://data.cityofnewyork.us/d/ebb7-mvp5">DSNY monthly tonnage</a>
+        {officials && <> · <a href="https://data.cityofnewyork.us/d/erm2-nwe9">311 service requests</a> · <a href="?map=all">Location directory</a> · <a href="https://www.nyc.gov/site/communityboards/find-your-community-board/find-your-community-board.page">Find your community board</a></>}
+      </footer>
+    </article>
+  </>
 }

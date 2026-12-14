@@ -1,24 +1,5 @@
-import { matchItems, requestedMethodFor } from '../data/itemMatching'
-
-const terms = [
-  [/台式(?:机|电脑)|桌上型電腦|桌機|臺式電腦/, 'Desktop computer'],
-  [/笔记本电脑|筆記型電腦|手提电脑|笔电|筆電/, 'Laptop'], [/手机|手機/, 'Mobile phone'],
-  [/锂离子电池|锂电池/, 'Lithium-ion battery'], [/充电电池|可充电池/, 'Rechargeable battery'],
-  [/碱性电池/, 'Alkaline battery'], [/纽扣电池/, 'Button-cell battery'],
-  [/披萨盒|比萨盒/, 'Pizza box'], [/塑料瓶/, 'Plastic bottle'], [/玻璃瓶/, 'Glass bottle'],
-  [/沙发/, 'Sofa'], [/冰箱/, 'Refrigerator'], [/轮椅/, 'Wheelchair'],
-]
-const intent = [
-  [/捐|送人|\bdonar(?:lo|la)?\b|\bdonner\b|пожертвовать/i, 'donate'],
-  [/维修|修理|修好|\breparar\b|\bréparer\b|ремонт/i, 'repair'], [/堆肥|\bcompostar\b/i, 'compost'],
-  [/厂商回收|厂家回收|制造商回收|以旧换新/, 'take-back'], [/\bSAFE\b.*(?:活动|event)/i, 'disposal'],
-  [/回收|\breciclar(?:lo|la)?\b|\brecycler\b|переработ/i, 'recycle'], [/转卖|二手/, 'reuse'], [/垃圾桶|扔进垃圾/, 'disposal'],
-]
-export function sortyMethod(q) {
-  const matches = intent.filter(([re]) => re.test(q)).map(([, method]) => method)
-  if (matches.includes('take-back')) return 'take-back'
-  return requestedMethodFor(q) || (matches.length === 1 ? matches[0] : '')
-}
+import { matchItems, translatedNames, requestedMethodFor } from '../data/itemMatching'
+export const sortyMethod = requestedMethodFor
 export const wantsPlaces = q => /\b(where|closest|near(?:by|est)?|locations?|drop[ -]?off|places?|sites?|directions?|take it|bring it|local)\b|附近|地点|哪里|哪儿|去哪|最近|地址|回收点|d[oó]nde|cerca de|où |где|куда|どこ|어디|কোথায়|أين/i.test(q)
 export const stripZip = q => q.replace(/(?:\b(?:near|in|at|zip(?: code)?)\s+)?\b\d{5}(?:-\d{4})?\b/gi, ' ').trim()
 
@@ -39,13 +20,13 @@ export function guideMatches(items, question, previous) {
     return items.filter(i => ['Rechargeable battery', 'Lithium-ion battery'].includes(i.name))
   }
   if (/^(?:旧的?|废旧|用过的)?电池/.test(q)) return items.filter(i => i.name.endsWith(' battery'))
-  const chinese = terms.filter(([re]) => re.test(q)).map(([, name]) => items.find(i => i.name === name)).filter(Boolean)
+  const chinese = translatedNames.filter(([re]) => re.test(q)).map(([, name]) => items.find(i => i.name === name)).filter(Boolean)
   if (chinese.length) return chinese
   if (/(?:电脑|電腦)(?:显示器|屏幕|螢幕)/.test(q)) return items.filter(i => i.name === 'Computer monitor')
   if (/(?:电脑|電腦|计算机|計算機)(?![的]?(?:电池|電池|键盘|鼠标|配件))/.test(q)) {
     return items.filter(i => ['Laptop', 'Desktop computer'].includes(i.name))
   }
-  const { options } = matchItems(q.replace(/\bPCs?\b/ig, 'computer'), items)
+  const { options } = matchItems(q, items)
   if (options.length) return options
   // Carry only an established item across short follow-ups. New nouns take
   // precedence, and longer/ambiguous references go through the catalog matcher.

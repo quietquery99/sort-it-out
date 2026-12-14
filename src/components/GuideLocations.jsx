@@ -1,3 +1,4 @@
+import { evidence, evidenceLabels } from '../lib/evidence'
 import { useRef, useState } from 'react'
 import { Clock, ExternalLink, LocateFixed, Mail, MapPin, Navigation, Phone } from 'lucide-react'
 import { distMiles, locate } from '../lib/geo'
@@ -52,7 +53,7 @@ export function Location({ place, children }) {
   const notes = [...new Set([...(site.notes || []), ...[].concat(site.note || [])])]
   return <details className="repair-site">
     <summary>
-      <b>{site.name}{site.callFirst && ' · Call first'}</b>
+      <b>{site.name}{site.callFirst && ' · Call first'}</b><small>{evidenceLabels[evidence(site)]}</small>
       <span className="muted small">{[address, miles != null && miles.toFixed(1) + ' mi'].filter(Boolean).join(' · ')}</span>
     </summary>
     {area && area !== address && <p className="small">{area}</p>}

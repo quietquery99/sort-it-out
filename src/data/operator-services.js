@@ -71,7 +71,34 @@ const recordBranch = {
 const scrapPolicy = 'https://fabscrap.org/resources'
 const scrapBranch = 'https://fabscrap.org/contact'
 const bigReuse = 'https://bigreuse.org/pages/donate-materials'
+// Remote services have an application link, never a fictitious walk-in pin.
+const remote = (id, itemIds, method, title, summary, url) => ({
+  id, itemIds, method, title, summary, sites: [], reviewed: '2026-12-14',
+  details: { Conditions: summary }, sources: [[url, title]],
+})
+const apparel = ['ITEM_12d264de09a5','ITEM_8218f3d6780a','donation-jeans']
+const computers = ['ITEM_5eec0dc419aa','ITEM_8abbbcb0d71e','ITEM_5bed85bd69a5']
 const offerings = [
+  remote('bike-repair',['ITEM_d29af8a2e160'],'Repair','Check bicycle repair shops',
+    'Ask about the specific repair and an estimate first. Directory listings do not guarantee a service.',
+    'https://www.bike.nyc/recycleabicycle/'),
+  remote('building-electronics', [...computers,'ITEM_452192f5c9f4','ITEM_ba70e1dacc17','ITEM_a031eda273ac'],
+    'Appointment-Based Collection','Request ecycleNYC through your building',
+    'In buildings with 10 or more apartments, ask management to enroll or schedule electronics pickup from the building collection area.',
+    'https://www.nyc.gov/site/dsny/what-we-do/programs/ecyclenyc.page'),
+  remote('housing-works', ['ITEM_d32ce7bf0277','ITEM_351c77d37185','ITEM_0d4fc4a78d37','ITEM_3d7eb3d3dab1'],
+    'Private Collection','Request Housing Works furniture pickup',
+    'Submit photos of at least five pieces in excellent condition for review. Fees apply. Excludes office furniture, damage and stained upholstery.',
+    'https://www.housingworks.org/donate/furniture-pickup'),
+  remote('building-textiles',apparel,'Appointment-Based Collection','Request building textile collection',
+    'Ask building management about a refashionNYC collection bin and scheduled emptying. Confirm participation before leaving clothing.',
+    'https://www.nyc.gov/site/dsny/what-we-do/programs/refashionnyc.page'),
+  remote('patagonia',apparel,'Repair','Request a Patagonia repair',
+    'For clean Patagonia garments only. Start a mail-in repair and review shipping charges and repair eligibility.',
+    'https://www.patagonia.com/start-repair/'),
+  remote('apple-return',[...computers,'ITEM_c339fb7706a7'],'Specialized Recycling','Check Apple recycling',
+    'Check your model for trade-in or recycling with Apple. Back up and erase your personal data before handing over the device.',
+    'https://www.apple.com/shop/trade-in'),
   {
     id: 'big-reuse-sofa', itemIds: ['ITEM_d32ce7bf0277'], method: 'Donate', title: 'Donate a new sofa',
     summary: 'Big Reuse in Gowanus considers new sofas only. Contact the donation team first.',
@@ -96,13 +123,20 @@ const offerings = [
     sources: [[scrapPolicy, 'FABSCRAP fees and exclusions'], [scrapBranch, 'Warehouse directions']],
   },
   {
-    id: 'ubreakifix-device-repair', itemIds: ['ITEM_5eec0dc419aa', 'ITEM_c339fb7706a7'], method: 'Repair',
+    id: 'ubreakifix-device-repair', itemIds: [...computers, 'ITEM_c339fb7706a7'], method: 'Repair',
     details: {
       Conditions: 'Ask the store to assess the model and damage. Walk in or schedule an appointment.',
       Preparation: 'Back up personal data and remove accessories before taking the device in.',
       Restrictions: 'Check the estimate before authorizing work. More complex diagnostics can carry a fee.',
     },
     sites: repairBranches, sources: [[brooklynRepair, 'Downtown Brooklyn repair services'], [queensRepair, 'College Point repair services']],
+  },
+  {
+    id: 'ubreakifix-recycle', itemIds: ['ITEM_5eec0dc419aa', 'ITEM_c339fb7706a7'], method: 'Electronics Recycling',
+    title: 'Recycle at uBreakiFix', reviewed: '2026-12-14',
+    summary: 'These two shops list phone and laptop recycling. Call to confirm your device and condition.',
+    details: { Preparation: 'Back up and erase personal data first.' },
+    sites: repairBranches, sources: [brooklynRepair, queensRepair].map(url=>[url+'/tech-recycling','Branch recycling policy']),
   },
   {
     id: 'beacons-clothing-buyback', itemIds: ['ITEM_12d264de09a5'], method: 'Resell',
@@ -154,7 +188,7 @@ function resolveBranch(branch, directorySites) {
 
 export function getOperatorServices(directorySites) {
   return offerings.map(offering => ({
-    ...offering, status: 'conditional', reviewed,
+    ...offering, status: 'conditional', reviewed: offering.reviewed || reviewed,
     sites: offering.sites.map(branch => resolveBranch(branch, directorySites)),
   }))
 }
