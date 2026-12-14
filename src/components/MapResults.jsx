@@ -139,6 +139,9 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
   }
   for (const record of services.flatMap(s => s.records || [])) links.set(...sourceLink(record))
   if (site.evidenceLevel && site.sources?.[0]) links.set(site.sources[0], 'Listing source')
+  if (site.reviewSource) links.set(site.reviewSource, site.website ? 'Branch listing' : 'NYS DMV registration')
+  if (site.hoursSource) links.set(site.hoursSource, 'Host store hours')
+  if (site.policySource) links.set(site.policySource, 'Service terms')
   const index = group.indexOf(row)
   return <section className="shop-info" aria-label="Location details" aria-live="polite">
     <button className="shop-close" aria-label="Close location details" onClick={() => select(null)}><X size={18} /></button>
@@ -150,7 +153,9 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     <b className="small">{evidenceLabels[evidence(site, services)]}</b>
     {site.confirmationDate && <small>Confirmed {site.confirmationDate}</small>}
     {!site.programOnly && <span><MapPin size={14} /> {address(site) || 'Map location only'}</span>}
-    {resale && <div className="intake-notice">
+    {site.serviceNotes && <div className="intake-notice"><b>Service details</b><div>{site.serviceNotes}</div></div>}
+    {site.checked && !site.serviceNotes && <span>Only the licensing record is available. Confirm the service, item and hours directly.</span>}
+    {resale && !site.checked && <div className="intake-notice">
       <b>{listed ? 'Items listed by the source' : 'Confirm with store'}</b>
       <div>{listed ? 'Call ahead to confirm condition, availability and any limits.' :
         'This listing does not specify accepted items. Ask before bringing a donation or resale item.'}</div>
@@ -177,13 +182,13 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     </div>
     {available.length > 0 && <div className="place-contact"><b>Available here</b> · {available.join(', ')}<br />Intake is unconfirmed. Ask before bringing items.</div>}
     {community && site.listingNote && <span>{site.listingNote}</span>}
-    {!site.programOnly && !available.length && !checkWithShop && (shop || community || !mapped) && <span className="place-contact">{mapped
+    {!site.checked && !site.programOnly && !available.length && !checkWithShop && (shop || community || !mapped) && <span className="place-contact">{mapped
       ? 'Confirm services, hours and item acceptance before visiting.' : 'Contact only · Confirm the service address directly.'}</span>}
     {site.layer === 'compost' && <div><b>{symbol(row).label}</b><p>{site.accepts}</p>
       {site.closed ? 'Listed as temporarily closed. Check with the host before visiting.' : 'Confirm hours and accepted scraps with the host. Seasonal schedules may vary.'}</div>}
     {isDonation && site.accepts && site.accepts !== 'Check with site' && <div><b>Listed materials</b><br />{site.accepts}</div>}
     {isDonation && site.description && <div>{site.description}</div>}
-    {shop && <div><b>Shop listing</b><br />{unique(services.filter(s => s.source === 'shop').map(s => s.material)).join(' · ')}</div>}
+    {shop && !site.serviceNotes && <div><b>Shop listing</b><br />{unique(services.filter(s => s.source === 'shop').map(s => s.material)).join(' · ')}</div>}
     {checkWithShop && !resale &&
       <span className="place-contact">Ask whether the shop buys items, takes donations or offers store credit.</span>}
     {shop?.accepts && !isDonation && shopIntake &&
@@ -207,7 +212,8 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     {(datasetNames.length > 0 || links.size > 0) && <details><summary>Sources</summary>
       {datasetNames.length > 0 && <span>{datasetNames.join(' · ')}</span>}
       {site.verified && <small>Last verified {site.verified}</small>}
-      {shop && <small>Shop directory · {date}</small>}
+      {site.checked && <small>Source checked · {site.checked}</small>}
+      {shop && !site.checked && <small>Shop directory · {date}</small>}
       {[...links].map(([url, label]) => <a key={url} href={url} target="_blank" rel="noreferrer">{label}</a>)}
     </details>}
   </section>

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { DISTRICTS, districtWaste, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
-import coverage from '../data/coverage.generated.json'
 
 const fmt = n => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: n < 1000 ? 0 : 1 }).format(n).toLowerCase()
 
@@ -63,9 +62,9 @@ function Bars({ rows }) {
   </div>)
 }
 
-export default function DistrictReport({ officials, children }) {
+export default function DistrictReport() {
   const [d,set] = useState(() => DISTRICTS.find(x=>x.code === new URLSearchParams(location.search).get('district')) || DISTRICTS[0])
-  const w = districtWaste(d), local = coverage[d.code]
+  const w = districtWaste(d)
   const range = monthName(w.start) + ' – ' + monthName(w.month)
   return <>
     <div className="bar2 noprint">
@@ -73,7 +72,7 @@ export default function DistrictReport({ officials, children }) {
         {boroughs.map(b=><optgroup key={b} label={b}>{DISTRICTS.filter(x=>x.borough===b).map(x=>
           <option key={x.code} value={x.code}>{x.name}</option>)}</optgroup>)}
       </select>
-      {children || <a className="btn" href={'?page=officials&district='+d.code}>Full district report</a>}
+      <a className="btn" href={'?page=officials&district='+d.code}>Full district report</a>
     </div>
     <article className="district-report">
       <header><div className="muted small">{d.borough} · {range}</div><h2>{d.name}</h2></header>
@@ -88,16 +87,6 @@ export default function DistrictReport({ officials, children }) {
           <p className="small">{number(w.total)} tons in total · {number(w.lastYear)} in {monthName(w.history.at(-13).month)}.</p>
           <small>Collection weights do not measure final recycling outcomes.</small>
         </section>
-        {officials && <>
-          <section><h3>{number(w.calls)} DSNY service requests</h3>
-            <p className="muted small">Top 311 topics · {range}. Reporting varies by neighborhood. {number(WASTE_SOURCE.unassigned)} citywide requests outside the 59 district codes are excluded.</p>
-            <Bars rows={w.requests.slice(0,5)}/>
-          </section>
-          <section><h3>Local services on the map</h3>
-            <p className="muted small">Locations can offer multiple services. License-only listings and ambiguous boundaries are excluded.</p>
-            <Bars rows={Object.entries(local)} />
-          </section>
-        </>}
       </div>
       <details className="noprint"><summary>24 months of collection by stream (tons)</summary>
         <div style={{overflowX:'auto'}}><table><thead><tr>{['Month','Trash','Paper','Metal, glass & plastic','Organics','Total'].map(t=><th key={t}>{t}</th>)}</tr></thead>
@@ -105,7 +94,6 @@ export default function DistrictReport({ officials, children }) {
         </table></div>
       </details>
       <footer className="small">Updated {WASTE_SOURCE.updated} · <a href="https://data.cityofnewyork.us/d/ebb7-mvp5">DSNY monthly tonnage</a>
-        {officials && <> · <a href="https://data.cityofnewyork.us/d/erm2-nwe9">311 service requests</a> · <a href="?map=all">Location directory</a> · <a href="https://www.nyc.gov/site/communityboards/find-your-community-board/find-your-community-board.page">Find your community board</a></>}
       </footer>
     </article>
   </>

@@ -1,3 +1,4 @@
+import { brooklynReview } from './brooklyn'
 import locationEdits from './location-edits.json'
 import { searchIntent, canonicalName } from './itemMatching'
 import { compostVenue, smartBin, venues } from './compostVenues'
@@ -370,7 +371,8 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
   }
   return joined.filter(row=>!edits[row.key]?.paused).map(row => {
     const update = edits[row.key]?.site
-    if (update) row = {...row,site:{...row.site,...update}}
+    const review = brooklynReview(update ? {...row, site:{...row.site,...update}} : row)
+    if (review || update) row = {...row,site:{...row.site,...review,...update}}
     const { site } = row
     const place = givePlace(row)
     const program = programPlaces[place]
@@ -384,7 +386,8 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
       // service under only one of the two public browsing options.
       service.browseMethod = isGiving(service.method) ? (program ? 'programs' : 'give') : service.method
       service.datasets = serviceDatasets(service, site)
-      service.items = service.local ? [service.local] : itemGroups(service, row.shop)
+      if (service.listed) service.datasets.push('operator')
+      service.items = service.listed || (service.local ? [service.local] : itemGroups(service, row.shop))
       service.text += ' ' + normalize([isGiving(service.method) ? placeTerms : '',
         ...service.items.flatMap(item => [item.family, item.topic])].join(' '))
     }
@@ -401,7 +404,7 @@ const bump = (counts, values) => {
 // A dealer license, items for sale, or an unrelated repair service cannot.
 export function hasListedIntake(row) {
   return row.services.some(s => isGiving(s.method) && s.items.length > 0 &&
-    s.material !== 'Check with store' && (s.source !== 'shop' || s.datasets.includes('donatenyc')))
+    s.material !== 'Check with store' && (s.listed || s.source !== 'shop' || s.datasets.includes('donatenyc')))
 }
 
 export function prioritizeIntake(rows) {
@@ -444,6 +447,7 @@ function computeFilters(rows, { method, via, section, family, topic, category, m
   const matchesSource = s => !source || s.datasets.includes(source) || s.source === source
   const results = []
   for (const row of rows) {
+    if (row.site.closed && row.site.reviewSource) continue
     if (borough && row.site.borough !== borough) continue
     let services = row.services
     if (intent.method) services = services.filter(s => s.method === intent.method || s.guideMethod === intent.method)

@@ -1,0 +1,43 @@
+.boards { max-width: 960px; margin-inline: auto; }
+.boards form { align-items: end; gap: 12px; }
+.boards label { display: grid; gap: 6px; min-width: 0; font-size: 14px; font-weight: 600; }
+.boards label:first-child { flex: 1 1 320px; }
+.boards .minput { width: 100%; min-width: 0; max-width: 100%; }
+.boards .rep { max-width: none; color-scheme: light; line-height: 1.4; overflow-wrap: anywhere; }
+.boards .rep :is(h2,h3,h4) { color: #142d34; }
+.board-head, .boards footer { color: #39585a; font-size: 12px; }
+.board-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; border-bottom: 2px solid #087662; padding-bottom: 9px; }
+.board-head b { text-transform: uppercase; letter-spacing: .09em; color: #066652; }
+.boards h2 { margin: 14px 0 4px; }
+.boards .rep p { font-size: 14px; margin: 8px 0; }
+.boards .rep a { color: #066652; }
+.board-summary { border-left: 3px solid #087662; padding: 10px 14px; background: #f0f7f5; }
+.boards .t3 b { font-size: 23px; }
+.boards .rep-list li { gap: 16px; }
+.boards .rep-list b { white-space: nowrap; }
+.boards footer { border-top: 1px solid #a4b9bb; padding-top: 10px; margin-top: 20px; }
+@media screen and (max-width: 640px) {
+  .boards .rep { padding: 16px; }
+  .boards .t3row { grid-template-columns: 1fr; }
+  .boards .t3row .t3 { display:flex; align-items:center; gap:10px; }
+  .boards label { width: 100%; }
+  .boards .rep-bar { grid-template-columns: minmax(110px,52%) 1fr 46px; gap: 6px; }
+}
+@media print {
+  @page { size: letter; margin: 0.55in; }
+  body:has(.boards) :is(.coat-banner,.topbar,.noprint,.sorty,.tabs-mobile,.vp) { display:none !important; }
+  body:has(.boards), body:has(.boards) main { padding:0; margin:0; background:white; }
+  .boards .rep { margin:0; border:none; padding:0; print-color-adjust:exact; }
+  .boards .rep + .rep { break-before: page; }
+  .boards .rep h2 { font-size:22px; }
+  .boards .rep:first-child :is(p,li,.rep-bar) { font-size:13px; }
+  .boards .rep:first-child h3 { margin-top:20px; }
+  .boards .rep:first-child .rep-bars { gap:9px; }
+  .boards .rep h3 { font-size:16px; margin:16px 0 6px; }
+  .boards .rep p, .boards .rep li, .boards .rep-bar { font-size:12px; }
+  .boards .t3 { padding:8px; font-size:12px; }
+  .boards .t3 b { font-size:20px; }
+  .boards .rep-two { grid-template-columns:1fr 1fr; }
+  .boards .rep-four { grid-template-columns:repeat(4,1fr); }
+  .boards footer { font-size:11px; }
+}

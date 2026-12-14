@@ -36,6 +36,58 @@ for(const [name,first] of [['Laptop','repair'],['Desktop computer','repair'],['C
     assert.equal(rankByCondition(routes,''),routes)
   })
 }
+
+test('the board template has real district-specific profiles and council crosswalks for all 59 boards',()=>{
+  const {districts,members}=data('boards'), coverage=data('coverage')
+  assert.deepEqual(Object.keys(districts).sort(),DISTRICTS.map(d=>d.code).sort())
+  assert.equal(Object.keys(members).length,51)
+  for(const [cd,p] of Object.entries(districts)){
+    assert.ok(p.population>0 && p.phone && p.council.length && p.council.every(n=>members[n]))
+    for(const values of [p.age,p.race]) assert.ok(Math.abs(values.reduce((a,b)=>a+b,0)-100)<0.4)
+    assert.ok(p.life>0 && p.asthma>0 && p.permits>=0)
+    assert.ok(coverage[cd].Compost>=coverage[cd]['Smart bins'])
+  }
+  assert.deepEqual(districts.BK01.council,[33,34])
+  assert.equal(districts.BK01.permits,12)
+  assert.equal(districts.BK01.population,201467)
+})
+
+test('Brooklyn phone and vehicle licenses never establish intake. Only matched branches get service details',()=>{
+  const shops=data('shop-directory').shops, review=data('brooklyn')
+  const rows=mapDirectory(shops,data('textiles-directory'))
+  const checked=rows.filter(r=>r.site.checked===review.checked)
+  assert.equal(checked.length,Object.keys(review.rows).length)
+  assert.equal(checked.filter(r=>r.site.phone).length,1227)
+  for(const {site,key,services} of checked){
+    const record=review.rows[key]
+    assert.equal(site.borough,'Brooklyn')
+    assert.equal(site.address,record.address)
+    assert.equal(site.zip,record.zip)
+    if(!record.policy) assert.equal(evidence(site,services),'license')
+    else assert.ok(site.serviceNotes && site.reviewSource.startsWith('https://'))
+    assert.ok(evidence(site,services)!=='confirmed')
+    assert.ok(!site.serviceNotes?.includes('undefined'))
+    if(record.host) assert.match(site.hours,/^Host hours/)
+  }
+  const phones=filterMap(rows,{method:'give',query:'mobile phone'}).results
+  assert.ok(phones.some(r=>r.site.inside || r.site.serviceNotes?.includes('ecoATM')))
+  const tablets=filterMap(rows,{method:'give',query:'tablet'}).results
+  assert.ok(!tablets.some(r=>review.rows[r.key]?.policy==='kiosk'))
+  assert.equal(tablets.filter(r=>review.rows[r.key]?.policy==='tablet').length,3)
+  const dual=checked.find(r=>r.site.address==='494 GATEWAY DRIVE' && r.site.name.startsWith('T-M'))
+  assert.equal(evidence(dual.site,dual.services.filter(s=>s.method==='repair')),'license')
+  const branch=shops.find(s=>s.records[0]==='dcwp-resale:2049641-DCA')
+  assert.ok(!mapDirectory([{...branch,address:'Relocated'}],[],[])[0].site.reviewSource)
+})
+test('a spreadsheet address correction drops the old Brooklyn branch details',()=>{
+  const branch = data('shop-directory').shops.find(s=>s.records[0]==='dcwp-resale:2049641-DCA')
+  const [{key,site}] = mapDirectory([branch],[],[])
+  assert.ok(site.reviewSource)
+  const [updated] = mapDirectory([branch],[],[],{[key]:{site:{address:'Relocated'}}})
+  assert.equal(updated.site.reviewSource,undefined)
+  assert.equal(updated.site.serviceNotes,undefined)
+  assert.ok(!updated.services.some(s=>s.listed))
+})
 test('public wheelchair repair contacts stay available without invented coordinates',async()=>{
   const {contactOption,placeOptions}=await load('lib/sortyPlaces')
   const item=lookup('Wheelchair')

@@ -14,7 +14,7 @@ try {
   const {areaAt,decodeAreas} = await load('lib/collectionAreas')
   const boundaries = decodeAreas(json('collection-boundaries'))
   const {areas,districts} = json('collection')
-  const measures = {give:'Donation or resale',repair:'Repair',recycle:'Recycling','take-back':'Take-back',compost:'Compost'}
+  const measures = {give:'Donation or resale',repair:'Repair',recycle:'Recycling','take-back':'Take-back',compost:'Compost',bins:'Smart bins'}
   const coverage = Object.fromEntries(Object.keys(districts).map(k=>[k,Object.fromEntries(Object.values(measures).map(m=>[m,0]))]))
   const shops = json('shop-directory').shops, textiles = json('textiles-directory')
   const importing = process.argv[2]==='--import'
@@ -31,14 +31,15 @@ try {
     const status = evidence(p,ss), ids = [...new Set(ss.flatMap(s=>s.browseMethod))]
     const district = mapped && areas[areaAt(boundaries,[p.lat,p.lng])]?.code
     if (coverage[district] && !p.closed && !p.programOnly && status!=='license') {
-      for (const id of ids) if (measures[id]) coverage[district][measures[id]]++
+      if (p.type === 'Smart Composting Bin' && ids.includes('compost')) coverage[district]['Smart bins']++
+      for (const id of ids) if (measures[id] && ss.some(s=>s.browseMethod===id && !s.licenseOnly)) coverage[district][measures[id]]++
     }
     const links = ss.flatMap(s=>[...(s.site?.sources||[]),...(s.records||[]).map(r=>sourceLink(r)[0])])
     const sections = ss.flatMap(s=>s.items.flatMap(i=>i.sections)).filter(x=>mapSections.includes(x))
     data.push(['',p.name,p.address||p.nta,p.borough,p.zip,p.phone,p.hours||p.serviceHours?.join(' '),p.website,
       join(ids.map(id=>browseMethods.find(m=>m.id===id)?.label||id)),join(sections)||'Unspecified',
-      join(ss.flatMap(s=>[s.material,...s.items.map(i=>i.detail)]))||p.accepts||'Contact first',evidenceLabels[status],
-      links.find(x=>/^https?:/.test(x)) || p.website || fallback[ss[0].datasets[0]],p.confirmationDate || p.verified,p.lat,p.lng,district||'',
+      p.serviceNotes || join(ss.flatMap(s=>[s.material,...s.items.map(i=>i.detail)]))||p.accepts||'Contact first',evidenceLabels[status],
+      p.reviewSource || links.find(x=>/^https?:/.test(x)) || p.website || fallback[ss[0].datasets[0]],p.confirmationDate || p.checked || p.verified,p.lat,p.lng,district||'',
       join(ss.flatMap(s=>s.datasets.map(id=>datasets[id])))||'Donation Sites tab',p.closed?'Closed':p.programOnly?'Program':mapped?'Mapped':'Contact only',key])
   }
   if (new Set(rows.map(r=>r.key)).size!==rows.length) throw Error('Duplicate location key')

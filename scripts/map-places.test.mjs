@@ -73,7 +73,10 @@ test('the combined map represents every source ID without duplicating a shared b
   const scraps = query({ source: 'scraps' })
   assert.equal(scraps.length, 136)
   assert.equal(rows.filter(row => row.scrapId).length, 185)
-  const imported = query({ source: 'shop' })
+  const closed = rows.filter(r=>r.shop && r.site.closed && r.site.reviewSource)
+  assert.equal(closed.length, 6)
+  assert.ok(closed.every(r=>r.site.reviewSource.startsWith('https://www.gamestop.com/') && !keys(query({})).has(r.key)))
+  const imported = [...query({ source: 'shop' }), ...closed]
   const shopOnly = imported.filter(row => row.key === row.shop.records[0])
   assert.equal(rows.length, scraps.length + directory().places.length + shopOnly.length + newElectronics.length + newTextiles.length)
   assert.equal(rows.filter(row => !row.mapped && !row.site.programOnly).length, 20)
@@ -120,8 +123,8 @@ test('every disposal method retains the guide records and all categories are rea
   assert.equal(query({ method: 'disposal', category: 'Batteries', material: 'Rechargeable battery' }).length, 5)
 })
 
-test('shop shortcuts retain all exported listings and support borough and search', () => {
-  for (const [type, size] of [['all', 4893], ['repair', 1188], ['thrift', 132], ['resale', 3920]]) {
+test('shop shortcuts retain all open listings and support borough and search', () => {
+  for (const [type, size] of [['all', 4887], ['repair', 1188], ['thrift', 132], ['resale', 3914]]) {
     const results = query(map.mapPreset({ shops: type }))
     assert.equal(results.length, size)
     assert.ok(results.every(r => r.services.every(s => s.source === 'shop')))
@@ -289,7 +292,7 @@ test('Other waste remains in the guide but is absent from the map filters', () =
 test('former Other waste topics merge into one subcategory per destination without losing branches', () => {
   const household = map.filterMap(rows, { section: 'Household goods' })
   const special = map.filterMap(rows, { section: 'Special waste' })
-  assert.equal(household.results.length, 1420)
+  assert.equal(household.results.length, 1426)
   assert.equal(special.results.length, 450)
   for (const [topic, total] of [
     ['Bicycles', 74], ['Books & media', 193], ['Household furniture', 171],
@@ -448,7 +451,7 @@ test('resident filters skip material menus and retain specific service evidence'
   const shoes = query({ family: 'Clothing & textiles', topic: 'Shoes', method: 'repair' })
   assert.equal(shoes.length, 83)
   assert.ok(shoes.every(r => r.services.every(s => s.material === 'Shoe repair')))
-  assert.deepEqual(topicsFor('Electronics & appliances'), [])
+  assert.deepEqual(topicsFor('Electronics & appliances'), ['Desktop computer','Laptop','Mobile phone','Tablet','Video game console'])
   const repair = query({ family: 'Electronics & appliances', method: 'repair' })
   assert.equal(repair.length, 1028)
   for (const material of ['DJ equipment', 'Computer repair', 'Mobile phone', 'Phone repair']) {
@@ -586,7 +589,7 @@ test('map filters omit Recyclables and Other waste without removing guide catego
   assert.equal(query({ section: 'Household goods', topic: 'Plastic bags & film' }).length, 69)
   assert.equal(query({ section: 'Special waste', topic: 'Medication' }).length, 138)
   assert.equal(query({ section: 'Electronics', method: 'repair' }).length, 1028)
-  assert.equal(query({ section: 'Appliances', method: 'repair' }).length, 1021)
+  assert.equal(query({ section: 'Appliances', method: 'repair' }).length, 1017)
   assert.ok(query({ section: 'Household goods', family: 'Clothing & textiles', topic: 'Shoes' }).length > 0)
   assert.equal(query({ section: 'Electronics', family: 'Clothing & textiles' }).length, 0)
 })
@@ -631,7 +634,7 @@ test('secondhand, vintage and thrift stores share one filter while keeping branc
   const filter = { method: 'give', place: 'secondhand' }
   assert.equal(facets.givePlaces.secondhand, 'Secondhand & thrift shops')
   assert.ok(!facets.givePlaces.thrift && !facets.givePlaces.vintage)
-  assert.equal(query(filter).length, 4045)
+  assert.equal(query(filter).length, 4039)
   assert.ok(query({ ...filter, query: 'L Train Vintage' }).length)
   const buffalo = query({ ...filter, query: 'Buffalo Exchange' })
   assert.equal(buffalo.length, 5)
@@ -667,7 +670,7 @@ test('item and place filters require evidence for the same service and keep unty
   }
   assert.ok(query({ method: 'give', family: 'Books & hobbies', place: 'school' }).some(r => r.site.name === 'Brooklyn Music School'))
   assert.equal(query({ method: 'give', source: 'dcwp-resale', family: 'Furniture' }).length, 0)
-  assert.equal(query({ method: 'give', source: 'dcwp-resale' }).length, 3920)
+  assert.equal(query({ method: 'give', source: 'dcwp-resale' }).length, 3914)
   assert.equal(query({ method: 'give', source: 'dcwp-repair' }).length, 0)
   assert.equal(query({ method: 'repair', source: 'dcwp-resale' }).length, 0)
 })
@@ -696,13 +699,14 @@ test('dataset counts follow the active filters and show only sources behind each
 test('secondhand intake ranking uses item evidence for the selected service, not licenses', () => {
   const shops = query({ method: 'give', place: 'secondhand' })
   const listed = shops.filter(map.hasListedIntake)
-  assert.equal(listed.length, 61)
+  assert.equal(listed.filter(r=>!r.site.reviewSource).length, 61)
+  assert.equal(listed.filter(r=>r.site.reviewSource).length, 92)
   const ranked = map.prioritizeIntake(shops)
   assert.deepEqual(ranked.slice(0, listed.length).map(r => r.key), listed.map(r => r.key))
   assert.equal(ranked.length, shops.length)
   assert.deepEqual(keys(ranked), keys(shops))
   assert.ok(ranked.slice(listed.length).every(row => !map.hasListedIntake(row)))
-  assert.equal(query({ method: 'give', place: 'secondhand', source: 'dcwp-resale' }).filter(map.hasListedIntake).length, 0)
+  assert.equal(query({ method: 'give', place: 'secondhand', source: 'dcwp-resale' }).filter(r=>!r.site.reviewSource).filter(map.hasListedIntake).length, 0)
   assert.equal(map.hasListedIntake({ services: [
     { method: 'reuse', items: [] },
     { method: 'repair', items: ['Electronics'] },

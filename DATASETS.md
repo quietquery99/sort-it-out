@@ -90,11 +90,17 @@ The site shows regular collection weekdays and [set-out times](https://portal.31
 | Donation seed | 70 items in 9 categories | [Donation guide seed](src/data/donation.seed.json). Sixteen entries reference conditional Donate rules. Directory material tags provide contact leads. |
 | Detailed guides | 2 | [`guides.js`](src/data/guides.js) |
 | Residential collection areas | 610 | [`zones.js`](src/data/zones.js) |
-| Officials directory (CDTA2020) | 20 Brooklyn CDTAs | [`districts.js`](src/data/districts.js) |
+| Community board reports | 59 NYC community districts | [Board profiles](src/data/boards.generated.json) · [Local services](src/data/coverage.generated.json) |
+
+## Community board reports and Brooklyn listings
+
+The Officials report combines district totals with [NYC Health profiles](https://www.nyc.gov/site/doh/data/data-publications/profiles.page), [board offices](https://data.cityofnewyork.us/d/ruf7-3wgc), [City Council members](https://council.nyc.gov/districts/) and [DSNY transfer station permits](https://www.nyc.gov/site/dsny/resources/reports/waste-equity-law.page). Residential lots in PLUTO identify overlapping council districts. Refresh the [profile inputs](scripts/build-board-profiles.py) together. Run `node scripts/locations.mjs` to recalculate service counts after location edits.
+
+On December 14, 2026, the [Brooklyn review](src/data/brooklyn.js) matched 104 of 1,284 license-only listings to branch pages. Six were closed. The remaining 1,180 retain the license-only label, including 134 with [NYS DMV registration details](https://data.ny.gov/d/nhjr-rpi2). Registry phone numbers and licenses do not establish item acceptance. Kiosk host hours describe access to the building. Each [record](src/data/brooklyn.generated.json) requires the same location key, borough, address and ZIP before applying branch details.
 
 ## Monthly waste by district
 
-[`waste.generated.json`](src/data/waste.generated.json) holds 12 months of totals for 59 NYC districts and a breakdown of the latest month's curbside collection across trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board brief and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.
+[`waste.generated.json`](src/data/waste.generated.json) holds 24 months of totals for 59 NYC districts and a breakdown of the latest month's curbside collection across trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board report and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.
 
 Run `npm run waste` to refresh it from [DSNY Monthly Tonnage](https://data.cityofnewyork.us/d/ebb7-mvp5) on NYC Open Data. The [importer](scripts/build-waste.mjs) also accepts a local export via `node scripts/build-waste.mjs path/to/dsny-monthly-tonnage.json`. The two JIA areas, BK55 Prospect Park and BK56 Jamaica Bay, have no DSNY collection data.
 

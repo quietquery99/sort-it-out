@@ -6,6 +6,7 @@ export const evidenceLabels = {
 // A directory import date is never proof the operator confirmed intake.
 export function evidence(site, services = []) {
   if (site.confirmationDate && site.confirmationSource) return 'confirmed'
+  if (services.length && services.every(s=>s.licenseOnly)) return 'license'
   if (site.evidenceLevel && site.evidenceLevel !== 'confirmed') return site.evidenceLevel
   if (services.length && services.every(s => s.datasets?.length && s.datasets.every(id => id.startsWith('dcwp-')))) return 'license'
   if (site.programOnly || site.closed || services.length && services.every(s =>
