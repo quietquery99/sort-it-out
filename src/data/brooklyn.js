@@ -44,19 +44,19 @@ export function brooklynReview({key,site,services}) {
     info.reviewSource = 'https://data.ny.gov/resource/nhjr-rpi2.json?facility='+r.facility
     info.serviceNotes = 'NYS DMV registration covers '+r.types.map(t=>vehicleTypes[t]).join(', ')+'. Public intake of goods or parts is unverified. Call before visiting.'
   }
-  if (!r.policy) return info
-  const [notes,resale,repair] = policies[r.policy]
+  if (!r.policy && !r.notes) return info
+  const [notes,resale,repair] = policies[r.policy] || [r.notes,r.resale,r.repair]
   for (const s of services) {
     const items = s.method === 'repair' ? repair : resale
-    s.licenseOnly = !items?.length && ['tm','best'].includes(r.policy)
+    s.licenseOnly = !items?.length && (['tm','best'].includes(r.policy) || !!(r.repair || r.resale))
     if (items?.length) {
-      const section = ['gem','books'].includes(r.policy) ? 'Household goods' : 'Electronics'
-      s.family = section === 'Electronics' ? 'Electronics & appliances' : section
+      const section = r.section || (['gem','books'].includes(r.policy) ? 'Household goods' : 'Electronics')
+      s.family = section === 'Household goods' ? section : 'Electronics & appliances'
       s.listed = items.map(detail=>({family:s.family, sections:[section], topic:detail, detail}))
     }
   }
   return { ...info, website:r.url, reviewSource:r.url, hours:r.hours, closed:r.policy==='closed',
-    evidenceLevel:['geekSale','staples'].includes(r.policy) ? 'contact' : 'public',
-    policySource:terms[r.policy], hoursSource:r.host,
+    evidenceLevel:r.notes ? (repair || resale ? 'public' : 'contact') : (['geekSale','staples'].includes(r.policy) ? 'contact' : 'public'),
+    policySource:r.terms || terms[r.policy], hoursSource:r.host,
     serviceNotes:[r.inside,notes,services.some(s=>s.licenseOnly && s.method==='repair') && 'Repair scope is unverified.'].filter(Boolean).join(' · ') }
 }

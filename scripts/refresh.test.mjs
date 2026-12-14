@@ -13,7 +13,7 @@ const {guideItems:items,searchItems}=await load('data/disposal')
 const {guideOptions,optionPlaces}=await load('lib/guideOptions')
 const {rankByCondition,conditionGroup}=await load('lib/condition')
 const {question}=await load('lib/quiz')
-const {DISTRICTS,districtWaste}=await load('data/districts')
+const {DISTRICTS,districtWaste,diversionLabel}=await load('data/districts')
 const {filterMap,mapDirectory}=await load('data/mapPlaces')
 const lookup = name=>items.find(i=>i.name===name)
 const data = n=>JSON.parse(readFileSync('src/data/'+n+'.generated.json'))
@@ -37,6 +37,25 @@ for(const [name,first] of [['Laptop','repair'],['Desktop computer','repair'],['C
   })
 }
 
+test('both reports use monthly diversion by weight, with no fabricated rate for a missing total',()=>{
+  assert.equal(diversionLabel({total:0}),'—')
+  assert.equal(diversionLabel({total:10,paper:1,mgp:1,organics:1}),'30.0%')
+  for(const d of DISTRICTS) {
+    const w=districtWaste(d)
+    assert.equal(diversionLabel(w),diversionLabel(w.history.at(-1)))
+    for(const h of w.history) assert.equal(diversionLabel(h),((h.paper+h.mgp+h.organics)/h.total*100).toFixed(1)+'%')
+  }
+})
+test('a thrift retailer is a lead, only an explicit offer establishes clothing intake',()=>{
+  const rows=mapDirectory(data('shop-directory').shops,[])
+  const lookup=path=>rows.find(r=>r.site.reviewSource?.includes(path))
+  const vendor=lookup('ltrainvintagenyc.com/new-page-4'),buyer=lookup('unearthvintage.com')
+  assert.equal(evidence(vendor.site,vendor.services),'contact')
+  assert.ok(!vendor.services.some(s=>s.listed))
+  assert.ok(buyer.services.some(s=>s.listed?.some(i=>i.detail==='Clothing')))
+  const phone=lookup('luigywireless.com')
+  assert.equal(evidence(phone.site,phone.services.filter(s=>s.method==='reuse'||s.browseMethod==='give')),'license')
+})
 test('the board template has real district-specific profiles and council crosswalks for all 59 boards',()=>{
   const {districts,members}=data('boards'), coverage=data('coverage')
   assert.deepEqual(Object.keys(districts).sort(),DISTRICTS.map(d=>d.code).sort())
@@ -63,7 +82,7 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
     assert.equal(site.borough,'Brooklyn')
     assert.equal(site.address,record.address)
     assert.equal(site.zip,record.zip)
-    if(!record.policy) assert.equal(evidence(site,services),'license')
+    if(!record.policy && !record.notes) assert.equal(evidence(site,services),'license')
     else assert.ok(site.serviceNotes && site.reviewSource.startsWith('https://'))
     assert.ok(evidence(site,services)!=='confirmed')
     assert.ok(!site.serviceNotes?.includes('undefined'))

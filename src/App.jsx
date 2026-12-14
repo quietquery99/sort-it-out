@@ -42,7 +42,8 @@ function guideFromUrl() {
   const method = params.get('method')
   const shops = params.get('shops')
   const map = params.get('map') === 'baskets' ? 'all' : params.get('map')
-  const page = params.get('learn')
+  const learn = params.get('learn')
+  const page = learn === 'guides' ? 'quiz' : learn
   const ruleId = params.get('rule')
   const donation = params.get('donation')
   const oldPlace = params.get('place')
@@ -65,7 +66,7 @@ function guideFromUrl() {
         source: Object.hasOwn(datasets, params.get('source')) || Object.hasOwn(sources, params.get('source')) ? params.get('source') : '' }
     : null
   return {
-    page: ['pickup', 'district', 'quiz', 'guides'].includes(page) ? page : '',
+    page: ['pickup', 'district', 'quiz'].includes(page) ? page : '',
     screen: ['disposal', 'officials', 'report'].includes(params.get('page')) ? params.get('page') : '',
     catalog: history.state?.catalog,
     lookup: params.get('page') === 'lookup' ? history.state?.lookup : null,

@@ -5,6 +5,15 @@ export const DISTRICTS = Object.entries(districts).map(([code,d]) => ({
   id:code.toLowerCase(), code, name: d.label.replace(/ \(CD \d+ Equivalent\)$/, ''), borough: d.borough,
 }))
 
+// Share of collection tonnage, before any processing losses.
+export function diversionRate({paper, mgp, organics, total}) {
+  return total > 0 ? Math.round((paper + mgp + organics) / total * 1000) / 10 : null
+}
+export const diversionLabel = row => {
+  const rate = diversionRate(row)
+  return rate == null ? '—' : rate.toFixed(1) + '%'
+}
+
 export function districtWaste(district) {
   const w = waste.districts[district.code]
   if (!w) return null
@@ -12,7 +21,7 @@ export function districtWaste(district) {
   const current = annual(w.history.slice(-12)), prior = annual(w.history.slice(-24,-12))
   const requests = Object.entries(w.requests).sort((a,b) => b[1] - a[1])
   return { ...w, current, lastYear:w.history.at(-13).total, change: prior ? (current / prior - 1) * 100 : null, requests,
-    calls: requests.reduce((n,[,count]) => n + count,0), start:waste.start, diversion: w.total ? Math.round((w.paper + w.mgp + w.organics) / w.total * 100) : 0 }
+    calls: requests.reduce((n,[,count]) => n + count,0), start:waste.start, diversion: diversionRate(w) }
 }
 
 // Average monthly tons across every NYC district with data, as [{ month, total }], oldest first.

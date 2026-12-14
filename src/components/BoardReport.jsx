@@ -1,4 +1,4 @@
-import { districtWaste, monthName, WASTE_SOURCE } from '../data/districts'
+import { districtWaste, diversionLabel, monthName, WASTE_SOURCE } from '../data/districts'
 import profiles from '../data/boards.generated.json'
 import coverage from '../data/coverage.generated.json'
 
@@ -27,7 +27,7 @@ export default function BoardReport({ district, author }) {
   const period = monthName(w.start) + ' – ' + monthName(w.month)
   const board = borough + ' Community Board ' + Number(code.slice(2))
   const dated = new Date().toLocaleDateString('en-US', {dateStyle:'long', timeZone:'America/New_York'})
-  const then = w.history.at(-7)
+  const months = w.history.slice(-12)
   const header = page => <div className="board-head"><b>Sort It · Sanitation report</b><span>{code} / {period} · {page} of 2</span></div>
   return <article aria-label="Community board report">
     <section className="doc rep">
@@ -55,10 +55,20 @@ export default function BoardReport({ district, author }) {
     </section>
     <section className="doc rep">
       {header(2)}
-      <h2>{board}</h2>
-      <h3>Waste collected <a className="rep-tag real" href={data+'ebb7-mvp5'}>DSNY · {monthName(w.month)}</a></h3>
+      <h3>DSNY monthly tonnage <a className="rep-tag real" href={data+'ebb7-mvp5'}>DSNY · {monthName(w.month)}</a></h3>
       <Figures values={[[fmt(w.refuse),'tons of refuse'],[fmt(w.paper),'tons of paper'],[fmt(w.mgp),'tons of metal, glass & plastic'],[fmt(w.organics),'tons of organics']]}/>
-      <p>{fmt(w.total)} tons in total{then.total > 0 && <> ({pct((w.total/then.total-1)*100)} from {monthName(then.month)})</>}. DSNY collected {w.diversion}% for recycling or composting. Final recovery may differ.</p>
+      <div className="board-totals">
+        <span>Total collected <b>{fmt(w.total)} tons</b></span>
+        <span>Waste diversion rate <b>{diversionLabel(w)}</b></span>
+      </div>
+      <div className="board-months">
+        {months.map(m => <div key={m.month} aria-label={monthName(m.month)}>
+          <span>{monthName(m.month).slice(0,3)}</span>
+          <b title="Tons collected">{fmt(Math.round(m.total))}</b>
+          <span title="Waste diversion rate">{diversionLabel(m)}</span>
+        </div>)}
+      </div>
+      <p className="rep-note">Monthly tons (rounded) and <a href="https://www.nyc.gov/assets/dsny/downloads/resources/reports/zero-waste-plan/zero-waste-report-2025.pdf">diversion rate</a> · Share collected for recycling or composting. Final recovery may differ.</p>
       <h3>Composting and drop-off <a className="rep-tag real" href="?map=all">Sort It directory</a></h3>
       <Figures values={[[local['Smart bins'],'smart compost bins'],[local.Compost-local['Smart bins'],'community drop-offs'],[local.Recycling,'recycling locations']]}/>
       <p>Other listings · {local['Donation or resale']} donation or resale · {local.Repair} repair · {local['Take-back']} take-back. Locations may offer several services. Counts exclude license-only listings, closed sites, programs and locations without a district match.</p>

@@ -13,6 +13,5 @@ export const TABS = [
     { id: 'district', label: 'Your district in numbers' },
     { id: 'pickup',   label: 'Pick up times' },
     { id: 'quiz',     label: 'How well do you know your trash?' },
-    { id: 'guides',   label: 'Short Guides' },
   ] },
 ]

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DISTRICTS, districtWaste, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
+import { DISTRICTS, districtWaste, diversionLabel, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
 
 const fmt = n => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: n < 1000 ? 0 : 1 }).format(n).toLowerCase()
 
@@ -77,7 +77,7 @@ export default function DistrictReport() {
     <article className="district-report">
       <header><div className="muted small">{d.borough} · {range}</div><h2>{d.name}</h2></header>
       <div className="big3">
-        {[[number(w.current),'tons collected in 12 months'],[w.change == null ? '—' : (w.change>0?'+':'')+w.change.toFixed(1)+'%', 'change from the previous 12 months'],[w.diversion+'%', 'collected for recycling or compost in '+monthName(w.month)]].map(([v,k])=>
+        {[[number(w.current),'tons collected in 12 months'],[w.change == null ? '—' : (w.change>0?'+':'')+w.change.toFixed(1)+'%', 'change from the previous 12 months'],[diversionLabel(w), 'Waste diversion rate · '+monthName(w.month)]].map(([v,k])=>
           <div className="vcard" key={k} style={{'--c':'var(--accent)'}}><strong>{v}</strong>{k}</div>)}
       </div>
       <div className="report-grid">
@@ -85,12 +85,12 @@ export default function DistrictReport() {
         <section><h3>Collection in tons · {monthName(w.month)}</h3>
           <Bars rows={[['Trash',w.refuse],['Paper & cardboard',w.paper],['Metal, glass & plastic',w.mgp],['Organics',w.organics]]}/>
           <p className="small">{number(w.total)} tons in total · {number(w.lastYear)} in {monthName(w.history.at(-13).month)}.</p>
-          <small>Collection weights do not measure final recycling outcomes.</small>
+          <small>Diversion is the share of total tons collected for recycling or composting. Final recovery may differ.</small>
         </section>
       </div>
       <details className="noprint"><summary>24 months of collection by stream (tons)</summary>
-        <div style={{overflowX:'auto'}}><table><thead><tr>{['Month','Trash','Paper','Metal, glass & plastic','Organics','Total'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-          <tbody>{[...w.history].reverse().map(h=><tr key={h.month}>{['month','refuse','paper','mgp','organics','total'].map(k=><td style={{padding:'6px 12px'}} key={k}>{h[k]}</td>)}</tr>)}</tbody>
+        <div style={{overflowX:'auto'}}><table><thead><tr>{['Month','Trash','Paper','Metal, glass & plastic','Organics','Total','Diversion rate'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+          <tbody>{[...w.history].reverse().map(h=><tr key={h.month}>{['month','refuse','paper','mgp','organics','total'].map(k=><td style={{padding:'6px 12px'}} key={k}>{h[k]}</td>)}<td>{diversionLabel(h)}</td></tr>)}</tbody>
         </table></div>
       </details>
       <footer className="small">Updated {WASTE_SOURCE.updated} · <a href="https://data.cityofnewyork.us/d/ebb7-mvp5">DSNY monthly tonnage</a>
