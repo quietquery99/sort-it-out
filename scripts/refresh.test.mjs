@@ -88,6 +88,13 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
     assert.ok(!site.serviceNotes?.includes('undefined'))
     if(record.host) assert.match(site.hours,/^Host hours/)
   }
+  const laptopRepairs=filterMap(rows,{query:'laptop repair'}).results
+  for(const address of ['1722 KINGS HWY','6908 BAY PARKWAY']){
+    const branch=laptopRepairs.find(r=>r.site.address===address)
+    assert.ok(branch?.site.hours && branch.site.phone)
+    assert.equal(evidence(branch.site,branch.services),'public')
+    assert.ok(!filterMap(rows,{method:'repair',section:'Appliances'}).results.some(r=>r.key===branch.key))
+  }
   const phones=filterMap(rows,{method:'give',query:'mobile phone'}).results
   assert.ok(phones.some(r=>r.site.inside || r.site.serviceNotes?.includes('ecoATM')))
   const tablets=filterMap(rows,{method:'give',query:'tablet'}).results

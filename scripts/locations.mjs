@@ -30,7 +30,7 @@ try {
   for (const {key,site:p,services:ss,mapped} of rows) {
     const status = evidence(p,ss), ids = [...new Set(ss.flatMap(s=>s.browseMethod))]
     const district = mapped && areas[areaAt(boundaries,[p.lat,p.lng])]?.code
-    if (coverage[district] && !p.closed && !p.programOnly && status!=='license') {
+    if (coverage[district] && !p.closed && !p.programOnly && status!=='license' && !(p.checked && status==='contact')) {
       if (p.type === 'Smart Composting Bin' && ids.includes('compost')) coverage[district]['Smart bins']++
       for (const id of ids) if (measures[id] && ss.some(s=>s.browseMethod===id && !s.licenseOnly)) coverage[district][measures[id]]++
     }
