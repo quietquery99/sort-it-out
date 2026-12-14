@@ -76,7 +76,7 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
   const rows=mapDirectory(shops,data('textiles-directory'))
   const checked=rows.filter(r=>r.site.checked===review.checked)
   assert.equal(checked.length,Object.keys(review.rows).length)
-  assert.equal(checked.filter(r=>r.site.phone).length,1236)
+  assert.equal(checked.filter(r=>r.site.phone).length,1237)
   for(const {site,key,services} of checked){
     const record=review.rows[key]
     assert.equal(site.borough,'Brooklyn')
@@ -98,10 +98,10 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
     if(record.host) assert.match(site.hours,/^Host hours/)
   }
   const laptopRepairs=filterMap(rows,{query:'laptop repair'}).results
-  for(const address of ['1722 KINGS HWY','6908 BAY PARKWAY','1402 MYRTLE AVE','8319 3RD AVE']){
+  for(const address of ['1722 KINGS HWY','6908 BAY PARKWAY','1402 MYRTLE AVE','8319 3RD AVE','80 AVENUE O']){
     const branch=laptopRepairs.find(r=>r.site.address===address)
     assert.ok(branch?.site.phone && branch.site.website)
-    if(address!=='1402 MYRTLE AVE') assert.ok(branch.site.hours)
+    if(!['1402 MYRTLE AVE','80 AVENUE O'].includes(address)) assert.ok(branch.site.hours)
     assert.equal(evidence(branch.site,branch.services),'public')
     assert.ok(!filterMap(rows,{method:'repair',section:'Appliances'}).results.some(r=>r.key===branch.key))
   }
