@@ -1,0 +1,190 @@
+/* The two tools use the available height on desktops and flow normally on phones. */
+.learn-dashboard {
+  --space:clamp(10px,1.6vh,20px);
+  --inset:clamp(14px,2.1vh,26px);
+  --fine:clamp(13px,1.45vh,15px);
+  --body:clamp(14px,1.7vh,17px);
+  display:flex; flex-direction:column; gap:var(--space); line-height:1.4;
+}
+.learn-heading,.district-links,.schedule-title,.day-title,.pickup-links,.learn-dialog form {
+  display:flex; align-items:center; gap:12px;
+}
+.learn-heading { flex-wrap:wrap; }
+.learn-heading h1 { font-size:clamp(28px,2.45vw,44px); margin:0; }
+.learn-heading p { margin:0; font-size:var(--body); }
+.learn-heading .input { border-color:var(--control-line); width:auto; padding:9px 12px; text-overflow:ellipsis; color:var(--ink); font-weight:400; }
+.learn-heading select:first-of-type { margin-left:auto; max-width:30%; }
+.learn-dashboard .btn { justify-content:center; min-height:40px; font-size:var(--body); }
+.learn-dashboard .btn svg { flex:none; }
+.learn-dialog { color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:18px; width:min(890px,94vw); max-height:85dvh; padding:0 22px 16px; overscroll-behavior:contain; }
+.learn-dialog::backdrop { background:rgb(9 20 49 / 45%); }
+.learn-dialog form { position:sticky; top:0; padding:16px 0; background:var(--card); justify-content:space-between; }
+.learn-dialog a { color:var(--accent); }
+.learn-dialog .btn { min-height:40px; }
+.district-table { overflow-x:auto; }
+.district-table table { width:100%; text-align:right; border-collapse:collapse; font-size:14px; }
+.district-table :is(th,td) { padding:6px; border-bottom:1px solid var(--line); }
+.district-table th:first-child { text-align:left; white-space:nowrap; }
+
+/* District overview and monthly charts */
+.district-report { font-variant-numeric:tabular-nums; }
+.district-grid { flex:1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto minmax(auto,.83fr); gap:var(--space); }
+.district-grid section {
+  display:flex; flex-direction:column; min-width:0; gap:clamp(6px,1vh,13px);
+  background:var(--card); border:1px solid var(--line); border-radius:18px;
+  padding:var(--inset) clamp(16px,1.5vw,30px); font-size:var(--body);
+}
+.district-grid h2 { font-size:clamp(19px,2.4vh,28px); }
+.district-grid h3 { font-size:1em; margin-top:.25em; }
+.district-grid p { margin:0; }
+.district-grid small { font:400 var(--fine)/1.3 var(--font-body); color:var(--muted); }
+.district-stat { display:flex; align-items:center; flex-wrap:wrap; gap:4px 16px; }
+.district-stat strong { color:var(--ink); font:700 clamp(30px,4.3vh,52px)/1.08 var(--font-display); letter-spacing:-.03em; }
+.district-stat b { color:var(--accent); background:var(--soft-fill); border-radius:8px; font-weight:600; font-size:var(--fine); padding:5px 9px; }
+.district-rows { display:grid; flex:1; gap:6px; grid-auto-rows:1fr; }
+.district-line { display:grid; grid-template-columns:minmax(11.8em,32%) 1fr 5.3em; align-items:center; gap:10px; }
+.district-line b { text-align:right; }
+.district-track { height:clamp(8px,1vh,13px); background:color-mix(in srgb,var(--muted) 11%,transparent); border-radius:4px; position:relative; }
+.district-track i { position:absolute; height:100%; border-radius:3px; background:var(--accent-fill); }
+.district-track.split::after { content:''; position:absolute; left:50%; background:var(--muted); width:1px; inset-block:-2px; }
+.district-insight { background:color-mix(in srgb,var(--accent) 8%,transparent); border-radius:10px; padding:.7em 1em; }
+.district-links { justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.district-links .btn:first-child { margin-right:auto; }
+.district-trend { --series:#814723; }
+:root[data-theme=dark] .district-trend { --series:#f5b078; }
+.district-trend small { display:inline-block; margin-left:6px; }
+.district-key { display:flex; flex-wrap:wrap; gap:3px 16px; font-size:var(--fine); color:var(--muted); }
+.district-key span::before { content:''; display:inline-block; width:20px; margin:0 6px 4px 0; border-top:3px solid var(--series); }
+.district-key span + span::before { border-top:2px dashed currentColor; }
+.district-plot { position:relative; margin:10px 17px 28px 3em; flex:1; min-height:96px; font-size:var(--fine); }
+.district-plot > span { position:absolute; left:0; right:0; color:var(--muted); text-indent:-3em; line-height:0; border-top:1px solid var(--line); }
+.district-plot svg { width:100%; height:100%; position:absolute; overflow:visible; }
+.district-plot polyline { fill:none; stroke-width:2.5; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.district-plot button { position:absolute; transform:translateX(-50%); width:9%; padding:0; background:none; inset-block:0; color:var(--muted); }
+.district-plot button i { position:absolute; left:50%; translate:-50% -50%; border:2px solid var(--card); background:var(--series); border-radius:50%; width:9px; height:9px; }
+.district-plot button span { position:absolute; bottom:-26px; left:50%; transform:translateX(-50%); }
+.district-plot button:is(:hover,:focus-visible,[aria-pressed=true]) { color:var(--accent); font-weight:700; }
+.district-plot button:is(:hover,:focus-visible,[aria-pressed=true]) i { width:14px; height:14px; }
+
+/* Address search and weekly schedule */
+.address-search { position:relative; }
+.address-list { position:absolute; inset:100% 0 auto; z-index:2; display:grid; border:1px solid var(--line); border-radius:12px; padding:4px; background:var(--card); box-shadow:0 8px 18px #13244720; }
+.address-list button { padding:10px; text-align:left; background:none; border-radius:8px; }
+.address-list button:hover { background:var(--soft-fill); }
+.schedule-title,.day-title { justify-content:space-between; }
+.pickup-rules p { margin:14px 0; }
+.pickup-info { display:inline-flex; align-items:center; gap:5px; color:var(--accent); font-weight:600; font-size:var(--fine); background:none; padding:4px; }
+.learn-dashboard .pickup-schedule { margin:0; align-items:stretch; flex:1; font-size:var(--body); }
+.learn-dashboard .pickup-finder,.learn-dashboard .pickup-results { display:flex; flex-direction:column; gap:var(--space); min-width:0; }
+.learn-dashboard .pickup-results { gap:clamp(8px,1.3vh,16px); }
+.learn-dashboard .pickup-finder { gap:10px; }
+.learn-dashboard .pickup-finder form { gap:8px; }
+.learn-dashboard .pickup-finder .input { margin:0; }
+.learn-dashboard .pickup-finder h3 svg,.schedule-title h3 svg { color:var(--accent); }
+.learn-dashboard .pickup-schedule :is(small,.small,.pickup-message) { font-size:var(--fine); }
+.learn-dashboard .pickup-schedule .pickup-cards { margin:0; grid-auto-rows:1fr; flex:1; }
+.learn-dashboard .pickup-card {
+  padding:clamp(10px,1.6vh,20px); gap:clamp(6px,1vh,14px); border:1px solid color-mix(in srgb,var(--c) 28%,var(--card));
+  background:color-mix(in srgb,var(--c) 5%,var(--card)); border-radius:14px;
+}
+.day-title { gap:4px; }
+.learn-dashboard .day-title .btn { margin:0; padding:6px 10px; min-height:34px; font-size:var(--fine); white-space:nowrap; background:var(--card); border:1px solid var(--line); }
+.learn-dashboard .pickup-card strong { font-size:clamp(19px,2.25vh,27px); }
+.day-dates { display:grid; grid-template-columns:.88fr 1.12fr; gap:6px; font-weight:600; }
+.day-dates span { display:block; color:var(--muted); font-size:var(--fine); font-weight:400; }
+.learn-dashboard .day-instructions { margin-top:auto; }
+.learn-dashboard .pickup-card { justify-content:center; }
+@media screen and (min-width:981px) and (max-height:749px),
+       screen and (min-width:981px) and (max-width:1250px) and (max-height:840px) {
+  .learn-dashboard .day-instructions { display:none; }
+}
+@media screen and (min-width:1300px) and (min-height:1040px) {
+  .learn-dashboard .pickup-schedule:not(.compact) { flex:none; }
+  .learn-dashboard .pickup-schedule .pickup-cards { grid-template-rows:repeat(2,minmax(240px,1fr)); flex:none; }
+}
+.learn-dashboard .pickup-special { border:1px solid var(--line); padding:clamp(9px,1.3vh,18px) 14px; }
+.learn-dashboard .pickup-special p { margin-top:4px; }
+.pickup-links { display:grid; grid-template-columns:1fr 1fr; }
+.pickup-links .btn { height:100%; text-align:center; }
+@media screen and (min-width:981px) {
+  #root:has(.learn-dashboard) { min-height:min(100dvh,1400px); display:flex; flex-direction:column; }
+  main:has(.learn-dashboard) { width:100%; flex:1; display:flex; flex-direction:column; padding-block:clamp(8px,1.6vh,22px); }
+  .learn-dashboard { flex:1; }
+  .learn-dashboard .pickup-schedule { padding:var(--inset); gap:clamp(20px,2vw,36px); grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr); }
+  .learn-dashboard .pickup-finder { max-width:none; width:100%; }
+  .learn-dashboard .pickup-map { flex:1; min-height:235px; aspect-ratio:auto; }
+  .learn-dashboard .pickup-schedule .input { min-height:40px; padding:9px 10px; }
+  .district-report .learn-heading { flex-wrap:nowrap; }
+  .learn-heading h1,.learn-heading .btn { white-space:nowrap; }
+  .learn-heading select:first-of-type { min-width:0; }
+  body:has(.learn-dashboard) .sorty { top:10px; bottom:auto; right:110px; z-index:51; }
+  body:has(.learn-dashboard) .sorty-btn { width:45px; height:45px; padding:0; animation:none; }
+  body:has(.learn-dashboard) .micbadge { width:18px; height:18px; bottom:-2px; right:-2px; }
+  body:has(.learn-dashboard) .sorty-btn > svg { width:40px; height:40px; }
+}
+@media screen and (min-width:981px) and (max-height:1080px) {
+  main:has(.learn-dashboard) .coat-banner { display:none; }
+}
+@media screen and (min-width:981px) and (max-height:920px) {
+  .learn-dashboard { --space:10px; --inset:14px; }
+  .learn-dashboard .pickup-cards { gap:9px; }
+  .learn-dashboard .pickup-card { gap:5px; padding:10px 14px; }
+  .learn-dashboard .pickup-schedule .btn { min-height:38px; }
+  .learn-dashboard .day-title .btn { min-height:30px; }
+  .learn-dashboard .pickup-special { padding:9px 12px; }
+  .learn-dashboard .pickup-info { padding:0; }
+  .district-rows { gap:3px; }
+  .district-insight { padding:7px 10px; }
+  .district-grid section { gap:6px; }
+}
+@media screen and (min-width:981px) and (max-height:800px) {
+  body:has(.learn-dashboard) .topbar { padding-block:4px; }
+  body:has(.learn-dashboard) .sorty { top:5px; }
+  main:has(.learn-dashboard) { padding-block:8px; }
+  .learn-dashboard { --space:8px; --inset:11px; --body:14px; }
+  .learn-heading h1 { font-size:27px; }
+  .learn-dashboard .pickup-results { gap:8px; }
+  .learn-dashboard .pickup-special { padding:7px 10px; }
+  .learn-dashboard .pickup-choices { gap:8px; }
+  .learn-dashboard .pickup-choices .input { margin-top:2px; min-height:36px; padding-block:6px; }
+  .district-grid section { gap:5px; }
+  .district-plot { min-height:76px; }
+  .district-stat strong { font-size:30px; }
+}
+@media screen and (max-width:1250px), screen and (max-height:700px) {
+  .day-title .btn span { display:none; }
+  .learn-dashboard .day-title .btn { padding:6px; }
+  .learn-dashboard .pickup-special { gap:6px; }
+  .learn-dashboard .pickup-special > div { flex-basis:215px; }
+  .learn-dashboard .pickup-special .btn { padding:7px 10px; font-size:14px; }
+}
+@media screen and (max-width:980px) {
+  .district-grid { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; }
+  .learn-dashboard .pickup-map { height:clamp(235px,40vh,360px); aspect-ratio:auto; }
+  .learn-dashboard .pickup-finder { max-width:none; }
+  .learn-heading h1 { width:100%; }
+  .learn-heading select:first-of-type { margin-left:0; max-width:100%; flex:1; min-width:220px; }
+  .district-links { justify-content:flex-start; }
+  .district-links .btn:first-child { margin:0; }
+  .district-plot { min-height:145px; }
+}
+@media screen and (max-width:640px) {
+  .district-line { grid-template-columns:1fr auto; gap:2px; }
+  .district-line .district-track { grid-area:2/1/3/3; }
+  .district-rows { gap:10px; }
+  .district-trend small { display:block; margin:6px 0 0; }
+  .district-plot { font-size:11px; margin-right:10px; }
+  .district-plot button:nth-of-type(even):not(:last-child) span { display:none; }
+  .district-plot button:nth-of-type(11) span { display:none; }
+  .pickup-links { grid-template-columns:1fr; }
+  .learn-dashboard .pickup-finder form input { flex-basis:130px; }
+  .learn-dashboard .pickup-results { gap:12px; }
+  .learn-dashboard .pickup-special { padding:14px; gap:10px; }
+}
+@media print {
+  .learn-dashboard { --space:8px; --inset:12px; --body:12px; --fine:11px; print-color-adjust:exact; }
+  .district-grid { display:flex; flex-direction:column; }
+  .district-grid section { break-inside:avoid; }
+  .district-plot { min-height:105px; }
+  .learn-heading .btn { display:none; }
+}

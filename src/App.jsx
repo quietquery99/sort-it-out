@@ -147,7 +147,7 @@ export default function App() {
     openItem(item, method)
   }
   const backToMap = returnMap ? () => window.history.back() : null
-  const go = (id, page) => {
+  const go = (id, page, district) => {
     if (id === 'map' && backToMap) return backToMap()
     setReturnMap(null)
     if (tab === id && (id === 'map' || id === 'sort')) return top()
@@ -156,7 +156,7 @@ export default function App() {
     if (id === 'learn') setLearnPage(page || 'district')
     if (id === 'map') { prepareMap(); updateMapUrl({}, true) }
     else if (id === 'learn' || id === 'events') updateGuideUrl({ ...clearMap, item: null, method: null,
-      learn: id === 'learn' ? page || 'district' : '', events: id === 'events' ? 'calendar' : '' }, null, true)
+      ...(district && { district }), learn: id === 'learn' ? page || 'district' : '', events: id === 'events' ? 'calendar' : '' }, null, true)
     else updateGuideUrl({ ...clearMap, item: null, method: null, page: id === 'boards' ? 'officials' : id === 'report' ? 'report' : '' }, null, true)
     setQuery('')
     setMapLayer(null)
@@ -198,7 +198,7 @@ export default function App() {
           presetDisposal={mapLayer?.ruleId ? mapLayer : null} presetDonation={mapLayer?.donation} onOpenItem={openMapItem} theme={theme} /></div>}
         {tab === 'events' && <Events />}
         {tab === 'report' && <Report />}
-        {tab === 'learn' && <Learn page={learnPage} onPage={page => go('learn', page)} />}
+        {tab === 'learn' && <Learn page={learnPage} onPage={(page, code) => go('learn', page, code)} />}
         {tab === 'boards' && <Boards />}
         </Suspense>
       </main></PickupProvider>

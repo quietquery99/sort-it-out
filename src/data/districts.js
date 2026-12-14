@@ -7,10 +7,11 @@ export const DISTRICTS = Object.entries(districts).map(([code,d]) => ({
 
 // Weight by collected tons. Keep source precision through year-over-year comparisons.
 export function collectionPeriod(rows) {
-  const units = n => Math.round(n * 100)
-  const total = rows.reduce((n, r) => n + units(r.total), 0)
-  const recycled = rows.reduce((n, r) => n + units(r.paper) + units(r.mgp) + units(r.organics), 0)
-  return { total: total / 100, diversion: total > 0 ? recycled * 100 / total : null }
+  const sum = key => rows.reduce((n, r) => n + Math.round(r[key] * 100), 0)
+  const total = sum('total'), paper = sum('paper'), mgp = sum('mgp'), organics = sum('organics')
+  return { total: total / 100, refuse: (total - paper - mgp - organics) / 100,
+    paper: paper / 100, mgp: mgp / 100, organics: organics / 100,
+    diversion: total > 0 ? (paper + mgp + organics) * 100 / total : null }
 }
 export function diversionRate(row) {
   const rate = collectionPeriod([row]).diversion
@@ -32,15 +33,23 @@ export function districtWaste(district) {
     calls: requests.reduce((n,[,count]) => n + count,0), start:waste.start, diversion: diversionRate(w) }
 }
 
-// Average monthly tons across every NYC district with data, as [{ month, total }], oldest first.
-export const AVERAGE_HISTORY = (() => {
-  const sums = {}
-  for (const d of Object.values(waste.districts)) for (const h of d.history ?? []) {
-    const s = (sums[h.month] ??= { sum: 0, n: 0 }); s.sum += h.total; s.n++
-  }
-  return Object.entries(sums).sort(([a], [b]) => a.localeCompare(b))
-    .map(([month, { sum, n }]) => ({ month, total: Math.round(sum / n * 10) / 10 }))
-})()
+// Combine tons across districts before computing NYC's share. The trend compares average tons.
+const histories = Object.values(waste.districts).map(d => d.history.slice(-12))
+const city = { year: collectionPeriod(histories.flat()) }
+for (const [i, {month}] of histories[0].entries()) {
+  const rows = histories.map(h => h[i])
+  city[month] = collectionPeriod(rows)
+  city[month].average = city[month].total / rows.length
+}
+
+export function districtComparison(history, period) {
+  const year = period === 'year'
+  const index = year ? history.length - 1 : history.findIndex(h => h.month === period)
+  const slice = end => collectionPeriod(history.slice(end - (year ? 12 : 1), end))
+  const current = slice(index + 1), prior = slice(index - 11)
+  return { current, prior, cityRate: city[period].diversion, month: history[index],
+    lastYear: history[index - 12], trend: history.slice(-12).map(h => ({ ...h, average: city[h.month].average })) }
+}
 
 export const WASTE_SOURCE = { label: waste.source, updated: waste.updated, unassigned:waste.unassigned }
 

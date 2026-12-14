@@ -13,7 +13,7 @@ const {guideItems:items,searchItems}=await load('data/disposal')
 const {guideOptions,optionPlaces}=await load('lib/guideOptions')
 const {rankByCondition,conditionGroup}=await load('lib/condition')
 const {question}=await load('lib/quiz')
-const {DISTRICTS,districtWaste,diversionLabel,collectionPeriod}=await load('data/districts')
+const {DISTRICTS,districtWaste,diversionLabel,collectionPeriod,districtComparison}=await load('data/districts')
 const {filterMap,mapDirectory}=await load('data/mapPlaces')
 const lookup = name=>items.find(i=>i.name===name)
 const data = n=>JSON.parse(readFileSync('src/data/'+n+'.generated.json'))
@@ -248,3 +248,22 @@ for (const [q,n] of [['药品回收',138],['needle recycling',201],['where can I
     assert.deepEqual(guideMatches(items,q).map(i=>i.id).sort(),searchItems(items,q).map(i=>i.id).sort())
   })
 }
+
+test('district summaries compare the matching month and weight NYC rates by tons',()=>{
+  const rows = Object.values(data('waste').districts)
+  for (const {history} of rows) {
+    for(const key of ['year',...history.slice(-12).map(h=>h.month)]){
+      const {current,prior,month,lastYear,cityRate,trend} = districtComparison(history,key)
+      const i=key==='year'?23:history.findIndex(h=>h.month===key)
+      assert.equal(month.month,history[i].month)
+      assert.equal(lastYear.month,history[i-12].month)
+      const start=key==='year'?12:i
+      const all=rows.flatMap(d=>d.history.slice(start,i+1))
+      const sum=(list,k)=>list.reduce((v,h)=>v+Math.round(h[k]*100),0)
+      assert.ok(Math.abs(cityRate-100*(1-sum(all,'refuse')/sum(all,'total')))<1e-8)
+      assert.equal(current.total,sum(history.slice(start,i+1),'total')/100)
+      assert.equal(prior.total,sum(history.slice(start-12,i-11),'total')/100)
+      assert.equal(trend[i-12].average,sum(rows.map(d=>d.history[i]),'total')/100/rows.length)
+    }
+  }
+})

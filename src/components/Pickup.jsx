@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, CalendarDays, ExternalLink, MapPin, Search, Trash2, Recycle, Leaf, Armchair, Refrigerator } from 'lucide-react'
+import { CircleHelp, ChartColumn, Info, Bell, CalendarDays, ExternalLink, MapPin, Search, Trash2, Recycle, Leaf, Armchair, Refrigerator } from 'lucide-react'
 import { CircleMarker, MapContainer, Polygon, Tooltip, useMapEvents } from 'react-leaflet'
 import { areas, boroughs, districts, daysOfWeek, nextDate, pickupDays, streams, collectionData, collectionGuide } from '../data/zones'
 import { addressChoices, areaAt, loadAreas } from '../lib/collectionAreas'
@@ -38,8 +38,9 @@ function BlockPicker({ point, choices, onPoint, polygons, areaId, draft }) {
   </>
 }
 
-function AreaSelector({ compact, children }) {
+function AreaSelector({ compact, children, onPage }) {
   const { areaId, setAreaId, theme } = useContext(AreaContext)
+  const rules = useRef(null)
   const [expanded, setExpanded] = useState(!compact)
   const [draft, setDraft] = useState({})
   const [address, setAddress] = useState('')
@@ -130,14 +131,20 @@ function AreaSelector({ compact, children }) {
     </div>}
     {expanded && <div className="pickup-finder">
       <h3><Search size={20} aria-hidden="true" />Find by address</h3>
+      <div className="address-search" onKeyDown={e => {
+        if (e.key === 'Escape') { cancel(); setChoices([]); setMessage('') }
+      }}>
       <form onSubmit={e => { e.preventDefault(); search(address) }}>
         <input className="input" aria-label="NYC street address" placeholder="House number, street and ZIP" value={address}
           autoComplete="off" onChange={e => type(e.target.value)} />
         <button type="submit" className="btn primary" disabled={!address.trim()}>Search</button>
       </form>
-      <small className="muted">NYC Planning’s GeoSearch checks addresses as you type. Leave out your apartment number.</small>
+      {choices.length > 0 && <div className="address-list">
+        {choices.map(([label, position], i) => <button type="button" key={label} onClick={() => choose(position, label)}>{i + 1}. {label}</button>)}
+      </div>}
+      </div>
+      <small className="muted">NYC Planning GeoSearch · Leave out your apartment number.</small>
       <div role="status" className="pickup-message">{message}</div>
-      {choices.map(([label, position], i) => <button type="button" key={label} className="btn" onClick={() => choose(position, label)}>{i + 1}. {label}</button>)}
       <MapContainer center={[40.711, -73.95]} zoom={10} className="pickup-map" scrollWheelZoom={false}>
         <BasemapTiles theme={theme} />
         <BlockPicker point={point} choices={choices} onPoint={choose} polygons={polygons} areaId={areaId} draft={draft} />
@@ -145,7 +152,11 @@ function AreaSelector({ compact, children }) {
       <small className="muted">Or zoom in and select your building on the map, away from the street line.</small>
     </div>}
     <div className="pickup-results">
-      <h3><CalendarDays size={20} aria-hidden="true" />Pickup schedule</h3>
+      <div className="schedule-title">
+        <h3><CalendarDays size={20} aria-hidden="true" />Pickup schedule</h3>
+        {!compact && <button className="pickup-info" aria-haspopup="dialog" onClick={()=>rules.current.showModal()}>
+          <Info size={16}/>Rules &amp; reminders</button>}
+      </div>
       <div className="pickup-choices">
         <label>Borough<select className="input" value={borough} onChange={e => change({ borough: e.target.value })}>
           <option value="">Select borough</option>
@@ -160,14 +171,27 @@ function AreaSelector({ compact, children }) {
           {options.map(id => <option key={id} value={id}>{id}</option>)}
         </select></label>
       </div>
-      {!areaId && <p className="muted small">Pickup days vary by block. Select an address, a building on the map or a collection area to see your days.</p>}
+      {!areaId && <p className="muted small">Select an address, a building on the map or a collection area to see your pickup days.</p>}
       {children}
+      {!compact && <>
+        <div className="pickup-links">
+          <button className="btn" onClick={()=>onPage('quiz')}><CircleHelp size={18}/>How well do you know your trash?</button>
+          <button className="btn" onClick={()=>onPage('district',code)}><ChartColumn size={18}/>Your district in numbers</button>
+        </div>
+        <dialog className="learn-dialog pickup-rules" ref={rules} aria-labelledby="rules-title">
+          <form method="dialog"><h2 id="rules-title">Rules &amp; reminders</h2><button className="btn">Close</button></form>
+          <p>Next pickup shows the next scheduled day after today. Set out materials by midnight the evening before. Truck arrival times vary. Check for holiday and storm changes.</p>
+          {Object.entries(streams).map(([key,[title,,instructions]])=><p key={key}><b>{title}</b> · {instructions}</p>)}
+          <p>Remind me downloads a weekly calendar file with an alert the evening before. Holiday changes are not included.</p>
+          <PickupSources/>
+        </dialog>
+      </>}
     </div>
   </>
 }
 
 const ICS_DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
-const pretty = date => date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
+const pretty = (date, weekday = 'long') => date.toLocaleDateString('en-US', { weekday, month: 'short', day: 'numeric' })
 
 // Builds a calendar file (.ics): repeats weekly, with an alert the evening before.
 function addToCalendar(title, days, areaId) {
@@ -189,6 +213,13 @@ function addToCalendar(title, days, areaId) {
 }
 
 const wasteIcons = { trash: Trash2, recycling: Recycle, compost: Leaf, bulk: Armchair, metal: Recycle }
+function PickupSources() {
+  return <div className="pickup-sources small">
+    <a href={collectionData} target="_blank" rel="noreferrer">DSNY area data</a>
+    <a href={collectionGuide} target="_blank" rel="noreferrer">NYC311 rules and holidays</a>
+  </div>
+}
+
 function CollectionDay({ stream, compact }) {
   const { areaId } = useContext(AreaContext)
   const Icon = wasteIcons[stream]
@@ -198,37 +229,41 @@ function CollectionDay({ stream, compact }) {
   const evening = next && new Date(next)
   if (next) evening.setDate(next.getDate() - 1)
   return <div className="pickup-card" style={{ '--c': color }}>
-    <b><Icon size={21} aria-hidden="true" />{title}</b>
+    <div className="day-title">
+      <b><Icon size={20} aria-hidden="true" />{title}</b>
+      {!compact && next && <button className="btn" onClick={() => addToCalendar(title, days, areaId)} aria-label={'Remind me about ' + title}
+        title="Download a weekly calendar reminder"><Bell size={16} aria-hidden="true" /><span>Remind me</span></button>}
+    </div>
     {!areaId ? <span className="muted small">{instructions}</span> : next ? <>
-      <strong>{days.map(d => daysOfWeek[d]).join(' · ')}</strong>
-      <span>Next pickup after today · {pretty(next)}</span>
-      <span>Set out · {pretty(evening)} evening</span>
-      <span className="muted small">{instructions}</span>
-      {!compact && <button className="btn" onClick={() => addToCalendar(title, days, areaId)} aria-label={'Remind me about ' + title}>
-        <Bell size={17} aria-hidden="true" />Remind me</button>}
+      <strong>{days.map(d => compact ? daysOfWeek[d] : daysOfWeek[d].slice(0,3)).join(' · ')}</strong>
+      {compact ? <>
+        <span>Next pickup after today · {pretty(next)}</span>
+        <span>Set out · {pretty(evening)} evening</span>
+      </> : <div className="day-dates">
+        <div><span>Next pickup</span>{pretty(next, 'short')}</div>
+        <div><span>Set out in the evening</span>{pretty(evening, 'short')}</div>
+      </div>}
+      <span className="muted small day-instructions">{instructions}</span>
     </> : <span>Day unavailable for this area. <a href={collectionGuide}>Confirm with NYC311</a>.</span>}
   </div>
 }
 
-export default function Pickup({ only }) {
+export default function Pickup({ only, onPage }) {
   const { areaId } = useContext(AreaContext)
   const keys = only || ['trash', 'recycling', 'compost', 'bulk']
   return <section className={'pickup-schedule' + (only ? ' compact' : '')} aria-label="Local pickup schedule">
-    <AreaSelector compact={!!only}>
-      {(areaId || !only) && <div aria-live="polite">
-        <div className="pickup-cards">{keys.map(stream => <CollectionDay key={stream} compact={!!only} stream={stream} />)}</div>
+    <AreaSelector compact={!!only} onPage={onPage}>
+      {(areaId || !only) && <div className="pickup-cards" aria-live="polite">
+        {keys.map(stream => <CollectionDay key={stream} compact={!!only} stream={stream} />)}
+      </div>}
+      {only && areaId && <div>
         <p className="small muted">Set out by midnight the evening before collection. Truck arrival times vary. Check for holiday and storm changes.</p>
-        {!only && areaId && areas[areaId]?.code && <a href={'?learn=district&district='+areas[areaId].code}>See this district’s collection data</a>}
-        {!only && areaId && <p className="small muted">For bulky metal or rigid plastic items, use recycling day. A reminder downloads a weekly calendar file with an alert the evening before.</p>}
-        <div className="pickup-sources small">
-          <a href={collectionData} target="_blank" rel="noreferrer">DSNY area data</a>
-          <a href={collectionGuide} target="_blank" rel="noreferrer">NYC311 rules and holidays</a>
-        </div>
+        <PickupSources/>
       </div>}
       {!only && <div className="pickup-special">
         <div>
           <h3><Refrigerator size={20} aria-hidden="true" />Special collection</h3>
-          <p className="muted small">Fridge or air conditioner? Check if it needs refrigerant removal before scheduling pickup.</p>
+          <p className="muted small">Check fridges and air conditioners for refrigerant removal before pickup.</p>
         </div>
         <a className="btn primary" href="https://portal.311.nyc.gov/article/?kanumber=KA-01792" target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" />Refrigerant removal</a>
       </div>}
