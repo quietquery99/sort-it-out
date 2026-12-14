@@ -1,4 +1,5 @@
 import { chat, identify } from './sorty.js'
+import { submissions } from './submissions.js'
 import { items as generatedGuideItems } from '../src/data/disposal.published.json'
 import { withManualItems } from '../src/data/manual-items.js'
 import { DISTRICTS, districtWaste, monthName } from '../src/data/districts.js'
@@ -100,18 +101,6 @@ async function translateRoute(request, env) {
   const lang = LANGS[language]
   if (!lang || !Array.isArray(texts) || texts.length > 25) return json({ error: 'Bad request' }, 400)
   return json({ texts: await Promise.all(texts.map(t => tr(env, String(t).slice(0, 400), 'en', lang))), rtl: lang === 'yi' })
-}
-
-// POST /api/submissions: save a suggestion as "pending" in D1 (if the database is set up).
-async function submissions(request, env) {
-  const b = await request.json().catch(() => null)
-  if (!b || !b.name || typeof b.name !== 'string') return json({ error: 'A name is required.' }, 400)
-  if (b.website) return json({ ok: true })   // honeypot: bots fill this in
-  if (!env.DB) return json({ ok: true, stored: false })
-  const c = (v, n) => String(v || '').slice(0, n)
-  await env.DB.prepare('INSERT INTO submissions (kind, name, address, details) VALUES (?, ?, ?, ?)')
-    .bind(c(b.kind, 60), c(b.name, 120), c(b.address, 200), c(b.details, 800)).run()
-  return json({ ok: true, stored: true })
 }
 
 export default {

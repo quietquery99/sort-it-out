@@ -15,6 +15,14 @@ Run `npm run waste` after DSNY publishes a complete month. For a local rebuild u
 
 Use [build-board-profiles.py](scripts/build-board-profiles.py) for the health workbook, permit workbook, council directory, board contacts and PLUTO query. Keep the reference periods in BoardReport.jsx aligned with each workbook. Recheck the report and District in numbers against the same month.
 
+## Community reports and suggestions
+
+Open the `submissions` table in Cloudflare D1 for `sortitout-db`. Filter by `status = pending` and sort by `created_at`. The `kind` column separates place and event suggestions, listing corrections, website issues and messages to the team. The `details` field includes any original listing ID, event occurrence, source link and optional reply email. No email notifications are sent.
+
+Verify a correction with the operator or organizer and make the approved change in the location directory or event calendar. Updating a review status alone never publishes a listing. Keep messages and email addresses private. NYC311 drafts stay in the browser.
+
+For a local test, run `node --test scripts/submissions.test.mjs` and `node scripts/feedback.cjs http://127.0.0.1:4313/` with a local preview and Playwright available. The browser test redirects submissions to an in-memory database.
+
 ## Guide and location inputs
 
 - Rebuild the guide from the two reviewed exports with `python scripts/build-disposal.py path/to/waste_knowledge_base_v2 path/to/geospatial_database_v1/processed --publish-testing`. Check publication status, withheld rules and item matches.

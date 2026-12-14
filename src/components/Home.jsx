@@ -1,4 +1,5 @@
-import { Trash2, MapPin, CalendarDays, CalendarCheck, Flag, ChartColumn, CircleHelp, Mic } from 'lucide-react'
+import { Trash2, MapPin, CalendarDays, CalendarCheck, ChartColumn, CircleHelp, Mic } from 'lucide-react'
+import Report from './Report'
 import Scene from './Scene'
 import ItemSearch from './ItemSearch'
 import { SortyArt } from './Sorty'
@@ -76,6 +77,7 @@ export default function Home({ prepareMap, onLookup, onTab, onSorty }) {
       </div>
       </div>
 
+      <Report home />
       <h2 className="h2">Your bins, in color.</h2>
       <section className="bin-legend" aria-label="Bin color legend">
         <p className="bin-legend-note">
@@ -97,9 +99,6 @@ export default function Home({ prepareMap, onLookup, onTab, onSorty }) {
         </ul>
       </section>
 
-      <p className="home-foot">
-        <button className="linkish" onClick={() => onTab('report')}><Flag size={15} aria-hidden="true" />Report an issue</button>
-      </p>
     </>
   )
 }

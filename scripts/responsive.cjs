@@ -10,6 +10,12 @@ async function check(browser, [width,height,touch]) {
   const $ = s => p.locator(s)
   const hit = el => touch ? el.tap() : el.click()
   const click = s => hit($(s).first())
+  const panel = $('.report-dialog[open]')
+  const closeReport = async () => {
+    assert.ok(await panel.evaluate(d => d.scrollWidth <= d.clientWidth+1), 'Report dialog overflow')
+    await hit(panel.getByRole('button', { name:'Close', exact:true }))
+    await panel.waitFor({state:'hidden'})
+  }
   p.setDefaultTimeout(5100)
   p.on('pageerror',e=>errors.push(e.message))
   const fits = async () => assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'overflow '+p.url())
@@ -39,6 +45,19 @@ async function check(browser, [width,height,touch]) {
       const r=el.getBoundingClientRect()
       return r.top>=0 && r.bottom<=(document.querySelector('.tabs-mobile')?.getBoundingClientRect().top||innerHeight)+1
     })), 'Home controls below fold')
+    assert.equal(await $('[data-report]').count(),5)
+    await click('[data-report=city]')
+    await panel.locator('select').selectOption('1')
+    await panel.locator('input').first().fill('W 23rd St')
+    assert.match(await panel.locator('.draft').innerText(), /W 23rd St/)
+    assert.match(await panel.locator('a.btn').getAttribute('href'), /KA-01788$/)
+    await closeReport()
+    for (const type of ['place','event','bug','contact']) {
+      await click('[data-report='+type+']')
+      await panel.locator('textarea').waitFor()
+      assert.equal(await panel.locator('[name=day]').count(),type==='event' ? 1 : 0)
+      await closeReport()
+    }
     await click('.theme-switch')
     await sources('Home')
     await click('.theme-switch')
@@ -92,6 +111,11 @@ async function check(browser, [width,height,touch]) {
     if (await $('.map-count-bar .map-mobile').isVisible()) await click('.map-count-bar .map-mobile')
     await click('.msite')
     await $('.shop-info').waitFor()
+    await click('.shop-info .report-link')
+    assert.equal(await panel.locator('.report-context b').innerText(),await $('.shop-info > strong').innerText())
+    assert.equal(await panel.locator('[name=day]').count(),0)
+    await closeReport()
+    await $('.shop-info').waitFor()
     await click('.shop-close')
     await go('?page=disposal','.disposal-row','Disposal guide')
     await hit($('.guide-views button').last())
@@ -136,6 +160,19 @@ async function check(browser, [width,height,touch]) {
     }
     await p.getByText('Play again').waitFor()
     await go('?events=calendar','.cal-list','Waste & reuse events')
+    await click('.event-suggest')
+    await sources('Suggest an event','.report-dialog')
+    assert.equal(await panel.locator('[name=day]').inputValue(),'')
+    await closeReport()
+    if (!await $('.event-headline').count()) {
+      if (await $('.event-toggles').isVisible()) await click('.event-toggles button:last-child')
+      await hit($('.cal-day:has(.has)').first())
+    }
+    const eventTitle = await $('.vcard b').first().innerText()
+    await click('.event-headline .report-link')
+    assert.equal(await panel.locator('.report-context b').innerText(),eventTitle)
+    assert.match(await panel.locator('.report-context').innerText(),/\d{4}-\d\d-\d\d/)
+    await closeReport()
     if (await $('.event-toggles').isVisible()) {
       await click('.event-toggles button')
       await $('.event-area input').fill('11211')
@@ -162,7 +199,7 @@ async function check(browser, [width,height,touch]) {
       if(width >= 768) assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Report below fold')
       await fits()
     }
-    await go('?page=report','main[data-page=report]','Report an issue')
+    await go('?page=report','main[data-page=report]','Reports & suggestions')
     assert.deepEqual(errors,[])
     console.log(width+' × '+height+' OK, map '+Math.round(before)+' → '+Math.round(after)+' px')
   } catch (error) {

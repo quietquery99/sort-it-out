@@ -89,7 +89,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const itemFamily = filters.family || (method === 'compost' ? '' : familyOf(category))
   const family = giving && itemFamily === 'Secondhand shops' ? '' : itemFamily
   const distance = usePlaceDistance()
-  const [form, setForm] = useState(false)
+  const [form, setForm] = useState(null)
   const criteria = useMemo(() => ({ method, via, section, family, topic, category, material, place, venue, source, borough, query }),
     [method, via, section, family, topic, category, material, place, venue, source, borough, query])
   const menu = useMemo(() => filterMap(data.rows, criteria), [data.rows, criteria])
@@ -153,7 +153,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
       </button>
       <button className={'btn near-me' + (distance.position ? ' primary' : '')} aria-pressed={!!distance.position}
         disabled={distance.pending} onClick={distance.position ? distance.clear : distance.request}><LocateFixed size={16} />Near me</button>
-      <button className="btn primary map-suggest" aria-label="Suggest a place" onClick={() => setForm(true)}><Plus size={16} /><span>Suggest<span className="map-suggest-more"> a place</span></span></button>
+      <button className="btn primary map-suggest" aria-haspopup="dialog" aria-label="Suggest a place" onClick={() => setForm({})}><Plus size={16} /><span>Suggest<span className="map-suggest-more"> a place</span></span></button>
     </div>
     {distance.message && <p className="muted small" role="status">{distance.message}</p>}
     {narrowed && <div className="map-mobile filter-recap">
@@ -245,8 +245,8 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
         </footer>
       </div>
     </dialog>}
-    <MapResults toolbar={toolbar} rows={results} programs={programs} position={distance.position} theme={theme} date={data.date} onOpenItem={onOpenItem} fromGuide={Boolean(guide)} />
-    {form && <SuggestForm onClose={() => setForm(false)} />}
+    <MapResults toolbar={toolbar} rows={results} programs={programs} position={distance.position} theme={theme} date={data.date} onOpenItem={onOpenItem} fromGuide={Boolean(guide)} onReport={listing => setForm({ listing })} />
+    {form && <SuggestForm type="place" listing={form.listing} onClose={() => setForm(null)} />}
   </>
 }
 

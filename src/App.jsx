@@ -14,10 +14,10 @@ import { boroughs, mapPreset, communityDropOffs, mapMethods, sources } from './d
 import { datasets, locationTypes } from './data/mapFacets'
 import { PickupProvider } from './components/PickupProvider'
 import Sorty from './components/Sorty'
+import Report from './components/Report'
 
 const DisposalCatalog = lazy(() => import('./components/DisposalCatalog'))
 const Disposal = lazy(() => import('./components/Disposal'))
-const Report = lazy(() => import('./components/Report'))
 const Learn = lazy(() => import('./components/Learn'))
 const Boards = lazy(() => import('./components/Boards'))
 const Guide = lazy(() => import('./components/Guide'))

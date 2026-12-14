@@ -2,7 +2,7 @@ import { evidence, evidenceLabels } from '../lib/evidence'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CircleMarker, MapContainer, useMap } from 'react-leaflet'
 import L from 'leaflet'
-import { ChevronRight, Clock, ExternalLink, MapPin, Navigation, Phone, X } from 'lucide-react'
+import { ChevronRight, Clock, ExternalLink, Flag, MapPin, Navigation, Phone, X } from 'lucide-react'
 import BasemapTiles from './BasemapTiles'
 import { methodIcons } from './methodIcons'
 import { directionsUrl, distMiles } from '../lib/geo'
@@ -114,7 +114,7 @@ function MapKey({ rows }) {
   </details>
 }
 
-function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
+function LocationDetails({ row, group, select, date, onOpenItem, fromGuide, onReport }) {
   const { site, services, mapped } = row
   const shop = services.some(s => s.source === 'shop') && row.shop
   const shopIntake = services.some(s => s.source === 'shop' && s.datasets.includes('donatenyc'))
@@ -192,6 +192,7 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     <div className="actions">
       {mapped && !site.closed && <a className="btn primary" href={directionsUrl(site)} target="_blank" rel="noreferrer"><Navigation size={14} />Directions</a>}
       {website && <a className="btn" href={website} target="_blank" rel="noreferrer"><ExternalLink size={14} />Website</a>}
+      <button className="report-link" aria-haspopup="dialog" onClick={() => onReport({ id: row.key, name: site.name, address: address(site) })}><Flag size={14} />Report a place issue</button>
     </div>
     {available.length > 0 && <div className="place-contact"><b>Available here</b> · {available.join(', ')}<br />Intake is unconfirmed. Ask before bringing items.</div>}
     {community && site.listingNote && <span>{site.listingNote}</span>}
@@ -246,7 +247,7 @@ function PlaceRow({ row, miles, selected, onClick }) {
   </button>
 }
 
-export default function MapResults({ toolbar, rows, programs, position, theme, date, onOpenItem, fromGuide }) {
+export default function MapResults({ toolbar, rows, programs, position, theme, date, onOpenItem, fromGuide, onReport }) {
   const [listOpen, setListOpen] = useState(false)
   const [limit, setLimit] = useState(batch)
   const [selection, setSelection] = useState(null)
@@ -304,7 +305,7 @@ export default function MapResults({ toolbar, rows, programs, position, theme, d
       {!focus && <MapKey rows={locations} />}
       {!locations.length && !focus && <span className="map-empty">{rows.length ? 'Contact listings only · No mapped addresses' : 'No matching locations'}</span>}
       {focus && <LocationDetails key={focus.key} row={focus} group={selection.group || groups.get(point(focus).join()) || [focus]}
-        select={next => select(next, selection.group)} date={date} onOpenItem={onOpenItem} fromGuide={fromGuide} />}
+        select={next => select(next, selection.group)} date={date} onOpenItem={onOpenItem} fromGuide={fromGuide} onReport={onReport} />}
     </div>
   </div>
 }

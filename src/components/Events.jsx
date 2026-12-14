@@ -1,7 +1,8 @@
 import { happensOn, nextOccurrence } from '../lib/calendarDates'
 import { useMemo, useState } from 'react'
 import { eventReminder, saveCalendar } from '../lib/reminders'
-import { SlidersHorizontal, Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check } from 'lucide-react'
+import { SlidersHorizontal, Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check, Flag, Plus } from 'lucide-react'
+import SuggestForm from './SuggestForm'
 import { SITES } from '../data/sites'
 import { LAYERS } from '../data/layers'
 import { datedEvents, safeEvents, eventNames } from '../data/eventCalendar'
@@ -54,6 +55,7 @@ function EventReminder({ event, day, today, now }) {
 export default function Events() {
   const today = nyToday()
   const [panel, setPanel] = useState('')
+  const [form, setForm] = useState(null)
   const toggle = id => setPanel(prev => prev === id ? '' : id)
   const [type, setType] = useState('')
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))   // first day of the month shown
@@ -126,7 +128,9 @@ export default function Events() {
       <header className="events-heading">
         <h1 className="page-h">Waste &amp; reuse events</h1>
         <p className="muted">Times are local to NYC. Check the organizer’s page before you go.</p>
+        <button className="btn primary event-suggest" aria-haspopup="dialog" aria-label="Suggest an event" onClick={() => setForm({})}><Plus size={16} /><span>Suggest an event</span></button>
       </header>
+      {form && <SuggestForm type="event" listing={form.listing} onClose={() => setForm(null)} />}
       <div className="cal-layout">
       <div className="filter-panel" data-panel={panel}>
         <div className="event-toggles">
@@ -215,7 +219,13 @@ export default function Events() {
       <div className="cal-cards">
         {list.map(e => (
           <div key={e.id} className="vcard" style={{ '--c': LAYERS[e.layer]?.color || 'var(--accent)' }}>
-            <span className="vbadge"><Clock size={14} aria-hidden="true" />{e.start ? `${ampm(e.start)} – ${ampm(e.end)}` : 'See hours'}</span>
+            <div className="event-headline">
+              <span className="vbadge"><Clock size={14} aria-hidden="true" />{e.start ? `${ampm(e.start)} – ${ampm(e.end)}` : 'See hours'}</span>
+              <button className="report-link" aria-label={'Report an event issue for ' + e.name} aria-haspopup="dialog"
+                onClick={() => setForm({ listing: { id: e.id, name: e.name, address: e.online ? 'Online' : e.address || e.nta, day, start: e.start } })}>
+                <Flag size={14} />Report issue
+              </button>
+            </div>
             <b>{e.name}</b>
             <span className="muted small"><MapPin size={13} aria-hidden="true" /> {e.online ? 'Online' : e.nta ? `${e.nta}, ${e.borough}` : e.borough}{e.miles != null && ` · ${e.miles.toFixed(1)} mi away`}</span>
             {e.address && <span className="small">{e.address}</span>}
