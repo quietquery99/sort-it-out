@@ -107,8 +107,6 @@
 .pickup-links { display:grid; grid-template-columns:1fr 1fr; }
 .pickup-links .btn { height:100%; text-align:center; }
 @media screen and (min-width:981px) {
-  #root:has(.learn-dashboard) { min-height:min(100dvh,1400px); display:flex; flex-direction:column; }
-  main:has(.learn-dashboard) { width:100%; flex:1; display:flex; flex-direction:column; padding-block:clamp(8px,1.6vh,22px); }
   .learn-dashboard { flex:1; }
   .learn-dashboard .pickup-schedule { padding:var(--inset); gap:clamp(20px,2vw,36px); grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr); }
   .learn-dashboard .pickup-finder { max-width:none; width:100%; }
@@ -117,13 +115,6 @@
   .district-report .learn-heading { flex-wrap:nowrap; }
   .learn-heading h1,.learn-heading .btn { white-space:nowrap; }
   .learn-heading select:first-of-type { min-width:0; }
-  body:has(.learn-dashboard) .sorty { top:10px; bottom:auto; right:110px; z-index:51; }
-  body:has(.learn-dashboard) .sorty-btn { width:45px; height:45px; padding:0; animation:none; }
-  body:has(.learn-dashboard) .micbadge { width:18px; height:18px; bottom:-2px; right:-2px; }
-  body:has(.learn-dashboard) .sorty-btn > svg { width:40px; height:40px; }
-}
-@media screen and (min-width:981px) and (max-height:1080px) {
-  main:has(.learn-dashboard) .coat-banner { display:none; }
 }
 @media screen and (min-width:981px) and (max-height:920px) {
   .learn-dashboard { --space:10px; --inset:14px; }
@@ -138,9 +129,6 @@
   .district-grid section { gap:6px; }
 }
 @media screen and (min-width:981px) and (max-height:800px) {
-  body:has(.learn-dashboard) .topbar { padding-block:4px; }
-  body:has(.learn-dashboard) .sorty { top:5px; }
-  main:has(.learn-dashboard) { padding-block:8px; }
   .learn-dashboard { --space:8px; --inset:11px; --body:14px; }
   .learn-heading h1 { font-size:27px; }
   .learn-dashboard .pickup-results { gap:8px; }
@@ -157,6 +145,15 @@
   .learn-dashboard .pickup-special { gap:6px; }
   .learn-dashboard .pickup-special > div { flex-basis:215px; }
   .learn-dashboard .pickup-special .btn { padding:7px 10px; font-size:14px; }
+}
+@media screen and (min-width:981px) and (max-height:700px) {
+  .learn-dashboard { --inset:9px; }
+  .learn-dashboard .pickup-card { padding:7px 10px; gap:3px; }
+  .learn-dashboard .pickup-results { gap:6px; }
+  .learn-dashboard .pickup-links .btn { padding-block:5px; }
+  .district-grid section { gap:3px; }
+  .district-plot { min-height:65px; }
+  .district-insight { padding:5px 8px; }
 }
 @media screen and (max-width:980px) {
   .district-grid { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; }

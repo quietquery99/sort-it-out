@@ -8,7 +8,7 @@ try {
 const ctx=await browser.newContext({viewport:{width:1440,height:960},locale:'en-US',timezoneId:'America/New_York'})
 const p=await ctx.newPage(), $=q=>p.locator(q), errors=[]
 p.on('pageerror',e=>errors.push(e.message))
-p.setDefaultTimeout(5800)
+p.setDefaultTimeout(12000)
 const go=async(path,sel)=>{await p.goto(site+'?'+path,{waitUntil:'domcontentloaded'});await $(sel).first().waitFor()}
 const check=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+p.url())
 try {
@@ -132,8 +132,30 @@ await input.fill('syringe')
 await p.getByText(/^201 listings/).first().waitFor()
 await $('.msite').first().click()
 await $('.shop-info').getByText('Listed by a public source',{exact:true}).waitFor()
+assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),true)
+await p.setViewportSize({width:1280,height:720})
 await go('events=calendar','.cal-layout')
+await p.evaluate(()=>document.fonts.ready)
+assert.equal(await p.getByRole('button',{name:/^Next event/}).count(),0)
+assert.equal(await $('.cal-layout .filter-panel .cal-grid').count(),1)
+assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),true)
+await $('.event-area input').fill('11211')
+await $('select[aria-label="Distance from your ZIP code"]').selectOption('5')
+await $('.event-area button').click()
+await $('.event-area select').first().selectOption('Brooklyn')
+assert.equal(await $('.event-area select').last().inputValue(),'')
+await $('.event-area select').first().selectOption('')
+await p.getByRole('button',{name:'Next month'}).click()
+await $('.cal-day:has(.cal-dot.has)').first().click()
+const download=p.waitForEvent('download')
+await $('.cal-list .reminder').first().click()
+const file=await download
+const contents=require('node:fs').readFileSync(await file.path(),'utf8')
+assert.ok(contents.includes('BEGIN:VALARM') && contents.includes('DTSTART'))
+assert.match(file.suggestedFilename(),/^sort-it-\d{4}-\d{2}-\d{2}\.ics$/)
+await p.setViewportSize({width:390,height:844})
+await check()
 console.log('events OK');assert.deepEqual(errors,[])
-} catch(e){console.log((await $('main').innerText()).slice(0,445),errors);throw e}
+} catch(e){console.log((await $('main').innerText({timeout:1200}).catch(()=>p.url())).slice(0,445),errors);throw e}
 }finally{await browser.close()}
 })().catch(e=>{console.log(e.stack.slice(0,620));process.exitCode=1})

@@ -4,6 +4,7 @@ import {createServer} from 'vite'
 import {readFileSync} from 'node:fs'
 import {changes} from './location-edits.mjs'
 import {evidence} from '../src/lib/evidence.js'
+import {eventReminder} from '../src/lib/reminders.js'
 import {nextOccurrence} from '../src/lib/calendarDates.js'
 
 const server = await createServer({configFile:false,optimizeDeps:{noDiscovery:true},mode:'production',server:{middlewareMode:true,ws:false,hmr:false}})
@@ -266,4 +267,23 @@ test('district summaries compare the matching month and weight NYC rates by tons
       assert.equal(trend[i-12].average,sum(rows.map(d=>d.history[i]),'total')/100/rows.length)
     }
   }
+})
+
+test('selected event reminders preserve New York winter and summer times and calendar text',()=>{
+  const e={id:'event',name:'Repair Café, Brooklyn;\nFriends',address:'123 Main St, Queens',
+    accepts:'Electronics '.repeat(20),start:'10:00',end:'13:00'}
+  for (const [day,expected] of [['2027-01-24','20270124T150000Z'],['2027-07-18','20270718T140000Z']]) {
+    const ics = eventReminder(e,day,Date.parse('2026-12-21T12:00Z'))
+    assert.ok(ics.includes('DTSTART:'+expected))
+    assert.ok(ics.includes('TRIGGER:-PT1H'))
+    assert.ok(ics.includes('SUMMARY:Repair Café\\, Brooklyn\\;\\nFriends'))
+    assert.ok(ics.split('\r\n').every(l=>Buffer.byteLength(l)<=75))
+    assert.ok(!ics.includes('RRULE'))
+  }
+  const ongoing=eventReminder(e,'2027-01-24',Date.parse('2027-01-24T16:00Z'))
+  assert.ok(ongoing.includes('DTEND:20270124T180000Z'))
+  assert.ok(ongoing.includes('TRIGGER;RELATED=END:-PT15M'))
+  const untimed=eventReminder({id:'day', name:'Food drop-off',hours:'See schedule'},'2027-01-25')
+  assert.ok(untimed.includes('DTSTART;VALUE=DATE:20270125'))
+  assert.ok(!untimed.includes('DTEND'))
 })

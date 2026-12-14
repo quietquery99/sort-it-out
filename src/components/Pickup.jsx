@@ -3,6 +3,7 @@ import { CircleHelp, ChartColumn, Info, Bell, CalendarDays, ExternalLink, MapPin
 import { CircleMarker, MapContainer, Polygon, Tooltip, useMapEvents } from 'react-leaflet'
 import { areas, boroughs, districts, daysOfWeek, nextDate, pickupDays, streams, collectionData, collectionGuide } from '../data/zones'
 import { addressChoices, areaAt, loadAreas } from '../lib/collectionAreas'
+import { saveCalendar } from '../lib/reminders'
 import BasemapTiles from './BasemapTiles'
 
 import { AreaContext } from './PickupProvider'
@@ -205,11 +206,7 @@ function addToCalendar(title, days, areaId) {
     'BEGIN:VALARM', 'TRIGGER:-PT6H', 'ACTION:DISPLAY', 'DESCRIPTION:Set it out tonight', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
-  a.download = `${title.replace(/\W/g, '-')}-pickup.ics`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  saveCalendar(ics, `${title.replace(/\W/g, '-')}-pickup.ics`)
 }
 
 const wasteIcons = { trash: Trash2, recycling: Recycle, compost: Leaf, bulk: Armchair, metal: Recycle }

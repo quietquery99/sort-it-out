@@ -1,6 +1,7 @@
 import { happensOn, nextOccurrence } from '../lib/calendarDates'
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check } from 'lucide-react'
+import { eventReminder, saveCalendar } from '../lib/reminders'
+import { Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check } from 'lucide-react'
 import { SITES } from '../data/sites'
 import { LAYERS } from '../data/layers'
 import { datedEvents, safeEvents, eventNames } from '../data/eventCalendar'
@@ -33,6 +34,23 @@ function eventsOn(date) {
   return [...repeating, ...once].sort((a, b) => (a.start || '99').localeCompare(b.start || '99'))
 }
 
+function EventReminder({ event, day, today, now }) {
+  let date = day
+  if (day < key(today)) return null
+  if (day === key(today) && (!event.start || event.start <= now)) {
+    if (event.repeats) date = nextOccurrence(today, day, [], [event], key)?.date
+    else if (!event.end || event.end <= now) return null
+  }
+  if (!date) return null
+  const next = date !== day && new Date(date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})
+  const description = !event.start ? 'All-day reminder. Confirm hours before going.' :
+    date === key(today) && event.start <= now ? 'Reminder before this event ends.' : 'Download a calendar reminder for this date.'
+  return <button className="btn reminder" title={description}
+    onClick={()=>saveCalendar(eventReminder(event,date),'sort-it-'+date+'.ics')}>
+    <Bell aria-hidden="true" size={15}/>Remind me{next && ' · '+next}
+  </button>
+}
+
 export default function Events() {
   const today = nyToday()
   const [type, setType] = useState('')
@@ -52,7 +70,7 @@ export default function Events() {
     : (!borough || e.borough === borough) && (!nta || e.nta === nta)
 
   const keep = e => (!type || type === e.layer) && inArea(e)
-  const upcoming = nextOccurrence(today, day, datedEvents.filter(keep), REPEATING.filter(keep), key)
+  const now = new Date().toLocaleTimeString('en-GB', {timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'})
 
   function jumpTo(date) {
     const d = new Date(date + 'T12:00')
@@ -62,8 +80,10 @@ export default function Events() {
 
   function chooseType(id) {
     setType(id)
-    const matches = datedEvents.filter(e => (!id || e.layer === id) && inArea(e))
-    jumpTo((matches.find(e => e.date >= key(today)) || matches.at(-1))?.date || key(today))
+    const matches = e => (!id || e.layer === id) && inArea(e)
+    const dated = datedEvents.filter(matches)
+    const next = nextOccurrence(today, '', dated, REPEATING.filter(matches), key)
+    jumpTo(next?.date || dated.at(-1)?.date || key(today))
   }
 
   function enterZip(value) {
@@ -100,9 +120,12 @@ export default function Events() {
   }
 
   return (
-    <section>
-      <h1 className="page-h">Waste & reuse events</h1>
-      <p className="muted">Select an event type or a day on the calendar. Times are local to NYC. Check the organizer’s page before you go.</p>
+    <section className="events-page">
+      <header className="events-heading">
+        <h1 className="page-h">Waste &amp; reuse events</h1>
+        <p className="muted">Times are local to NYC. Check the organizer’s page before you go.</p>
+      </header>
+      <div className="cal-layout">
       <div className="filter-panel">
         <div className="filter-caption"><strong>Event type</strong></div>
         <div className="cats filter-toggles" role="group" aria-label="Event type">
@@ -112,23 +135,12 @@ export default function Events() {
               onClick={() => chooseType(id)}><Icon aria-hidden="true" />{label}</button>
           })}
         </div>
-        {type === 'safe' && <div className="safe-dates">
-          <p role="status">No upcoming DSNY SAFE dates have been announced. <a href={safeEvents[0].website} target="_blank" rel="noreferrer">Check DSNY for 2027 updates</a>.</p>
-          <b>Past events · Fall 2026</b>
-          <div className="cats filter-toggles" role="group" aria-label="Past SAFE dates">
-            {safeEvents.map(e => <button className={'chip' + (day === e.date && keep(e) ? ' on' : '')} key={e.id}
-              aria-pressed={day === e.date && keep(e)} onClick={() => { enterZip(''); setBorough(''); setNta(''); jumpTo(e.date) }}>
-              {e.borough} · {new Date(e.date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-            </button>)}
-          </div>
-        </div>}
-
       {/* Type a ZIP code to see only events near it, closest first. */}
-      <div className="zip-search">
+      <div className="zip-search event-area">
         <label className="zip-field">
           <MapPin size={18} aria-hidden="true" />
           <span className="sr-only">Your ZIP code</span>
-          <input inputMode="numeric" autoComplete="postal-code" placeholder="Your ZIP code, e.g. 11211" value={zipText}
+          <input type="search" inputMode="numeric" autoComplete="postal-code" placeholder="ZIP code" value={zipText}
             onChange={e => enterZip(e.target.value)} aria-describedby="zip-help" />
         </label>
         {home && (
@@ -136,29 +148,21 @@ export default function Events() {
             {[0.5, 1, 2, 3, 5].map(r => <option key={r} value={r}>Within {r} {r === 1 ? 'mile' : 'miles'}</option>)}
           </select>
         )}
-        {zipText && <button className="linkish" onClick={() => enterZip('')}>Clear</button>}
+        {home && <button className="linkish" onClick={() => enterZip('')}>Clear</button>}
+        {!home && <>
+          <select className="minput" aria-label="Borough" value={borough} onChange={e=>{setBorough(e.target.value);setNta('')}}>
+            <option value="">All boroughs</option>
+            {boroughs.map(b => <option key={b}>{b}</option>)}
+          </select>
+          <select className="minput" aria-label="Neighborhood" value={nta} onChange={e=>setNta(e.target.value)}>
+            <option value="">All neighborhoods</option>
+            {ntas.map(n => <option key={n}>{n}</option>)}
+          </select>
+        </>}
       </div>
       <p id="zip-help" className={zipError ? 'warn small' : 'muted small'} role="status">
-        {zipError || (home ? `Showing events within ${radius} ${radius === 1 ? 'mile' : 'miles'} of ${zip}, closest first. Online events and sites without coordinates are excluded.` : 'Or browse by area:')}
+        {zipError || (home && 'Closest first. Only mapped locations are shown.')}
       </p>
-
-      {!home && <div className="bar2">
-        <select className="minput" value={borough} onChange={e => { setBorough(e.target.value); setNta('') }} aria-label="Borough">
-          <option value="">All boroughs</option>
-          {boroughs.map(b => <option key={b}>{b}</option>)}
-        </select>
-        <select className="minput" value={nta} onChange={e => setNta(e.target.value)} aria-label="Neighborhood">
-          <option value="">All neighborhoods</option>
-          {ntas.map(n => <option key={n}>{n}</option>)}
-        </select>
-      </div>}
-
-      {upcoming && upcoming.date !== day && <button className="btn" onClick={() => jumpTo(upcoming.date)}>
-        Next event · {new Date(upcoming.date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}<ChevronRight size={18} />
-      </button>}
-      </div>
-      {/* Two columns: the calendar stays put on the left, the day's events scroll on the right. */}
-      <div className="cal-layout">
       <div className="cal">
         <div className="cal-head">
           <button className="btn" onClick={() => step(-1)} aria-label="Previous month"><ChevronLeft size={18} /></button>
@@ -178,8 +182,19 @@ export default function Events() {
         </div>
       </div>
 
-      <div className="cal-list" key={day} aria-live="polite">
-      <h2 className="cal-title">{picked.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{day < key(today) && ' · Past'}</h2>
+      </div>
+      <div className="cal-list" key={[day,type,borough,nta,zip,radius].join('/')} aria-live="polite" aria-label="Events on the selected day" role="region" tabIndex={0}>
+      <h2 className="cal-title">{picked.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{day < key(today) && ' · Past'}<span>{list.length} {list.length === 1 ? 'event' : 'events'}</span></h2>
+        {type === 'safe' && <div className="safe-dates">
+          <p role="status">No upcoming DSNY SAFE dates have been announced. <a href={safeEvents[0].website} target="_blank" rel="noreferrer">Check DSNY for 2027 updates</a>.</p>
+          <b>Past events · Fall 2026</b>
+          <div className="cats filter-toggles" role="group" aria-label="Past SAFE dates">
+            {safeEvents.map(e => <button className={'chip' + (day === e.date && keep(e) ? ' on' : '')} key={e.id}
+              aria-pressed={day === e.date && keep(e)} onClick={() => { enterZip(''); setBorough(''); setNta(''); jumpTo(e.date) }}>
+              {e.borough} · {new Date(e.date + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            </button>)}
+          </div>
+        </div>}
       {!list.length && <p className="muted">Nothing on this day{home ? ` within ${radius} ${radius === 1 ? 'mile' : 'miles'}. Try a bigger distance or another day.` : borough || nta ? ' here. Try another neighborhood or day.' : '.'}</p>}
       <div className="cal-cards">
         {list.map(e => (
@@ -189,7 +204,7 @@ export default function Events() {
             <span className="muted small"><MapPin size={13} aria-hidden="true" /> {e.online ? 'Online' : e.nta ? `${e.nta}, ${e.borough}` : e.borough}{e.miles != null && ` · ${e.miles.toFixed(1)} mi away`}</span>
             {e.address && <span className="small">{e.address}</span>}
             {!e.start && e.hours && <span className="small">{e.hours}</span>}
-            {e.accepts && <span className="small">{e.accepts}</span>}
+            {e.accepts && e.accepts !== eventNames[e.layer] && <span className="small">{e.accepts}</span>}
             <span className="muted small">{eventNames[e.layer] || LAYERS[e.layer]?.name}{e.repeats ? (e.schedule.nth ? ' · repeats monthly' : ' · repeats weekly') : ''}</span>
             <div className="actions">
               {day >= key(today) && (e.lat || e.address) && (
@@ -199,6 +214,7 @@ export default function Events() {
               )}
               {e.website && <a className="btn" href={e.website} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" />Website</a>}
               {day >= key(today) && e.intakeUrl && <a className="btn" href={e.intakeUrl} target="_blank" rel="noreferrer">Ask about your repair</a>}
+              <EventReminder event={e} day={day} today={today} now={now}/>
             </div>
           </div>
         ))}

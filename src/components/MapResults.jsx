@@ -27,6 +27,14 @@ const address = site => site.address?.includes(',') ? site.address :
 function PlacePins({ groups, focus, select, position }) {
   const map = useMap()
   useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      if (map.getContainer().clientHeight) map.invalidateSize({ animate:false })
+    })
+    observer.observe(map.getContainer())
+    return () => observer.disconnect()
+  }, [map])
+  useEffect(() => {
+    map.invalidateSize({ animate:false })
     if (position) map.setView(position, 14, { animate: false })
     else if (groups.size) map.fitBounds([...groups.values()].map(group => point(group[0])), { padding: [24, 24], maxZoom: 15, animate: false })
   }, [map, position, groups])
