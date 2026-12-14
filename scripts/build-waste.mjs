@@ -4,8 +4,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 const DATASET = 'ebb7-mvp5'
 const PREFIX = { 1: 'MN', 2: 'BX', 3: 'BK', 4: 'QN', 5: 'SI' }
 
-const tons = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0 }
-const round = n => Math.round(n * 10) / 10
+// DSNY supplies hundredths of a ton. Sum those integers before converting back to tons.
+const hundredths = value => Math.round(Number(value || 0) * 100)
 
 async function fetchRows() {
   const headers = process.env.SOCRATA_APP_TOKEN ? { 'X-App-Token': process.env.SOCRATA_APP_TOKEN } : {}
@@ -21,13 +21,14 @@ function convert(row) {
   const cd = parseInt(row.communitydistrict, 10)
   const m = String(row.month ?? '').match(/(\d{4})\D+(\d{1,2})/)
   if (!cd || !m || !PREFIX[row.borough_id]) return null
-  const refuse = tons(row.refusetonscollected), paper = tons(row.papertonscollected), mgp = tons(row.mgptonscollected)
+  const refuse = hundredths(row.refusetonscollected), paper = hundredths(row.papertonscollected), mgp = hundredths(row.mgptonscollected)
   const organics = ['resorganicstons','schoolorganictons','otherorganicstons','leavesorganictons','xmastreetons']
-    .reduce((sum, k) => sum + tons(row[k]), 0)
+    .reduce((sum, k) => sum + hundredths(row[k]), 0)
+  if (![refuse,paper,mgp,organics].every(Number.isSafeInteger)) throw Error('Invalid DSNY tonnage')
   return {
     code: `${PREFIX[row.borough_id]}${String(cd).padStart(2, '0')}`, month: `${m[1]}-${m[2].padStart(2, '0')}`,
-    refuse: round(refuse), paper: round(paper), mgp: round(mgp), organics: round(organics),
-    total: round(refuse + paper + mgp + organics),
+    refuse: refuse / 100, paper: paper / 100, mgp: mgp / 100, organics: organics / 100,
+    total: (refuse + paper + mgp + organics) / 100,
   }
 }
 

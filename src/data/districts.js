@@ -5,9 +5,16 @@ export const DISTRICTS = Object.entries(districts).map(([code,d]) => ({
   id:code.toLowerCase(), code, name: d.label.replace(/ \(CD \d+ Equivalent\)$/, ''), borough: d.borough,
 }))
 
-// Share of collection tonnage, before any processing losses.
-export function diversionRate({paper, mgp, organics, total}) {
-  return total > 0 ? Math.round((paper + mgp + organics) / total * 1000) / 10 : null
+// Weight by collected tons. Keep source precision through year-over-year comparisons.
+export function collectionPeriod(rows) {
+  const units = n => Math.round(n * 100)
+  const total = rows.reduce((n, r) => n + units(r.total), 0)
+  const recycled = rows.reduce((n, r) => n + units(r.paper) + units(r.mgp) + units(r.organics), 0)
+  return { total: total / 100, diversion: total > 0 ? recycled * 100 / total : null }
+}
+export function diversionRate(row) {
+  const rate = collectionPeriod([row]).diversion
+  return rate == null ? null : Math.round(rate * 10) / 10
 }
 export const diversionLabel = row => {
   const rate = diversionRate(row)
@@ -17,10 +24,11 @@ export const diversionLabel = row => {
 export function districtWaste(district) {
   const w = waste.districts[district.code]
   if (!w) return null
-  const annual = list => list.reduce((n,h) => n + h.total, 0)
-  const current = annual(w.history.slice(-12)), prior = annual(w.history.slice(-24,-12))
+  const {total:current, diversion:annualRate} = collectionPeriod(w.history.slice(-12))
+  const {total:prior, diversion:priorRate} = collectionPeriod(w.history.slice(-24,-12))
   const requests = Object.entries(w.requests).sort((a,b) => b[1] - a[1])
-  return { ...w, current, lastYear:w.history.at(-13).total, change: prior ? (current / prior - 1) * 100 : null, requests,
+  return { ...w, current, annualRate, rateChange: annualRate == null || priorRate == null ? null : annualRate - priorRate,
+    lastYear:w.history.at(-13).total, change: prior ? (current / prior - 1) * 100 : null, requests,
     calls: requests.reduce((n,[,count]) => n + count,0), start:waste.start, diversion: diversionRate(w) }
 }
 

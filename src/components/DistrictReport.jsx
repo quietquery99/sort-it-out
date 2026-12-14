@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useDistrict } from '../hooks/useDistrict'
 import { DISTRICTS, districtWaste, diversionLabel, monthName, WASTE_SOURCE, AVERAGE_HISTORY } from '../data/districts'
 
 const fmt = n => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: n < 1000 ? 0 : 1 }).format(n).toLowerCase()
@@ -63,12 +64,12 @@ function Bars({ rows }) {
 }
 
 export default function DistrictReport() {
-  const [d,set] = useState(() => DISTRICTS.find(x=>x.code === new URLSearchParams(location.search).get('district')) || DISTRICTS[0])
+  const [d,select] = useDistrict()
   const w = districtWaste(d)
   const range = monthName(w.start) + ' – ' + monthName(w.month)
   return <>
     <div className="bar2 noprint">
-      <select className="minput" value={d.code} aria-label="Community district" onChange={e=>set(DISTRICTS.find(x=>x.code===e.target.value))}>
+      <select className="minput" value={d.code} aria-label="Community district" onChange={select}>
         {boroughs.map(b=><optgroup key={b} label={b}>{DISTRICTS.filter(x=>x.borough===b).map(x=>
           <option key={x.code} value={x.code}>{x.name}</option>)}</optgroup>)}
       </select>

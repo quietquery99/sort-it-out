@@ -15,14 +15,14 @@ export default function Quiz() {
   return <div className="quiz-layout">
     {!q ? (
       <div className="vcard" style={{ '--c': '#0E8F8F' }}>
-        <b style={{ fontSize: 24 }}>You got {score} of {round.length}</b>
+        <b>You got {score} of {round.length}</b>
         <span className="muted">{score >= 5 ? 'Sorting pro!' : 'Look up anything you missed in the Disposal tab.'}</span>
         <button className="btn primary" onClick={again}>Play again</button>
       </div>
     ) : (
       <div className="vcard" style={{ '--c': '#0E8F8F' }}>
         <span className="muted small">Question {i + 1} of {round.length}</span>
-        <b style={{ fontSize: 22 }}>Which option is listed for “{q.item.name}”?</b>
+        <b>Which option is listed for “{q.item.name}”?</b>
         {q.options.map(k => {
           const state = pick ? (k === q.answer ? 'right' : k === pick ? 'wrong' : '') : ''
           return (

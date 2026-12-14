@@ -13,7 +13,7 @@ const {guideItems:items,searchItems}=await load('data/disposal')
 const {guideOptions,optionPlaces}=await load('lib/guideOptions')
 const {rankByCondition,conditionGroup}=await load('lib/condition')
 const {question}=await load('lib/quiz')
-const {DISTRICTS,districtWaste,diversionLabel}=await load('data/districts')
+const {DISTRICTS,districtWaste,diversionLabel,collectionPeriod}=await load('data/districts')
 const {filterMap,mapDirectory}=await load('data/mapPlaces')
 const lookup = name=>items.find(i=>i.name===name)
 const data = n=>JSON.parse(readFileSync('src/data/'+n+'.generated.json'))
@@ -46,6 +46,29 @@ test('both reports use monthly diversion by weight, with no fabricated rate for 
     for(const h of w.history) assert.equal(diversionLabel(h),((h.paper+h.mgp+h.organics)/h.total*100).toFixed(1)+'%')
   }
 })
+test('use original DSNY hundredths, including near rounding thresholds, before displaying rates',()=>{
+  const rows = [
+    ['BK10','2026-01','18.6%'], ['BK13','2026-04','16.6%'], ['BK15','2026-10','23.7%'],
+    ['BX06','2026-09','12.4%'], ['MN02','2026-08','22.8%'], ['MN11','2026-02','14.3%'],
+    ['QN02','2026-09','26.8%'], ['QN04','2026-02','18.9%'],
+  ]
+  for (const [code,month,rate] of rows) {
+    const w = districtWaste({code}), row = w.history.find(r=>r.month===month)
+    if (month >= w.history[0].month) assert.equal(diversionLabel(row),rate,code)
+  }
+})
+test('annual totals keep hundredths and diversion uses tonnage weights, not mean monthly rates',()=>{
+  const period = collectionPeriod([{total:1.15,paper:1,mgp:0,organics:0},{total:8.14,paper:0,mgp:0,organics:0}])
+  assert.equal(period.total,9.29)
+  assert.equal(period.diversion.toFixed(1),'10.8')
+  assert.equal(collectionPeriod([]).diversion,null)
+  const w = districtWaste({code:'BK01'})
+  if (w.month==='2026-11') {
+    assert.equal(w.current,88023.73)
+    assert.equal(w.annualRate.toFixed(1),'17.7')
+    assert.equal(w.rateChange.toFixed(1),'-0.4')
+  }
+})
 test('a thrift retailer is a lead, only an explicit offer establishes clothing intake',()=>{
   const rows=mapDirectory(data('shop-directory').shops,[])
   const lookup=path=>rows.find(r=>r.site.reviewSource?.includes(path))
@@ -57,7 +80,8 @@ test('a thrift retailer is a lead, only an explicit offer establishes clothing i
   assert.equal(evidence(phone.site,phone.services.filter(s=>s.method==='reuse'||s.browseMethod==='give')),'license')
 })
 test('the board template has real district-specific profiles and council crosswalks for all 59 boards',()=>{
-  const {districts,members}=data('boards'), coverage=data('coverage')
+  const {districts,members,city}=data('boards'), coverage=data('coverage')
+  assert.deepEqual(city,{life:81.5,asthma:143.7})
   assert.deepEqual(Object.keys(districts).sort(),DISTRICTS.map(d=>d.code).sort())
   assert.equal(Object.keys(members).length,51)
   for(const [cd,p] of Object.entries(districts)){

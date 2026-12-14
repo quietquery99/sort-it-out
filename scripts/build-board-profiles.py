@@ -47,5 +47,7 @@ for row in health[2:]:
         poverty=round(row[38],1), rent=round(row[43],1), asthma=round(row[93],1),
         life=round(row[189],1), permits=sum(1 for r in stations if r[1]==cd and r[11]))
 assert len(districts)==59 and len(members)==51
-data = dict(updated=sys.argv[2], members=members, districts=districts)
+city = next(r for r in health[2:] if r[0] == 0 and r[2] == 'NYC')
+data = dict(updated=sys.argv[2], members=members, districts=districts,
+            city=dict(life=round(city[189], 1), asthma=round(city[93], 1)))
 Path('src/data/boards.generated.json').write_text(json.dumps(data, separators=(',',':'), ensure_ascii=False)+'\n', 'utf-8')
