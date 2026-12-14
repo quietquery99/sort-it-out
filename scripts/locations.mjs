@@ -39,8 +39,9 @@ try {
     data.push(['',p.name,p.address||p.nta,p.borough,p.zip,p.phone,p.hours||p.serviceHours?.join(' '),p.website,
       join(ids.map(id=>browseMethods.find(m=>m.id===id)?.label||id)),join(sections)||'Unspecified',
       aliasOf ? `Duplicate pin. Edit ${aliasOf} for this branch.` : p.serviceNotes || join(ss.flatMap(s=>[s.material,...s.items.map(i=>i.detail)]))||p.accepts||'Contact first',evidenceLabels[status],
-      p.reviewSource || links.find(x=>/^https?:/.test(x)) || p.website || fallback[ss[0].datasets[0]],p.confirmationDate || p.checked || p.verified,p.lat,p.lng,district||'',
+      p.listing || p.reviewSource || links.find(x=>/^https?:/.test(x)) || p.website || fallback[ss[0].datasets[0]],p.confirmationDate || p.checked || p.verified,p.lat,p.lng,district||'',
       join([...ss.flatMap(s=>s.datasets.map(id=>datasets[id])),
+        p.listing && 'Business directory', p.listing && p.reviewSource,
         p.directoryId && 'Overture Places Nov 2026 (cdla.dev/permissive-2-0/) · GERS '+p.directoryId,
         p.hoursSource?.startsWith('https://www.openstreetmap.org/') && '© OpenStreetMap contributors · '+p.hoursSource])||'Donation Sites tab',
       p.eventEnded?'Event ended':p.closed?'Closed':p.programOnly?'Program':mapped?'Mapped':'Contact only',key])

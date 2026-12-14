@@ -76,7 +76,7 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
   const rows=mapDirectory(shops,data('textiles-directory'))
   const checked=rows.filter(r=>r.site.checked===review.checked)
   assert.equal(checked.length,Object.keys(review.rows).length)
-  assert.equal(checked.filter(r=>r.site.phone).length,1239)
+  assert.equal(checked.filter(r=>r.site.phone).length,1243)
   for(const {site,key,services} of checked){
     const record=review.rows[key]
     assert.equal(site.borough,'Brooklyn')
@@ -86,6 +86,13 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
     else assert.ok(site.serviceNotes && site.reviewSource.startsWith('https://'))
     assert.ok(evidence(site,services)!=='confirmed')
     assert.ok(!site.serviceNotes?.includes('undefined'))
+    if (record.listing) {
+      assert.match(site.listing,/^https:\/\//)
+      assert.ok(!site.website && !services.some(s=>s.listed))
+      assert.equal(evidence(site,services),'license')
+      if (record.hours) assert.match(site.hours,/directory hours, confirm first/)
+      if (record.listingPhone) assert.match(site.serviceNotes,/Phone from business directory/)
+    }
     if(record.directory || record.osm) {
       assert.ok(!services.some(s=>s.listed))
       assert.equal(site.serviceNotes.includes('Phone from Overture'),!!record.directoryPhone)

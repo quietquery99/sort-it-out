@@ -106,6 +106,8 @@ Batch 6 matched 25 additional operator listings, including six with item-specifi
 
 Batch 7 matched 31 more operator listings, with item-specific evidence at 12. Five National Rarities listings were three-day buying events that ended in August, November or December 2026. Their host stores are separate businesses. These events and the closed Mikey’s Hook Up branch in Williamsburg remain in the source sheet for audit and are excluded from the public results.
 
+Batch 8 adds five operator records and 70 separately attributed directory schedules. Directory hours are provisional, and directory listings cannot establish acceptance or promote a shop in the results. Four directory phone numbers fill blank contacts. The [license reference](https://www.nybizdb.com/company/seapod-capital-group-llc-3969226/) connects the short alias NY at 439 Crescent Street with Seapod Capital Group, matching the [operator listing](https://seapodpawnbrokers.com/).
+
 ## Monthly waste by district
 
 [`waste.generated.json`](src/data/waste.generated.json) holds 24 months of totals for 59 NYC districts and a breakdown of the latest month's curbside collection across trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board report and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.

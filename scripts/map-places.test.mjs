@@ -301,7 +301,7 @@ test('Other waste remains in the guide but is absent from the map filters', () =
 test('former Other waste topics merge into one subcategory per destination without losing branches', () => {
   const household = map.filterMap(rows, { section: 'Household goods' })
   const special = map.filterMap(rows, { section: 'Special waste' })
-  assert.equal(household.results.length, 1464)
+  assert.equal(household.results.length, 1465)
   assert.equal(special.results.length, 450)
   for (const [topic, total] of [
     ['Bicycles', 74], ['Books & media', 193], ['Household furniture', 172],
@@ -709,7 +709,7 @@ test('secondhand intake ranking uses item evidence for the selected service, not
   const shops = query({ method: 'give', place: 'secondhand' })
   const listed = shops.filter(map.hasListedIntake)
   assert.equal(listed.filter(r=>!r.site.reviewSource).length, 61)
-  assert.equal(listed.filter(r=>r.site.reviewSource).length, 133)
+  assert.equal(listed.filter(r=>r.site.reviewSource).length, 134)
   const ranked = map.prioritizeIntake(shops)
   assert.deepEqual(ranked.slice(0, listed.length).map(r => r.key), listed.map(r => r.key))
   assert.equal(ranked.length, shops.length)

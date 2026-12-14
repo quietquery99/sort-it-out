@@ -139,6 +139,7 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
   }
   for (const record of services.flatMap(s => s.records || [])) links.set(...sourceLink(record))
   if (site.evidenceLevel && site.sources?.[0]) links.set(site.sources[0], 'Listing source')
+  if (site.listing) links.set(site.listing, 'Business directory')
   if (site.reviewSource) links.set(site.reviewSource, site.website ? 'Branch listing' : 'NYS DMV registration')
   if (site.hoursSource) links.set(site.hoursSource, site.hoursSource.startsWith('https://www.openstreetmap.org/') ? 'Hours · © OpenStreetMap contributors' : 'Host store hours')
   if (site.directoryId) {
