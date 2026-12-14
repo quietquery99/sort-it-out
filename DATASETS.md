@@ -108,6 +108,10 @@ Batch 7 matched 31 more operator listings, with item-specific evidence at 12. Fi
 
 Batch 8 adds five operator records and 70 separately attributed directory schedules. Directory hours are provisional, and directory listings cannot establish acceptance or promote a shop in the results. Four directory phone numbers fill blank contacts. The [license reference](https://www.nybizdb.com/company/seapod-capital-group-llc-3969226/) connects the short alias NY at 439 Crescent Street with Seapod Capital Group, matching the [operator listing](https://seapodpawnbrokers.com/).
 
+Batch 9 links three operator pages and 112 more public directory listings. A missing or conflicting schedule is left blank. Directory links describe the business, with no upgrade to item-specific acceptance.
+
+Across the 792 Brooklyn records reviewed on December 14, 2026, batches 5–9 added or corrected 276 records. There are 34 with published item services, 54 that require contact, 182 with directory information only, five ended buying events and one closed shop. Of the 140 schedule notes, 73 are directory schedules. Fifteen previously missing phone numbers were added. The other 516 lack a sufficiently reliable match for new service information and remain unchanged. No calls were made. A business license or a directory entry alone does not establish public intake.
+
 ## Monthly waste by district
 
 [`waste.generated.json`](src/data/waste.generated.json) holds 24 months of totals for 59 NYC districts and a breakdown of the latest month's curbside collection across trash, paper, metal/glass/plastic and organics, in tons. "Your district in numbers", the community board report and `/api/brief` read it. DSNY's district number becomes the CDTA code, so Brooklyn district `01` becomes `BK01`.
