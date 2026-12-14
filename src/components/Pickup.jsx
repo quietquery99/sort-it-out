@@ -42,6 +42,15 @@ function BlockPicker({ point, choices, onPoint, polygons, areaId, draft }) {
 function AreaSelector({ compact, children, onPage }) {
   const { areaId, setAreaId, theme } = useContext(AreaContext)
   const rules = useRef(null)
+  const [mapOpen, setMapOpen] = useState(false)
+  const [small, setSmall] = useState(() => window.matchMedia('(max-width:980px)').matches)
+  useEffect(() => {
+    const media = window.matchMedia('(max-width:980px)')
+    const update = () => setSmall(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+  const showMap = !small || compact || mapOpen
   const [expanded, setExpanded] = useState(!compact)
   const [draft, setDraft] = useState({})
   const [address, setAddress] = useState('')
@@ -60,12 +69,12 @@ function AreaSelector({ compact, children, onPage }) {
   }
   useEffect(() => () => cancel(), [])
   useEffect(() => {
-    if (!expanded) return
+    if (!expanded || !showMap) return
     let active = true
     loadAreas().then(rows => { if (active) setPolygons(rows) })
       .catch(() => { if (active) setMessage('The area map is unavailable. Choose your borough, district and collection area.') })
     return () => { active = false }
-  }, [expanded])
+  }, [expanded, showMap])
 
   function change(next, id = '') {
     cancel()
@@ -146,11 +155,14 @@ function AreaSelector({ compact, children, onPage }) {
       </div>
       <small className="muted">NYC Planning GeoSearch · Leave out your apartment number.</small>
       <div role="status" className="pickup-message">{message}</div>
-      <MapContainer center={[40.711, -73.95]} zoom={10} className="pickup-map" scrollWheelZoom={false}>
+      {small && !compact && <button type="button" className="btn" aria-expanded={showMap} onClick={() => setMapOpen(!mapOpen)}>
+        <MapPin size={17}/>{showMap ? 'Hide map' : 'Choose on map'}
+      </button>}
+      {showMap && <><MapContainer center={[40.711, -73.95]} zoom={10} className="pickup-map" scrollWheelZoom={false}>
         <BasemapTiles theme={theme} />
         <BlockPicker point={point} choices={choices} onPoint={choose} polygons={polygons} areaId={areaId} draft={draft} />
       </MapContainer>
-      <small className="muted">Or zoom in and select your building on the map, away from the street line.</small>
+      <small className="muted">Or zoom in and select your building on the map, away from the street line.</small></>}
     </div>}
     <div className="pickup-results">
       <div className="schedule-title">

@@ -52,4 +52,4 @@ The [public directory](src/data/mapPlaces.js) combines 1,781 guide listings with
 
 ## Suggestions
 
-[Suggest a place](https://sort-it-out.sort-it-out.workers.dev/?map=all) saves pending submissions in [Cloudflare D1](schema.sql). Only reviewed, published changes enter the public directory. The [311 draft tool](src/components/Report.jsx) lets residents copy their text to NYC311. It does not file a request.
+[Suggest a place](https://sort-it-out.sort-it-out.workers.dev/?map=all) saves pending submissions in [Cloudflare D1](schema.sql). Only reviewed, published changes enter the public directory. The [311 draft tool](src/components/Report.jsx) lets residents copy their text to [NYC311](https://portal.311.nyc.gov/). It does not file a request.

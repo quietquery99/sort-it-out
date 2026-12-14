@@ -1,3 +1,4 @@
+import DataSources from './DataSources'
 import { useState } from 'react'
 import { X } from 'lucide-react'
 
@@ -31,6 +32,7 @@ export default function SuggestForm({ onClose }) {
           <button className="xbtn" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
         <div className="body">
+          <DataSources page="suggest" />
           <p className="muted small" style={{ margin: 0 }}>Nothing appears on the public map until staff verify it.</p>
           <label className="field">What is it?
             <select className="input" value={form.kind} onChange={set('kind')}>

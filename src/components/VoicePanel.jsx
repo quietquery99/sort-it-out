@@ -1,3 +1,4 @@
+import DataSources from './DataSources'
 import { useCondition } from './Condition'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Ban, Camera, ChevronRight, Image as ImageIcon, Mic, Square, Volume2, VolumeX, Send, X } from 'lucide-react'
@@ -184,6 +185,7 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
     <aside className="vp" lang={lang} aria-label="Sorty">
       <div className="vp-head">
         <SortyArt size={34} /><b>Sorty</b><span className="sp" />
+        <DataSources page="sorty" compact />
         <button className="xbtn" onClick={() => { player.stop(); muted.current = speakOn; setSpeakOn(!speakOn) }} aria-pressed={speakOn} aria-label={speakOn ? ui.mute : ui.unmute}>
           {speakOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
         </button>

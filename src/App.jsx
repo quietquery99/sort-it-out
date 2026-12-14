@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTheme } from './hooks/useTheme'
+import DataSources from './components/DataSources'
 import Nav from './components/Nav'
 import CoatDriveBanner from './components/CoatDriveBanner'
 import Home from './components/Home'
@@ -182,9 +183,13 @@ export default function App() {
   return (
     <>
       {/* Guide and lookup pages belong to Disposal, so keep that tab highlighted while it's open. */}
-      <Nav prepareMap={prepareMap} tab={tab === 'guide' || tab === 'lookup' ? 'sort' : tab} sub={learnPage} onTab={go} theme={theme} onToggleTheme={toggleTheme} />
-      <PickupProvider theme={theme}><main className={tab === 'map' || tab === 'events' || (tab === 'learn' && learnPage !== 'quiz') ? 'tool-screen' : ''}>
-        {tab !== 'boards' && <CoatDriveBanner onMap={() => openMap('coat')} />}
+      <Nav prepareMap={prepareMap} tab={tab === 'guide' || tab === 'lookup' ? 'sort' : tab} sub={learnPage} onTab={go} theme={theme} onToggleTheme={toggleTheme}>
+        <DataSources page={tab === 'learn' ? learnPage : tab} />
+        {tab !== 'home' && <CoatDriveBanner compact onMap={() => openMap('coat')} />}
+        {tab !== 'home' && !voice && <Sorty onClick={() => setVoice(true)} />}
+      </Nav>
+      <PickupProvider theme={theme}><main data-page={tab === 'learn' ? learnPage : tab} className={['map','events','learn'].includes(tab) ? 'tool-screen' : ''}>
+        {tab === 'home' && <CoatDriveBanner onMap={() => openMap('coat')} />}
         {tab === 'home' && <Home prepareMap={prepareMap} onLookup={lookup} onTab={go} onSorty={() => setVoice(true)} />}
         <Suspense fallback={<p role="status">{tab === 'map' ? 'Loading locations…' : 'Loading…'}</p>}>
         {tab === 'sort' && (!guideEntry.item || itemIds.has(guideEntry.item)
@@ -204,7 +209,6 @@ export default function App() {
       </main></PickupProvider>
 
       {voice && <Suspense fallback={null}><VoicePanel onClose={() => setVoice(false)} onOpenItem={openItem} onMap={openMap} /></Suspense>}
-      {tab !== 'home' && !voice && <Sorty onClick={() => setVoice(true)} />}
     </>
   )
 }

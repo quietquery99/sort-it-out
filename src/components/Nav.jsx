@@ -4,7 +4,7 @@ import { TABS } from '../data/tabs'
 
 // Centered pill menu on computers; bottom bar with "More" on phones.
 // Tabs with `sub` pages (e.g. Learn) open a drop-down on computers and list their pages in "More" on phones.
-export default function Nav({ prepareMap, tab, sub, onTab, theme, onToggleTheme }) {
+export default function Nav({ prepareMap, tab, sub, onTab, theme, onToggleTheme, children }) {
   const [more, setMore] = useState(false)
   const [drop, setDrop] = useState(null) // id of the tab whose drop-down is open
   const dropRef = useRef(null)
@@ -34,7 +34,7 @@ export default function Nav({ prepareMap, tab, sub, onTab, theme, onToggleTheme 
           {TABS.map(({ id, label, Icon, sub: pages }) => pages ? (
             <div key={id} className="tab-drop" ref={drop === id ? dropRef : undefined}>
               <button className={'tab' + (tab === id ? ' on' : '')} onClick={() => setDrop(d => d === id ? null : id)}
-                aria-haspopup="menu" aria-expanded={drop === id} aria-current={tab === id ? 'page' : undefined} title={label}>
+                aria-haspopup="menu" aria-expanded={drop === id} aria-current={tab === id ? 'page' : undefined} aria-label={label} title={label}>
                 <Icon size={17} aria-hidden="true" /><span className="lbl">{label}</span>
                 <ChevronDown size={14} className={'chev' + (drop === id ? ' open' : '')} aria-hidden="true" />
               </button>
@@ -49,17 +49,20 @@ export default function Nav({ prepareMap, tab, sub, onTab, theme, onToggleTheme 
               )}
             </div>
           ) : (
-            <button key={id} className={'tab' + (tab === id ? ' on' : '')} onFocus={id === 'map' ? prepareMap : undefined} onMouseEnter={id === 'map' ? prepareMap : undefined} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} title={label}>
+            <button key={id} className={'tab' + (tab === id ? ' on' : '')} onFocus={id === 'map' ? prepareMap : undefined} onMouseEnter={id === 'map' ? prepareMap : undefined} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined} aria-label={label} title={label}>
               <Icon size={17} aria-hidden="true" /><span className="lbl">{label}</span>
             </button>
           ))}
         </nav>
 
+        <div className="nav-tools">
+        {children}
         <button className="theme-switch" onClick={onToggleTheme} role="switch" aria-checked={theme === 'dark'} aria-label="Dark mode">
           <span className="knob" />
           <Sun size={15} className="s" aria-hidden="true" />
           <Moon size={15} className="m" aria-hidden="true" />
         </button>
+        </div>
       </header>
 
       <nav className="tabs-mobile" aria-label="Main">

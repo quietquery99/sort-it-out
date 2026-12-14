@@ -15,13 +15,13 @@ export default function Learn({ page = 'district', onPage }) {
     <Pickup onPage={onPage} />
   </section>
   return (
-    <section>
-      <span className="muted small">Learn</span>
+    <section className="quiz-page">
+      <header className="learn-heading">
       <h1 className="page-h">How well do you know your trash?</h1>
       <p className="muted">Six quick questions. Choose one listed option. Other routes may also apply.</p>
+      </header>
       <Suspense fallback="Loading quiz…"><Quiz /></Suspense>
       <div className="learn-more">
-        <span className="muted small">More in Learn</span>
         <div className="learn-links">
           <button className="btn" onClick={() => onPage('district')}>Your district in numbers</button>
           <button className="btn" onClick={() => onPage('pickup')}>Pick Up Times</button>

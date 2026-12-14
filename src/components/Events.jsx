@@ -1,7 +1,7 @@
 import { happensOn, nextOccurrence } from '../lib/calendarDates'
 import { useMemo, useState } from 'react'
 import { eventReminder, saveCalendar } from '../lib/reminders'
-import { Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check } from 'lucide-react'
+import { SlidersHorizontal, Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check } from 'lucide-react'
 import { SITES } from '../data/sites'
 import { LAYERS } from '../data/layers'
 import { datedEvents, safeEvents, eventNames } from '../data/eventCalendar'
@@ -53,6 +53,8 @@ function EventReminder({ event, day, today, now }) {
 
 export default function Events() {
   const today = nyToday()
+  const [panel, setPanel] = useState('')
+  const toggle = id => setPanel(prev => prev === id ? '' : id)
   const [type, setType] = useState('')
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))   // first day of the month shown
   const [day, setDay] = useState(key(today))   // the date picked
@@ -126,7 +128,16 @@ export default function Events() {
         <p className="muted">Times are local to NYC. Check the organizer’s page before you go.</p>
       </header>
       <div className="cal-layout">
-      <div className="filter-panel">
+      <div className="filter-panel" data-panel={panel}>
+        <div className="event-toggles">
+          <button className={'btn'+(panel==='filters'?' primary':'')} aria-expanded={panel==='filters'} aria-controls="event-filters" onClick={()=>toggle('filters')}>
+            <SlidersHorizontal size={16}/> Filters{(type || borough || nta || zip) && ' ('+[type,borough,nta,zip].filter(Boolean).length+')'}
+          </button>
+          <button className={'btn'+(panel==='calendar'?' primary':'')} aria-expanded={panel==='calendar'} aria-controls="event-calendar" onClick={()=>toggle('calendar')}>
+            <CalendarDays size={16}/> Calendar
+          </button>
+        </div>
+        <div id="event-filters">
         <div className="filter-caption"><strong>Event type</strong></div>
         <div className="cats filter-toggles" role="group" aria-label="Event type">
           {Object.entries(eventNames).map(([id, label]) => {
@@ -163,7 +174,8 @@ export default function Events() {
       <p id="zip-help" className={zipError ? 'warn small' : 'muted small'} role="status">
         {zipError || (home && 'Closest first. Only mapped locations are shown.')}
       </p>
-      <div className="cal">
+      </div>
+      <div className="cal" id="event-calendar">
         <div className="cal-head">
           <button className="btn" onClick={() => step(-1)} aria-label="Previous month"><ChevronLeft size={18} /></button>
           <h2>{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2>
@@ -172,7 +184,7 @@ export default function Events() {
         <div className="cal-grid">
           {WEEKDAYS.map(w => <span key={w} className="cal-wd">{w}</span>)}
           {cells.map((c, i) => !c ? <span key={i} /> : (
-            <button key={c.k} onClick={() => setDay(c.k)} aria-pressed={day === c.k}
+            <button key={c.k} onClick={() => { setDay(c.k); setPanel('') }} aria-pressed={day === c.k}
               className={'cal-day' + (c.k === day ? ' on' : '') + (c.k === key(today) ? ' today' : '') + (c.k < key(today) ? ' past' : '')}
               aria-label={`${c.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}: ${c.n} event${c.n === 1 ? '' : 's'}`}>
               <span>{c.date.getDate()}</span>
@@ -184,6 +196,10 @@ export default function Events() {
 
       </div>
       <div className="cal-list" key={[day,type,borough,nta,zip,radius].join('/')} aria-live="polite" aria-label="Events on the selected day" role="region" tabIndex={0}>
+      {(type || borough || nta || zip) && <div className="event-recap">
+        <span>{[type && eventNames[type], zip ? zip+' · '+radius+' mi' : nta || borough].filter(Boolean).join(' · ')}</span>
+        <button className="linkish" onClick={() => { setType(''); setBorough(''); setNta(''); enterZip('') }}>Clear filters</button>
+      </div>}
       <h2 className="cal-title">{picked.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{day < key(today) && ' · Past'}<span>{list.length} {list.length === 1 ? 'event' : 'events'}</span></h2>
         {type === 'safe' && <div className="safe-dates">
           <p role="status">No upcoming DSNY SAFE dates have been announced. <a href={safeEvents[0].website} target="_blank" rel="noreferrer">Check DSNY for 2027 updates</a>.</p>

@@ -1,3 +1,4 @@
+import DataSources from './DataSources'
 import { useEffect, useMemo, useState } from 'react'
 import { Search, Sparkles, X, MapPin, ExternalLink, BookOpen } from 'lucide-react'
 import { ITEMS, CATEGORIES } from '../data/items'
@@ -128,6 +129,7 @@ export default function Disposal({ initial, initialId, onTab, onMap, onGuide }) 
                 {open.item.link && <a className="btn primary" href={open.item.link.href} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" />{open.item.link.label}</a>}
                 {open.item.layer && <button className="btn primary" onClick={() => onMap(open.item.layer)}><MapPin size={16} aria-hidden="true" />Find nearest drop-off</button>}
                 <a className="btn" href={DSNY} target="_blank" rel="noreferrer">DSNY guide</a>
+                <DataSources page="item" />
               </div>
             </div>
           </div>

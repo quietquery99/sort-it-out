@@ -7,10 +7,11 @@ import './boards.css'
 
 export default function Boards() {
   const [district, select] = useDistrict()
+  const [page, setPage] = useState(1)
   const [author, setAuthor] = useState('')
   const details = useRef(null)
   const waste = districtWaste(district)
-  return <section className="boards">
+  return <section className="boards" data-sheet={page}>
     <div className="board-tools noprint">
       <h1>Community board briefing</h1>
       <select aria-label="Community district" value={district.code} onChange={select}>
@@ -23,6 +24,10 @@ export default function Boards() {
         details.current.scrollTop = 0
       }}><Info size={16}/>Details &amp; Sources</button>
       <button className="btn primary" onClick={() => window.print()}><Printer size={16}/>Print / Save PDF</button>
+    </div>
+    <div className="board-switch noprint" role="group" aria-label="Report page">
+      {['1 · Community', '2 · Collection'].map((label,i) =>
+        <button key={label} className={'btn'+(page===i+1?' primary':'')} aria-pressed={page===i+1} onClick={()=>setPage(i+1)}>{label}</button>)}
     </div>
     <BoardReport district={district} author={author.trim()} w={waste}/>
     <dialog className="board-details noprint" ref={details} aria-labelledby="board-details-title">

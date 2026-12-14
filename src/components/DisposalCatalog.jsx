@@ -1,3 +1,4 @@
+import DataSources from './DataSources'
 import { useCondition } from './Condition'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ExternalLink, MapPin, Search, X, SlidersHorizontal, Check, LayoutGrid, List, ChevronRight } from 'lucide-react'
@@ -91,6 +92,7 @@ function ItemDetail({ item: open, onBackToMap, method, onClose, autoFocus, onMap
         <button className="x" onClick={onClose} aria-label="Close" ref={button => autoFocus && button?.focus()}><X size={18} /></button>
       </header>
       <div className="body" style={{ '--item-color': color }}>
+        <DataSources page="item" />
         {onBackToMap && <MapReturn onBack={onBackToMap} />}
         {open.material && <p className="muted small">DSNY material classification: {open.material}</p>}
         {condition}
@@ -118,16 +120,28 @@ export default function DisposalCatalog({ onBackToMap, saved, initialId, initial
   const [category, setCategory] = useState(saved?.category ?? itemsById.get(initialId)?.category ?? '')
   const [subcategory, setSubcategory] = useState(saved?.subcategory ?? itemsById.get(initialId)?.subcategory ?? '')
   const [open, setOpen] = useState(() => itemsById.get(initialId) || null)
+  const [expanded, setExpanded] = useState(false)
+  const toggle = useRef(null)
   const detail = useRef(null)
-  useEffect(() => {
-    if (!initialId || !detail.current || getComputedStyle(detail.current).position === 'fixed') return
-    detail.current.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }, [initialId])
+  const results = useRef(null)
+  const list = useRef(null)
   const [method, setMethod] = useState(initialMethod || '')
+  const active = [[category, () => filterCategory('')], [subcategory, () => setSubcategory('')], [methodLabels.get(method), () => filterMethod('')]].filter(([name]) => name)
   const [sort, setSort] = useState(saved?.sort || 'subcategory')
   const [busy, setBusy] = useState(false)
   const [layout, setLayout] = useState(saved?.layout || 'list')   // 'list' or 'tiles' (the switch above the items)
   const [message, setMessage] = useState('')
+  function collapse() {
+    setExpanded(false)
+    toggle.current.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    for (const panel of [list.current, results.current]) if (panel) panel.scrollTop = 0
+  }, [q, method, category, subcategory, sort, layout])
+  useEffect(() => {
+    if (!initialId || !detail.current || getComputedStyle(detail.current).position === 'fixed') return
+    list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }, [initialId])
   // A browser history entry keeps the search private to this tab, including on reload.
   useEffect(() => {
     onChange({ item: open?.id, method, query: q, category, subcategory, sort, layout })
@@ -196,45 +210,23 @@ export default function DisposalCatalog({ onBackToMap, saved, initialId, initial
   }
 
   return (
-    <section className="disposal-page">
+    <section className="disposal-page" onKeyDown={e => { if (e.key === 'Escape' && expanded) collapse() }}>
       <BackToTop />
+      <div className="guide-rail">
       {onBackToMap && !open && <MapReturn onBack={onBackToMap} />}
       <h1 className="page-h">Where does it go?</h1>
-      <p className="muted">Find out what you can do with an item, how to prepare it, and where to take it.</p>
       <div className="search-tools layout-switch guide-toolbar">
         <form className="dsearch" role="search" onSubmit={ask} aria-busy={busy}>
           <Search size={20} aria-hidden="true" />
           <input type="search" value={q} onChange={event => { setQ(event.target.value); close(); setMessage('') }}
             placeholder="Search items" aria-label="Search items" />
         </form>
-        <div className="guide-views" role="group" aria-label="Show items as">
-          <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => switchLayout('list')}><List size={16} aria-hidden="true" />List</button>
-          <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => switchLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
-        </div>
-        <div className="guide-sort">
-          <div className="guide-order" role="group" aria-label="Sort by">
-            <span>Sort by</span>
-            <button className={'chip' + (sort === 'subcategory' ? ' on' : '')}
-              aria-pressed={sort === 'subcategory'} onClick={() => setSort('subcategory')}>Subcategory <span className="sort-direction">A–Z</span></button>
-            <button className={'chip' + (sort === 'item' ? ' on' : '')}
-              aria-pressed={sort === 'item'} onClick={() => setSort('item')}>Item name <span className="sort-direction">A–Z</span></button>
-          </div>
-          <select className="minput guide-subcategory" aria-label="Choose subcategory" value={subcategory}
-            onChange={event => { setSubcategory(event.target.value); setMessage(''); close() }}>
-            <option value="">{subcategory ? 'All subcategories' : 'Choose subcategory'}</option>
-            {subcategories.map(([parent, groups]) => {
-              const options = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'en')).map(name => {
-                const count = counts.get(parent)?.get(name)?.length || 0
-                if (!count && name !== subcategory) return null
-                return <option key={name} value={name}>{name === subcategory ? name : `${name} (${count})`}</option>
-              })
-              if (category) return options
-              return options.some(Boolean) && <optgroup key={parent} label={parent}>{options}</optgroup>
-            })}
-          </select>
-        </div>
+        <button ref={toggle} className="btn guide-toggle" aria-expanded={expanded} aria-controls="guide-filters"
+          onClick={() => setExpanded(!expanded)}><SlidersHorizontal size={16} /> Filters{active.length > 0 && ' (' + active.length + ')'}</button>
       </div>
-      <div className="filter-panel">
+      {!expanded && active.length > 0 && <div className="guide-recap">{active.map(([value, remove]) =>
+        <button key={value} className="chip" onClick={remove}>{value}<X size={14} /></button>)}</div>}
+      <div id="guide-filters" className={'filter-panel' + (expanded ? ' expanded' : '')}>
         <div className="filter-caption">
           <strong><SlidersHorizontal size={17} className="filter-icon" aria-hidden="true" />Filter by category</strong>
         </div>
@@ -253,6 +245,21 @@ export default function DisposalCatalog({ onBackToMap, saved, initialId, initial
             )
           })}
         </div>
+        <div className="guide-sort">
+          <select className="minput guide-subcategory" aria-label="Choose subcategory" value={subcategory}
+            onChange={event => { setSubcategory(event.target.value); setMessage(''); close() }}>
+            <option value="">{subcategory ? 'All subcategories' : 'Choose subcategory'}</option>
+            {subcategories.map(([parent, groups]) => {
+              const options = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'en')).map(name => {
+                const count = counts.get(parent)?.get(name)?.length || 0
+                if (!count && name !== subcategory) return null
+                return <option key={name} value={name}>{name === subcategory ? name : `${name} (${count})`}</option>
+              })
+              if (category) return options
+              return options.some(Boolean) && <optgroup key={parent} label={parent}>{options}</optgroup>
+            })}
+          </select>
+        </div>
         <div className="filter-caption filter-sub"><strong>What would you like to do?</strong><span>Counts show items with guidance.</span></div>
         <div className="cats disposal-filters filter-toggles" role="group" aria-label="Filter by method">
           <button className={'chip' + (!method ? ' on' : '')} aria-pressed={!method} onClick={() => filterMethod('')}>{method ? <LayoutGrid className="filter-icon" aria-hidden="true" /> : <Check className="filter-icon" aria-hidden="true" />}All methods</button>
@@ -265,11 +272,33 @@ export default function DisposalCatalog({ onBackToMap, saved, initialId, initial
             </button>
           })}
         </div>
+        <button className="btn primary guide-toggle" onClick={collapse}>Show {visible.length} {visible.length === 1 ? 'item' : 'items'}</button>
+      </div>
+      </div>
+      <div className="guide-results" ref={results}>
+      <div className="layout-switch guide-toolbar">
+        <div className="guide-views" role="group" aria-label="Show items as">
+          <button className={'chip' + (layout === 'list' ? ' on' : '')} aria-pressed={layout === 'list'} onClick={() => switchLayout('list')}><List size={16} aria-hidden="true" />List</button>
+          <button className={'chip' + (layout === 'tiles' ? ' on' : '')} aria-pressed={layout === 'tiles'} onClick={() => switchLayout('tiles')}><LayoutGrid size={16} aria-hidden="true" />Tiles</button>
+        </div>
+        <div className="guide-sort">
+          <div className="guide-order" role="group" aria-label="Sort by">
+            <span>Sort by</span>
+            <button className={'chip' + (sort === 'subcategory' ? ' on' : '')}
+              aria-pressed={sort === 'subcategory'} onClick={() => setSort('subcategory')}>Subcategory <span className="sort-direction">A–Z</span></button>
+            <button className={'chip' + (sort === 'item' ? ' on' : '')}
+              aria-pressed={sort === 'item'} onClick={() => setSort('item')}>Item name <span className="sort-direction">A–Z</span></button>
+          </div>
+          <select className="minput compact-sort" aria-label="Sort by" value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="subcategory">Subcategory A–Z</option>
+            <option value="item">Item name A–Z</option>
+          </select>
+        </div>
       </div>
       {(busy || message) && <p className="note" role="status">{busy ? 'Searching…' : message}</p>}
       {layout === 'list' && (
         <div className={'disposal-split' + (open ? ' has-open' : '')}>
-        <ul className="disposal-list">
+        <ul ref={list} className="disposal-list">
           {visible.map(item => {
             const [color, Icon] = categoryStyles[item.category] || categoryStyles['Other waste']
             return (
@@ -304,6 +333,7 @@ export default function DisposalCatalog({ onBackToMap, saved, initialId, initial
         })}
       </div>}
       {!visible.length && <p className="muted">No items match. <a href={officialGuide} target="_blank" rel="noreferrer">View the official DSNY guide</a>.</p>}
+      </div>
       {/* Tiles: details open as a pop-up. (In list view they show in the side panel above.) */}
       {open && layout === 'tiles' && (
         <div className="overlay" onClick={close}>

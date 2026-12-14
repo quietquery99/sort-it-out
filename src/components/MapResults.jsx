@@ -246,13 +246,13 @@ function PlaceRow({ row, miles, selected, onClick }) {
   </button>
 }
 
-export default function MapResults({ rows, programs, position, theme, date, onOpenItem, fromGuide }) {
+export default function MapResults({ toolbar, panel, rows, programs, position, theme, date, onOpenItem, fromGuide }) {
+  const [listOpen, setListOpen] = useState(false)
   const [limit, setLimit] = useState(batch)
   const [selection, setSelection] = useState(null)
   const select = useCallback((row, group) => setSelection(row ? { row, group } : null), [])
   const selected = selection?.row
   const list = useRef(null)
-  const box = useRef(null)
   const focus = selected && rows.includes(selected) ? selected : null
   const locations = useMemo(() => rows.filter(row => row.mapped), [rows])
   const groups = useMemo(() => {
@@ -277,27 +277,24 @@ export default function MapResults({ rows, programs, position, theme, date, onOp
     setLimit(batch)
     select(null)
   }, [ranked])
-  useEffect(() => {
-    if (!focus) return
-    const rect = box.current.getBoundingClientRect()
-    if (rect.bottom > window.innerHeight || rect.top < 0) box.current.scrollIntoView({ block: 'center' })
-  }, [focus])
-  return <div className="mapgrid" onKeyDown={e => { if (e.key === 'Escape') select(null) }}>
-    <div className="map-count-bar">
+  return <div className={'mapgrid' + (listOpen && !focus ? ' list-open' : '')} onKeyDown={e => { if (e.key === 'Escape') select(null) }}>
+    {toolbar}
+    {panel}
+    <div className="map-count-bar" hidden={!!panel}>
       <p className="mcount" role="status"><b>{count(rows.length)} {rows.length === 1 ? 'listing' : 'listings'}</b>
         {rows.length !== locations.length && ' · ' + count(locations.length) + ' mapped'}
         {position && ' · closest first'}</p>
-      <button className="map-mobile linkish" onClick={() => {
-        list.current.focus({ preventScroll: true })
-        list.current.scrollIntoView({ block: 'center' })
-      }}>View list</button>
+      <button className="map-mobile linkish" aria-expanded={listOpen && !focus} aria-controls="location-list" onClick={() => {
+        setListOpen(!listOpen || !!focus)
+        select(null)
+      }}>{listOpen && !focus ? 'View map' : 'View list'}</button>
     </div>
-    <div className="mlist" tabIndex={-1} ref={list} aria-label="Location list">
+    <div className="mlist" id="location-list" hidden={!!panel} tabIndex={-1} ref={list} aria-label="Location list">
       {!rows.length && <p className="muted pad">No matches. Try another category or clear the filters.</p>}
-      {ranked.slice(0, limit).map(({ row, miles }) => <PlaceRow key={row.key} row={row} miles={miles} selected={focus === row} onClick={() => select(row)} />)}
+      {ranked.slice(0, limit).map(({ row, miles }) => <PlaceRow key={row.key} row={row} miles={miles} selected={focus === row} onClick={() => { setListOpen(false); select(row) }} />)}
       {ranked.length > limit && <button className="btn" onClick={() => setLimit(n => n + batch)}>Show more places</button>}
     </div>
-    <div className="shop-map" ref={box}>
+    <div className="shop-map">
       <MapContainer center={[40.7, -73.95]} zoom={11} zoomSnap={0.5} maxZoom={19} className="mapbox" preferCanvas>
         <BasemapTiles theme={theme} />
         <PlacePins groups={groups} position={position} focus={focus} select={select} />

@@ -59,7 +59,6 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   function closeFilters() {
     setExpanded(false)
     trigger.current.focus({ preventScroll: true })
-    trigger.current.scrollIntoView({ block: 'center' })
   }
   const [guide, setGuide] = useState(selection)
   const [filters, setFilters] = useState(() => {
@@ -131,15 +130,30 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
     const nextFamily = family === 'Secondhand shops' ? '' : family
     change({ method: id, family: nextFamily, category: '', topic, material: '' })
   }
-  return <>
+  const toolbar = <div className="map-controls">
+    <h1 className="page-h">Find a place</h1>
     <div className={'bar2 search-tools map-search' + (expanded ? ' expanded' : '')}>
       <label className="dsearch"><Search size={20} aria-hidden="true" />
         <input type="search" value={query} onChange={e => change({ query: e.target.value })} placeholder="Search places, items or ZIP" aria-label="Search places" />
       </label>
-      <button type="button" ref={trigger} className={'map-mobile btn filter-switch' + (expanded ? ' primary' : '')}
-        aria-expanded={expanded} aria-controls={guide ? 'place-filters borough-filter' : 'place-filters borough-filter source-filter'} onClick={() => setExpanded(!expanded)}>
+      <button type="button" ref={trigger} className={'btn filter-switch' + (expanded ? ' primary' : '')}
+        aria-expanded={expanded} aria-controls={expanded ? 'place-filters' : undefined} onClick={() => setExpanded(!expanded)}>
         <SlidersHorizontal size={16} />Filters{active.length > 0 && ' (' + active.length + ')'}
       </button>
+      <button className={'btn near-me' + (distance.position ? ' primary' : '')} aria-pressed={!!distance.position}
+        disabled={distance.pending} onClick={distance.position ? distance.clear : distance.request}><LocateFixed size={16} />Near me</button>
+      <button className="btn primary map-suggest" aria-label="Suggest a place" onClick={() => setForm(true)}><Plus size={16} /><span>Suggest<span className="map-suggest-more"> a place</span></span></button>
+    </div>
+    {distance.message && <p className="muted small" role="status">{distance.message}</p>}
+    {!expanded && narrowed && <div className="map-mobile filter-recap">
+      <span title={active.join(' · ')}>{active.join(' · ') || (distance.position ? 'Closest first' : 'Search results')}</span>
+      <button className="linkish" onClick={reset}>Clear filters</button>
+    </div>}
+    {condition}
+  </div>
+  const panel = expanded && <div id="place-filters" className={'filter-panel map-filters' + (giving ? ' map-giving' : '') + (expanded ? ' expanded' : '')}
+      onKeyDown={e => { if (expanded && e.key === 'Escape') closeFilters() }}>
+      <div className="map-origin">
       <select className="minput" id="borough-filter" aria-label="Borough" value={borough} onChange={e => change({ borough: e.target.value })}>
         <option value="">All boroughs</option>
         {boroughs.map(label => <option key={label}>{label}</option>)}
@@ -151,18 +165,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
         {Object.entries(datasets).filter(([key]) => menu.origins.has(key) || source === key).map(([key, name]) =>
           <option value={key} key={key}>{name} ({count(menu.origins.get(key))})</option>)}
       </select>}
-      <button className={'btn near-me' + (distance.position ? ' primary' : '')} aria-pressed={!!distance.position}
-        disabled={distance.pending} onClick={distance.position ? distance.clear : distance.request}><LocateFixed size={16} />Near me</button>
-      <button className="btn primary map-suggest" aria-label="Suggest a place" onClick={() => setForm(true)}><Plus size={16} /><span>Suggest<span className="map-suggest-more"> a place</span></span></button>
-    </div>
-    {distance.message && <p className="muted small" role="status">{distance.message}</p>}
-    {!expanded && narrowed && <div className="map-mobile filter-recap">
-      <span>{active.join(' · ') || (distance.position ? 'Closest first' : 'Search results')}</span>
-      <button className="linkish" onClick={reset}>Clear filters</button>
-    </div>}
-    {condition}
-    <div id="place-filters" className={'filter-panel map-filters' + (giving ? ' map-giving' : '') + (expanded ? ' expanded' : '')}
-      onKeyDown={e => { if (expanded && e.key === 'Escape') closeFilters() }}>
+      </div>
       <div className="filter-caption">
         <strong>What would you like to do?</strong>
         {narrowed && <button className="linkish" onClick={reset}>Clear filters</button>}
@@ -248,13 +251,14 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
         <strong>{linked.join(' · ')}</strong>
         <button className="linkish" onClick={() => change({ method, category: '', material: '', family: '', topic: '' })}>Clear linked filter</button>
       </div>}
-      <button className="map-mobile btn primary show-locations" onClick={closeFilters}>Show {count(results.length)} {results.length === 1 ? 'listing' : 'listings'}</button>
-    </div>
-    <MapResults rows={results} programs={programs} position={distance.position} theme={theme} date={data.date} onOpenItem={onOpenItem} fromGuide={Boolean(guide)} />
-    <p className="muted small map-credit">
+      <p className="muted small map-credit">
       {data.date && <>Shop listings · {data.date} · NYC DCWP, donateNYC and <a href={data.license} target="_blank" rel="noreferrer">{data.attribution}</a>. </>}
       Confirm services and hours before visiting. Distances are straight-line.
-    </p>
+      </p>
+      <button className="btn primary show-locations" onClick={closeFilters}>Show {count(results.length)} {results.length === 1 ? 'listing' : 'listings'}</button>
+    </div>
+  return <>
+    <MapResults toolbar={toolbar} panel={panel} rows={results} programs={programs} position={distance.position} theme={theme} date={data.date} onOpenItem={onOpenItem} fromGuide={Boolean(guide)} />
     {form && <SuggestForm onClose={() => setForm(false)} />}
   </>
 }
@@ -282,7 +286,6 @@ export default function MapView({ presetLayer, presetShops, presetFilter, preset
     return () => { active = false }
   }, [attempt])
   return <section className="map-page shop-directory">
-    <h1 className="page-h">Find a place</h1>
     {!data ? <p role="status">Loading locations…</p> : <>
       {data.failed && <p role="alert">{data.failed} listings could not be loaded. <button className="btn" onClick={() => setAttempt(n => n + 1)}>Try again</button></p>}
       <FacilityBrowser data={data} theme={theme} initial={initial} selection={selection} onFilter={onFilter} onOpenItem={onOpenItem} />
