@@ -23,6 +23,10 @@ assert.equal(await $('.boards .rep:last-child h2').count(),0)
 assert.equal(await $('.board-months > div').count(),12)
 await p.evaluate(()=>document.fonts.ready)
 await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+const sites = require('../src/data/coverage.generated.json').QN02
+assert.deepEqual(await $('.boards .rep-six b').allTextContents(),
+  [sites['Smart bins'],sites.Compost-sites['Smart bins'],sites.Recycling,sites['Donation or resale'],sites.Repair,sites['Take-back']].map(String))
+assert.equal(await $('.rep-six .t3').evaluateAll(cards=>new Set(cards.map(c=>c.offsetTop)).size),1)
 const [left,right]=await $('.boards .rep').evaluateAll(pages=>pages.map(e=>e.getBoundingClientRect().toJSON()))
 assert.ok(left.top===right.top && left.right<right.left && Math.max(left.bottom,right.bottom)<=960)
 const pdf = await p.pdf({format:'Letter'})
@@ -61,7 +65,7 @@ await $('.item-condition').getByText('Damaged').first().click()
 assert.match(await $('.disposal-rule:visible summary').first().innerText(),/Bulk Collection/i)
 await go('map=all','input[aria-label="Search places"]')
 const input=$('input[aria-label="Search places"]')
-for(const [q,n] of [['syringe','201'],['medication','138'],['laptop repair','11'],['药品回收','138']]){
+for(const [q,n] of [['syringe','201'],['medication','138'],['laptop repair','13'],['药品回收','138']]){
 await input.fill(q)
 await p.getByText(new RegExp('^'+n+' listings')).first().waitFor()
 await check()

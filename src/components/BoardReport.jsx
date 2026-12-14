@@ -16,7 +16,7 @@ function Bars({ rows, unit = '%' }) {
 }
 
 function Figures({ values }) {
-  return <div className={values.length === 4 ? 'rep-four' : 't3row'}>
+  return <div className={values.length === 6 ? 'rep-six' : values.length === 4 ? 'rep-four' : 't3row'}>
     {values.map(([v,label]) => <div key={label} className="t3"><b>{v}</b>{label}</div>)}
   </div>
 }
@@ -70,8 +70,12 @@ export default function BoardReport({ district, author }) {
       </div>
       <p className="rep-note">Monthly tons (rounded) and <a href="https://www.nyc.gov/assets/dsny/downloads/resources/reports/zero-waste-plan/zero-waste-report-2025.pdf">diversion rate</a> · Share collected for recycling or composting. Final recovery may differ.</p>
       <h3>Composting and drop-off <a className="rep-tag real" href="?map=all">Sort It directory</a></h3>
-      <Figures values={[[local['Smart bins'],'smart compost bins'],[local.Compost-local['Smart bins'],'community drop-offs'],[local.Recycling,'recycling locations']]}/>
-      <p>Other listings · {local['Donation or resale']} donation or resale · {local.Repair} repair · {local['Take-back']} take-back. Locations may offer several services. Counts exclude license-only listings, closed sites, programs and locations without a district match.</p>
+      <Figures values={[
+        [local['Smart bins'],'smart compost bins'],[local.Compost-local['Smart bins'],'community drop-offs'],
+        [local.Recycling,'recycling locations'],[local['Donation or resale'],'donation or resale'],
+        [local.Repair,'repair'],[local['Take-back'],'take-back']
+      ]}/>
+      <p className="rep-note">Locations may offer several services. Counts exclude license-only listings, closed sites, programs and locations without a district match.</p>
       <h3>Top 10 sanitation requests <a className="rep-tag real" href={data+'erm2-nwe9'}>311 · {fmt(w.calls)} total</a></h3>
       <Bars rows={w.requests.slice(0,10)} unit=""/>
       <p>Reporting rates vary. Citywide, {fmt(WASTE_SOURCE.unassigned)} requests without a matching community district are excluded.</p>

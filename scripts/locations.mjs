@@ -40,7 +40,10 @@ try {
       join(ids.map(id=>browseMethods.find(m=>m.id===id)?.label||id)),join(sections)||'Unspecified',
       p.serviceNotes || join(ss.flatMap(s=>[s.material,...s.items.map(i=>i.detail)]))||p.accepts||'Contact first',evidenceLabels[status],
       p.reviewSource || links.find(x=>/^https?:/.test(x)) || p.website || fallback[ss[0].datasets[0]],p.confirmationDate || p.checked || p.verified,p.lat,p.lng,district||'',
-      join(ss.flatMap(s=>s.datasets.map(id=>datasets[id])))||'Donation Sites tab',p.closed?'Closed':p.programOnly?'Program':mapped?'Mapped':'Contact only',key])
+      join([...ss.flatMap(s=>s.datasets.map(id=>datasets[id])),
+        p.directoryId && 'Overture Places Nov 2026 (cdla.dev/permissive-2-0/) · GERS '+p.directoryId,
+        p.hoursSource?.startsWith('https://www.openstreetmap.org/') && '© OpenStreetMap contributors · '+p.hoursSource])||'Donation Sites tab',
+      p.closed?'Closed':p.programOnly?'Program':mapped?'Mapped':'Contact only',key])
   }
   if (new Set(rows.map(r=>r.key)).size!==rows.length) throw Error('Duplicate location key')
   writeFileSync('src/data/coverage.generated.json',JSON.stringify(coverage)+'\n')

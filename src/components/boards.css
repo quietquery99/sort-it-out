@@ -21,8 +21,13 @@
 .board-months { display: grid; grid-template-columns: repeat(12, 1fr); border-block: 1px solid #d4e1e0; padding-block: 5px; }
 .board-months > div { display: grid; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
 .board-months span:last-child { color: #066652; }
+.rep-six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.rep-six .t3 { text-wrap: balance; font-variant-numeric: tabular-nums; }
 .boards .board-fit { display: none; }
 @media screen {
+  .boards .rep { container-type: inline-size; }
+  @container (width < 620px) { .rep-six { grid-template-columns: repeat(3, 1fr); } }
+  @container (width < 380px) { .rep-six { grid-template-columns: repeat(2, 1fr); } }
   .boards .noprint { text-align: center; }
   .boards form { margin: 8px auto 12px; max-width: 1120px; text-align: left; }
   .boards .rep { margin-top: 0; min-width: 0; }

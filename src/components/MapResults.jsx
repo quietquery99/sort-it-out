@@ -140,7 +140,11 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
   for (const record of services.flatMap(s => s.records || [])) links.set(...sourceLink(record))
   if (site.evidenceLevel && site.sources?.[0]) links.set(site.sources[0], 'Listing source')
   if (site.reviewSource) links.set(site.reviewSource, site.website ? 'Branch listing' : 'NYS DMV registration')
-  if (site.hoursSource) links.set(site.hoursSource, 'Host store hours')
+  if (site.hoursSource) links.set(site.hoursSource, site.hoursSource.startsWith('https://www.openstreetmap.org/') ? 'Hours · © OpenStreetMap contributors' : 'Host store hours')
+  if (site.directoryId) {
+    links.set('https://explore.overturemaps.org/', 'Look up in Overture Places')
+    links.set('/CDLA-Permissive-2.0.txt', 'Overture data license')
+  }
   if (site.policySource) links.set(site.policySource, 'Service terms')
   const index = group.indexOf(row)
   return <section className="shop-info" aria-label="Location details" aria-live="polite">
@@ -211,6 +215,7 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide }) {
     {site.layer !== 'compost' && !rules.length && !shop && !isDonation && !textileContact && labels.length > 0 && <span>{labels.join(', ')}</span>}
     {(datasetNames.length > 0 || links.size > 0) && <details><summary>Sources</summary>
       {datasetNames.length > 0 && <span>{datasetNames.join(' · ')}</span>}
+      {site.directoryId && <small>Overture Places · Nov 2026 · Search by GERS ID<br/>{site.directoryId}</small>}
       {site.verified && <small>Last verified {site.verified}</small>}
       {site.checked && <small>Source checked · {site.checked}</small>}
       {shop && !site.checked && <small>Shop directory · {date}</small>}

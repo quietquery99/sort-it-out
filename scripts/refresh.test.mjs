@@ -76,7 +76,7 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
   const rows=mapDirectory(shops,data('textiles-directory'))
   const checked=rows.filter(r=>r.site.checked===review.checked)
   assert.equal(checked.length,Object.keys(review.rows).length)
-  assert.equal(checked.filter(r=>r.site.phone).length,1227)
+  assert.equal(checked.filter(r=>r.site.phone).length,1236)
   for(const {site,key,services} of checked){
     const record=review.rows[key]
     assert.equal(site.borough,'Brooklyn')
@@ -86,12 +86,22 @@ test('Brooklyn phone and vehicle licenses never establish intake. Only matched b
     else assert.ok(site.serviceNotes && site.reviewSource.startsWith('https://'))
     assert.ok(evidence(site,services)!=='confirmed')
     assert.ok(!site.serviceNotes?.includes('undefined'))
+    if(record.directory || record.osm) {
+      assert.ok(!services.some(s=>s.listed))
+      assert.equal(site.serviceNotes.includes('Phone from Overture'),!!record.directoryPhone)
+      if (record.directory) assert.match(site.directoryId,/^[a-f0-9-]{36}$/)
+      if (record.osm) {
+        assert.match(site.hours,/community listing/)
+        assert.match(site.hoursSource,/^https:\/\/www\.openstreetmap\.org\//)
+      }
+    }
     if(record.host) assert.match(site.hours,/^Host hours/)
   }
   const laptopRepairs=filterMap(rows,{query:'laptop repair'}).results
-  for(const address of ['1722 KINGS HWY','6908 BAY PARKWAY']){
+  for(const address of ['1722 KINGS HWY','6908 BAY PARKWAY','1402 MYRTLE AVE','8319 3RD AVE']){
     const branch=laptopRepairs.find(r=>r.site.address===address)
-    assert.ok(branch?.site.hours && branch.site.phone)
+    assert.ok(branch?.site.phone && branch.site.website)
+    if(address!=='1402 MYRTLE AVE') assert.ok(branch.site.hours)
     assert.equal(evidence(branch.site,branch.services),'public')
     assert.ok(!filterMap(rows,{method:'repair',section:'Appliances'}).results.some(r=>r.key===branch.key))
   }

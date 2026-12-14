@@ -38,11 +38,19 @@ export function brooklynReview({key,site,services}) {
   const r = review.rows[key]
   if (!r || site.borough !== 'Brooklyn' || r.address !== site.address || r.zip !== site.zip ||
     !services.every(s=>s.source==='shop' && s.records.every(id=>id.startsWith('dcwp-')))) return
-  const info = { checked:review.checked, phone:r.phone || site.phone }
+  const info = { checked:review.checked, phone:r.phone || r.directoryPhone || site.phone }
   if (r.name) info.name = r.name
   if (r.facility) {
     info.reviewSource = 'https://data.ny.gov/resource/nhjr-rpi2.json?facility='+r.facility
     info.serviceNotes = 'NYS DMV registration covers '+r.types.map(t=>vehicleTypes[t]).join(', ')+'. Public intake of goods or parts is unverified. Call before visiting.'
+  }
+  // Secondary sources can describe a shop, but cannot certify intake or promote its rank.
+  if (r.directory || r.osm) {
+    const scope = r.kind && 'Directory category: '+r.kind+'.'
+    const contact = info.serviceNotes || 'Call to verify services, accepted items and fees before visiting.'
+    return { ...info, directoryId:r.directory, hoursSource:r.osm,
+      hours:r.osm ? r.hours+' (community listing, confirm first)' : undefined,
+      serviceNotes:[scope,r.directoryPhone && 'Phone from Overture Places.',contact].filter(Boolean).join(' ') }
   }
   if (!r.policy && !r.notes) return info
   const [notes,resale,repair] = policies[r.policy] || [r.notes,r.resale,r.repair]
