@@ -16,6 +16,9 @@ const SortyPlaces = lazy(() => import('./SortyPlaces'))
 
 const uiFor = language => labels[language] || labels.en
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
+// Languages offered in the picker. Only those that have interface text in sortyUI.json are shown.
+const PICK = [['en', 'English'], ['es', 'Español'], ['zh', '中文'], ['ru', 'Русский'], ['bn', 'বাংলা'], ['ht', 'Kreyòl ayisyen']].filter(([c]) => labels[c])
+const savedLang = () => { try { const v = localStorage.getItem('sorty-lang'); return labels[v] ? v : null } catch { return null } }
 
 function SortyRoutes({message:m,children}) {
   const name = m.subjectId === 'computers' ? 'computer' : m.options?.[0]?.name
@@ -24,7 +27,7 @@ function SortyRoutes({message:m,children}) {
 }
 
 export default function VoicePanel({ onClose, onOpenItem, onMap }) {
-  const [lang, setLang] = useState(() => languageCode(navigator.language) || 'en')
+  const [lang, setLang] = useState(() => savedLang() || languageCode(navigator.language) || 'en')
   const [player] = useState(() => speechPlayer(window.speechSynthesis, window.SpeechSynthesisUtterance, navigator.language))
   const [log, setLog] = useState(() => [{ who: 'bot', language: lang, text: uiFor(lang).intro }])
   const [text, setText] = useState('')
@@ -167,6 +170,13 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
       setBusy(false)
     }
   }
+    // The user picks a language: the mic, greeting and examples switch to it.
+  function chooseLang(code) {
+    player.stop(); rec.current?.abort?.(); setListening(false); setNote('')
+    setLang(code)
+    try { localStorage.setItem('sorty-lang', code) } catch { /* ignore */ }
+    setLog(l => (l.length === 1 ? [{ who: 'bot', language: code, text: uiFor(code).intro }] : l))
+  }
 
   function listen() {
     if (!SR) { setNote('Voice input isn’t supported in this browser. Chrome, Edge and Safari work. You can type instead.'); return }
@@ -185,6 +195,10 @@ export default function VoicePanel({ onClose, onOpenItem, onMap }) {
     <aside className="vp" lang={lang} aria-label="Sorty">
       <div className="vp-head">
         <SortyArt size={34} /><b>Sorty</b><span className="sp" />
+        <select className="vsel" value={lang} onChange={e => chooseLang(e.target.value)} aria-label="Language">
+          {!PICK.some(([c]) => c === lang) && <option value={lang}>{lang}</option>}
+          {PICK.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+        </select>
         <DataSources page="sorty" compact />
         <button className="xbtn" onClick={() => { player.stop(); muted.current = speakOn; setSpeakOn(!speakOn) }} aria-pressed={speakOn} aria-label={speakOn ? ui.mute : ui.unmute}>
           {speakOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
