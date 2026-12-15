@@ -2,6 +2,7 @@
 const rules = ['DSNY disposal instructions', 'NYC311 recycling rules', 'shared catalog']
 const directory = ['DSNY donateNYC', 'DCWP business licenses', 'Operator websites', 'Evidence labels']
 const waste = ['DSNY Monthly Tonnage', 'NYC 311 service requests', 'curbside and containerized diversion rate', 'diversion calculation']
+export const districtDetailsLabel = '311 & monthly data'
 const guide = ['Disposal guide', 'Check each method for its conditions and source. Store acceptance can vary by location.',
   [...rules, 'battery return guidance', 'NYC pharmaceutical and syringe locations', 'DSNY donateNYC', 'branch services', 'DSNY collection frequencies']]
 export const pageSources = {
@@ -18,7 +19,7 @@ export const pageSources = {
     ['DSNY SAFE', 'Lower East Side Ecology Center calendar', 'Brooklyn Repair Café', 'Repair Café El Barrio', 'food scrap drop-off records', '2024 Census ZIP Code Tabulation Area centers']],
   pickup: ['Pick Up Times', 'NYC Planning finds your address. Sort It matches it to a DSNY area. Regular pickup days can change on holidays or during storms.',
     ['DSNY collection frequencies', 'GeoSearch', 'NYC Planning neighborhood labels', 'NYC311 set-out times', 'bulk items', 'refrigerant removal', 'DSNY curbside composting', 'OpenStreetMap contributors']],
-  district: ['Your district in numbers', 'Compare 24 months of collection data. Diversion measures the share collected for recycling or composting. Final recovery may differ. Open the 311 table for reporting dates.', waste],
+  district: ['Your district in numbers', `The charts show monthly collection totals and diversion rates over 12 months. Open “${districtDetailsLabel}” for 24 months of data and the 311 reporting period.`, waste],
   boards: ['Community board briefing', 'Each report shows its comparison period. Health measures have individual reference years. 311 counts reflect requests submitted. Service totals exclude license-only listings.',
     [...waste, 'NYC Community Boards', 'PLUTO residential lots', 'City Council districts', 'NYC Health’s 2026 Community Health Profiles', 'DSNY’s 2025 Waste Equity report', 'District service counts', 'location calculation']],
   quiz: ['Quiz & short guides', 'Questions use options listed in the guide. More than one method may apply to an item.',
