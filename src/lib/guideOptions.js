@@ -3,6 +3,7 @@ import { donationRule, matchingFacilities, ruleMethod } from '../data/disposal'
 import { donationLocations } from '../data/donationLocations'
 import { donationSources } from '../data/donate'
 import { directionsUrl } from './geo'
+import { routeLabel } from '../data/terms'
 
 const descriptions = {
   'Electronics Recycling': 'Take household electronics to an e-waste recycling program.',
@@ -81,6 +82,8 @@ export function guideOptions(item, preferredMethod, question = '') {
     }
     options.sort((a, b) => priority(b) - priority(a))
   }
+  // Rule titles still identify the original source and translation keys.
+  for (const option of options) option.label = routeLabel(option.title)
   return options
 }
 

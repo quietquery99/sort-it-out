@@ -5,6 +5,7 @@ import { withManualItems } from '../src/data/manual-items.js'
 import { DISTRICTS, districtWaste, monthName } from '../src/data/districts.js'
 import { ITEMS } from '../src/data/items.js'
 import { STREAMS } from '../src/data/streams.js'
+import { collectionStreams } from '../src/data/terms.js'
 
 const publishedGuideItems = withManualItems(generatedGuideItems)
 
@@ -78,13 +79,15 @@ async function brief(request, env) {
   if (!d || !lang) return json({ error: 'Unknown district or language.' }, 400)
   const w = districtWaste(d)
   if (!w) return json({ error: 'DSNY has no collection data for this district.' }, 400)
-  const facts = { name: d.name, month: monthName(w.month), total: Math.round(w.total), diversion: w.diversion, refuse: Math.round(w.refuse), paper: Math.round(w.paper), mgp: Math.round(w.mgp), organics: Math.round(w.organics) }
+  const facts = { name: d.name, month: monthName(w.month), total: Math.round(w.total), diversion: w.diversion,
+    ...Object.fromEntries(collectionStreams.map(([key])=>[key, Math.round(w[key])])) }
+  const breakdown = collectionStreams.map(([key,label])=>label+' '+facts[key]).join(' / ')
   let en
   try {
     const ai = await env.AI.run(MODEL, {
       messages: [
         { role: 'system', content: 'You write plain-language briefs for NYC Community Boards. Use ONLY the facts given. Never invent numbers, programs, places or dates. Write exactly 3 short sentences: what the numbers show, the main problem, one outreach suggestion.' },
-        { role: 'user', content: `District: ${d.name}\nMonth: ${facts.month}\nCurbside waste collected: ${facts.total} tons (trash ${facts.refuse}, paper ${facts.paper}, metal/glass/plastic ${facts.mgp}, organics ${facts.organics})\nCollected for recycling or compost: ${facts.diversion}%` },
+        { role: 'user', content: `District: ${d.name}\nMonth: ${facts.month}\nTotal tons collected: ${facts.total} (${breakdown})\nDiversion rate: ${facts.diversion}%` },
       ], max_tokens: 220,
     })
     en = ai.response?.trim()

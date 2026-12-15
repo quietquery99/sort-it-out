@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Printer, Info } from 'lucide-react'
 import { useDistrict } from '../hooks/useDistrict'
 import { DISTRICTS, districtWaste } from '../data/districts'
+import { briefing } from '../data/terms'
 import BoardReport, { BoardDetails } from './BoardReport'
 import './boards.css'
 
@@ -13,7 +14,7 @@ export default function Boards() {
   const waste = districtWaste(district)
   return <section className="boards" data-sheet={page}>
     <div className="board-tools noprint">
-      <h1>Community board briefing</h1>
+      <h1>{briefing}</h1>
       <select aria-label="Community district" value={district.code} onChange={select}>
         {DISTRICTS.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}
       </select>

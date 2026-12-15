@@ -19,7 +19,7 @@ export function question(item) {
   const decoys = Object.keys(labels).filter(id=>!item.methods.includes(id))
   const tip = optionDescription(route) || route.rule?.details?.Preparation || 'Check the preparation steps in the guide.'
   const condition = route.rule?.details?.Restrictions || route.rule?.details?.Conditions || route.donation?.caution
-  return {item,answer,title:route.title,tip,condition,options:sample([answer,...sample(decoys,3)],4)}
+  return {item,answer,title:route.label,tip,condition,options:sample([answer,...sample(decoys,3)],4)}
 }
 
 export const makeRound = () => sample(guideItems,6).map(question)

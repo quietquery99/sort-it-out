@@ -1,4 +1,5 @@
 import { House, Trash2, MapPin, CalendarCheck, BookOpen, Landmark } from 'lucide-react'
+import { learnTitles } from './terms.js'
 
 // The tabs. The first five show on the phone bottom bar; the rest go under "More".
 // The Report page has no tab: it opens from the "Report an issue" link at the bottom of Home.
@@ -9,9 +10,5 @@ export const TABS = [
   { id: 'map',    label: 'Map',      Icon: MapPin },
   { id: 'events', label: 'Events',   Icon: CalendarCheck },
   { id: 'boards', label: 'Officials', Icon: Landmark },
-  { id: 'learn',  label: 'Learn',    Icon: BookOpen, sub: [
-    { id: 'district', label: 'Your district in numbers' },
-    { id: 'pickup',   label: 'Pick up times' },
-    { id: 'quiz',     label: 'How well do you know your trash?' },
-  ] },
+  { id: 'learn',  label: 'Learn',    Icon: BookOpen, sub: Object.entries(learnTitles).map(([id,label])=>({ id,label })) },
 ]

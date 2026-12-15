@@ -45,7 +45,7 @@ const sofaNotes = {
 function factsFor(option) {
   const status = option.rule?.status || option.donation?.eligibility_display_key
   const facts = optionFacts(option).map(([key, value]) => key + ': ' + value).join(' ')
-  return [option.title, status, optionDescription(option), facts].filter(Boolean).join(' | ')
+  return [option.label, status, optionDescription(option), facts].filter(Boolean).join(' | ')
 }
 
 // Only combine identical rules across devices. Distinct programs with the
@@ -92,8 +92,8 @@ export function overviewFor(routes, reply, language, group) {
   const zh = language === 'zh', en = language === 'en'
   const rows = routes.map(({ option, items, restricted, key }) => {
     const [translated, ...details] = lines.get(key) || []
-    let label = zh ? titles[option.title] : en ? option.title : translated
-    label ||= option.title
+    let label = zh ? titles[option.title] : en ? option.label : translated
+    label ||= option.label
     const scoped = group && items.length === 1
     if (scoped) label += ' (' + (group.labels?.[items[0].id] || items[0].name) + ')'
     let detail = details.join(' ')

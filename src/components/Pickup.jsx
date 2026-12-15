@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { learnTitles } from '../data/terms'
 import { CircleHelp, ChartColumn, Info, Bell, CalendarDays, ExternalLink, MapPin, Search, Trash2, Recycle, Leaf, Armchair, Refrigerator } from 'lucide-react'
 import { CircleMarker, MapContainer, Polygon, Tooltip, useMapEvents } from 'react-leaflet'
 import { areas, boroughs, districts, daysOfWeek, nextDate, pickupDays, streams, collectionData, collectionGuide } from '../data/zones'
@@ -188,8 +189,8 @@ function AreaSelector({ compact, children, onPage }) {
       {children}
       {!compact && <>
         <div className="pickup-links">
-          <button className="btn" onClick={()=>onPage('quiz')}><CircleHelp size={18}/>How well do you know your trash?</button>
-          <button className="btn" onClick={()=>onPage('district',code)}><ChartColumn size={18}/>Your district in numbers</button>
+          <button className="btn" onClick={()=>onPage('quiz')}><CircleHelp size={18}/>{learnTitles.quiz}</button>
+          <button className="btn" onClick={()=>onPage('district',code)}><ChartColumn size={18}/>{learnTitles.district}</button>
         </div>
         <dialog className="learn-dialog pickup-rules" ref={rules} aria-labelledby="rules-title">
           <form method="dialog"><h2 id="rules-title">Rules &amp; reminders</h2><button className="btn">Close</button></form>
@@ -207,13 +208,16 @@ const ICS_DAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 const pretty = (date, weekday = 'long') => date.toLocaleDateString('en-US', { weekday, month: 'short', day: 'numeric' })
 
 // Builds a calendar file (.ics): repeats weekly, with an alert the evening before.
-function addToCalendar(title, days, areaId) {
+function addToCalendar(stream, days, areaId) {
+  const [title] = streams[stream]
+  // Preserve the calendar ID for residents who saved the previous pickup title.
+  const uid = stream === 'compost' ? 'Curbsidecompost' : title.replace(/\W/g, '')
   const s = nextDate(days), p = n => String(n).padStart(2, '0')
   const d = `${s.getFullYear()}${p(s.getMonth() + 1)}${p(s.getDate())}`
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SortItOut//EN', 'BEGIN:VEVENT',
-    `UID:${title.replace(/\W/g, '')}-${areaId}-${d}@sortitout`, `DTSTAMP:${d}T000000Z`,
-    `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${title} pickup`,
+    `UID:${uid}-${areaId}-${d}@sortitout`, `DTSTAMP:${d}T000000Z`,
+    `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${stream === 'compost' ? title : title + ' pickup'}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${days.map(x => ICS_DAY[x]).join(',')}`,
     'BEGIN:VALARM', 'TRIGGER:-PT6H', 'ACTION:DISPLAY', 'DESCRIPTION:Set it out tonight', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
@@ -240,7 +244,7 @@ function CollectionDay({ stream, compact }) {
   return <div className="pickup-card" style={{ '--c': color }}>
     <div className="day-title">
       <b><Icon size={20} aria-hidden="true" />{title}</b>
-      {!compact && next && <button className="btn" onClick={() => addToCalendar(title, days, areaId)} aria-label={'Remind me about ' + title}
+      {!compact && next && <button className="btn" onClick={() => addToCalendar(stream, days, areaId)} aria-label={'Remind me about ' + title}
         title="Download a weekly calendar reminder"><Bell size={16} aria-hidden="true" /><span>Remind me</span></button>}
     </div>
     {!areaId ? <span className="muted small">{instructions}</span> : next ? <>

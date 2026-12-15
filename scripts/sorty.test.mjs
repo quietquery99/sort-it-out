@@ -59,7 +59,7 @@ test('Gemma receives guide context and a follow-up can change the method or item
   assert.deepEqual(a.ids, [item('Laptop').id])
   assert.ok(!a.fallback && a.nearby)
   assert.equal(a.method, 'recycle')
-  assert.match(calls[0][1][1].content, /Electronics Recycling/)
+  assert.match(calls[0][1][1].content, /Electronics recycling/)
   assert.doesNotMatch(calls[0][1][1].content, /11201/)
   const prev = { previousId: a.ids[0], previousMethod: a.method }
   const b = await post('chat', { ...prev, q: 'Can I donate it?' }, run)
@@ -271,7 +271,7 @@ test('a broad question exposes every guide option even if Gemma returns just one
     const expected = guideOptions(i)
     const result = await post('chat', { q: 'What are my options?', selectedId: i.id }, async () => reply('Overview\nDONATE|Donate|Check first.'))
     assert.deepEqual(result.overview.rows.map(r => r.id), expected.map(r => r.id), i.name)
-    assert.deepEqual(result.overview.rows.map(r => r.label), expected.map(r => r.rule?.status === 'prohibited' ? 'Do not use ' + r.title : r.title), i.name)
+    assert.deepEqual(result.overview.rows.map(r => r.label), expected.map(r => r.rule?.status === 'prohibited' ? 'Do not use ' + r.label : r.label), i.name)
     assert.ok(result.overview.rows.every(r => r.detail && result.answer.includes(r.label)))
     assert.equal(result.overview.rows.filter(r => r.restricted).length,
       expected.filter(r => r.rule?.status === 'prohibited' || r.donation?.eligibility_display_key === 'not_standard').length)
@@ -289,7 +289,7 @@ test('old computers get one overview with shared methods and shared repair servi
   const english = await post('chat', { q: 'What should I do with my old computer?' }, async () => reply('Here are your options.'))
   assert.deepEqual(english.ids, first.ids)
   assert.deepEqual(search.guideMatches(guideItems, 'What should I do with my old PC?').map(i => i.id), first.ids)
-  assert.match(english.answer, /Manufacturer Take-Back/)
+  assert.match(english.answer, /Manufacturer take-back/)
   const prev = { previousId: first.subjectId, previousLanguage: 'zh' }
   for (const [q, method] of [['捐赠的具体流程呢？', 'donate'],
     ['我想知道怎么捐赠', 'donate'], ['我想听听捐赠的步骤', 'donate'], ['可以详细说说回收的具体流程吗', 'recycle'],
@@ -307,7 +307,7 @@ test('old computers get one overview with shared methods and shared repair servi
   const clicked = await post('chat', { q: '捐赠', selectedId: first.subjectId, previousLanguage: 'zh', ruleId: first.overview.rows[1].id },
     async (_, args) => {
       assert.match(args.messages[0].content, /Explain only Donate /)
-      assert.doesNotMatch(args.messages[1].content, /Manufacturer Take-Back/)
+      assert.doesNotMatch(args.messages[1].content, /Manufacturer take-back/i)
       assert.match(args.messages[1].content, /personal data/)
       return reply('先确认对方接收，再清除个人数据。')
     })

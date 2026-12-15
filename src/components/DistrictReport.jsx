@@ -3,17 +3,14 @@ import { CalendarDays, CircleHelp, FileText, Table2 } from 'lucide-react'
 import { useDistrict } from '../hooks/useDistrict'
 import { DISTRICTS, districtWaste, districtComparison, diversionLabel, monthName, WASTE_SOURCE } from '../data/districts'
 import { districtDetailsLabel } from '../data/pageSources'
+import {
+  briefing, collectionStreams as streams, diversionNote, diversionRateLabel, learnTitles, materials,
+  monthlySummary, monthlyTons, recycling, recyclingNote, thisDistrict, totalTons,
+} from '../data/terms'
 
-const districtLabel = 'This district'
 const cityLabel = 'NYC this period'
 const averageLabel = 'NYC district average'
-const organicsLabel = 'Organics collection'
-const monthlyTons = 'Monthly tons collected'
 const monthlyDiversion = 'Monthly diversion rate'
-const streams = [
-  ['refuse','Trash'], ['paper','Paper & cardboard'],
-  ['mgp','Metal, glass & plastic'], ['organics',organicsLabel],
-]
 const boroughs = [...new Set(DISTRICTS.map(d => d.borough))].sort()
 const fmt = (n, digits = 0) => n.toLocaleString('en-US', {maximumFractionDigits:digits, minimumFractionDigits:digits})
 const delta = n => (Math.abs(n)<.05 ? '' : n<0 ? '−' : '+') + fmt(Math.abs(n),1)
@@ -46,20 +43,20 @@ function Collection({ current, prior, dates, month, lastYear }) {
 function DiversionGroup({ label, data }) {
   return <div className="diversion-group" role="group" aria-label={label}>
     <Bar label={label} value={data.diversion} percentDigits={1}/>
-    <Bar label="Recycling" value={(data.paper + data.mgp)*100/data.total} percentDigits={2}/>
-    <Bar label={organicsLabel} value={data.organics*100/data.total} percentDigits={2}/>
+    <Bar label={recycling} value={(data.paper + data.mgp)*100/data.total} percentDigits={2}/>
+    <Bar label={materials.organics} value={data.organics*100/data.total} percentDigits={2}/>
   </div>
 }
 
 function Diversion({ current, nyc, dates }) {
   return <section className="diversion-summary">
     <h2>How much was diverted? <small>{dates}</small></h2>
-    <small>Diversion rate = share collected for recycling or composting. Final recovery may be lower.</small>
+    <small>{diversionNote}</small>
     <div className="district-stat"><strong>{fmt(current.diversion,1)}%</strong>
       <b>{delta(current.diversion-nyc.diversion)} percentage points vs {cityLabel}</b></div>
     <h3>Share of collected weight <small>0–100%</small></h3>
     <div className="diversion-rows">
-      <DiversionGroup label={districtLabel} data={current}/>
+      <DiversionGroup label={thisDistrict} data={current}/>
       <DiversionGroup label={cityLabel} data={nyc}/>
     </div>
   </section>
@@ -80,7 +77,7 @@ function WasteTrend({ trend, period, setPeriod, rate = false }) {
   return <section className="district-trend" data-metric={local}>
     <h2>{rate ? monthlyDiversion : monthlyTons} <small>{range(trend[0].month,trend.at(-1).month)}</small></h2>
     <div className="district-key">
-      <span>{districtLabel}{active && ' · '+label(active[local])}</span>
+      <span>{thisDistrict}{active && ' · '+label(active[local])}</span>
       <span>{compare}{active && ' · '+label(active[benchmark])}</span>
     </div>
     <div className="district-plot" onMouseLeave={()=>setHover(null)}>
@@ -90,7 +87,7 @@ function WasteTrend({ trend, period, setPeriod, rate = false }) {
         <polyline points={points(local)} stroke="var(--series)"/>
       </svg>
       {trend.map((r,i) => <button key={r.month} type="button" style={{left:i*100/11+'%'}}
-        aria-label={monthName(r.month)+', '+districtLabel+' '+label(r[local])+(rate?'':' tons')+', '+compare+' '+label(r[benchmark])+(rate?'':' tons')}
+        aria-label={monthName(r.month)+', '+thisDistrict+' '+label(r[local])+(rate?'':' tons')+', '+compare+' '+label(r[benchmark])+(rate?'':' tons')}
         aria-pressed={period===r.month} onClick={()=>setPeriod(period===r.month?'year':r.month)}
         onMouseEnter={()=>setHover(r)} onFocus={()=>setHover(r)} onBlur={()=>setHover(null)}>
         <i style={{top:y(r[local])+'%'}}/><span>{short(r.month).slice(0,3)}</span></button>)}
@@ -102,12 +99,12 @@ function DistrictDetails({ district, w, report }) {
   const [name,count] = w.requests[0]
   return <>
     <form method="dialog"><h2 id="district-details-title">{district.code} · {districtDetailsLabel}</h2><button className="btn">Close</button></form>
-    <h3>What residents reported to 311 · {range(w.start,w.month)}</h3>
-    <p>Of {fmt(w.calls)} requests assigned to DSNY in this district, {fmt(count)} ({fmt(count/w.calls*100,1)}%) concerned “{name}”, the most reported category. Multiple people may report the same issue. <a href={report}>All 311 categories in the district report</a></p>
-    <h3>{monthlyTons} · 24 months</h3>
+    <h3>311 requests assigned to DSNY · {range(w.start,w.month)}</h3>
+    <p>Of {fmt(w.calls)} requests in this district, {fmt(count)} ({fmt(count/w.calls*100,1)}%) concerned “{name}”, the most reported category. One problem may prompt multiple requests. <a href={report}>All 311 categories in the community board briefing</a></p>
+    <h3>{monthlySummary} · 24 months</h3>
     <p><b>{averageLabel}</b> is the average number of tons collected per district each month. <b>{cityLabel}</b> is the diversion rate for all 59 districts combined, calculated from their total weights.</p>
-    <p>Recycling includes paper, cardboard, metal, glass and plastic. The diversion rate combines the shares collected for recycling and composting.</p>
-    <div className="district-table"><table><thead><tr>{['Month',...streams.map(([,label])=>label),'Total tons','Diversion rate'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+    <p>{recyclingNote} The diversion rate combines the shares of recycling and organics collection.</p>
+    <div className="district-table"><table><thead><tr>{['Month',...streams.map(([,label])=>label),totalTons,diversionRateLabel].map(t=><th key={t}>{t}</th>)}</tr></thead>
       <tbody>{[...w.history].reverse().map(r=><tr key={r.month}><th scope="row">{short(r.month)}</th>
         {streams.map(([k])=><td key={k}>{fmt(r[k],2)}</td>)}<td>{fmt(r.total,2)}</td><td>{diversionLabel(r)}</td></tr>)}</tbody>
     </table></div>
@@ -125,7 +122,7 @@ export default function DistrictReport({ onPage }) {
   const report = '?page=officials&district='+d.code
   return <article className="learn-dashboard district-report">
     <header className="learn-heading">
-      <h1 className="page-h">Your district in numbers</h1>
+      <h1 className="page-h">{learnTitles.district}</h1>
       <select className="input" value={d.code} aria-label="Community district" onChange={select}>
         {boroughs.map(b=><optgroup key={b} label={b}>{DISTRICTS.filter(x=>x.borough===b).map(x=>
           <option key={x.code} value={x.code}>{x.name}</option>)}</optgroup>)}
@@ -134,7 +131,7 @@ export default function DistrictReport({ onPage }) {
         <option value="year">{range(w.start,w.month)}</option>
         {[...trend].reverse().map(r=><option key={r.month} value={r.month}>{monthName(r.month)}</option>)}
       </select>
-      <a className="btn primary" href={report}><FileText size={17}/>Full district report</a>
+      <a className="btn primary" href={report}><FileText size={17}/>{briefing}</a>
     </header>
     <span className="sr-only" role="status">{d.name} · {dates} · {fmt(current.total)} tons collected, {fmt(current.diversion,1)}% diversion rate</span>
     <div className="district-grid">
@@ -145,8 +142,8 @@ export default function DistrictReport({ onPage }) {
     </div>
     <footer className="district-links noprint">
       <button className="btn" onClick={()=>{details.current.showModal();details.current.scrollTop=0}}><Table2 size={17}/>{districtDetailsLabel}</button>
-      <button className="btn" onClick={()=>onPage('pickup')}><CalendarDays size={17}/>Pick Up Times</button>
-      <button className="btn" onClick={()=>onPage('quiz')}><CircleHelp size={17}/>How well do you know your trash?</button>
+      <button className="btn" onClick={()=>onPage('pickup')}><CalendarDays size={17}/>{learnTitles.pickup}</button>
+      <button className="btn" onClick={()=>onPage('quiz')}><CircleHelp size={17}/>{learnTitles.quiz}</button>
     </footer>
     <dialog ref={details} className="learn-dialog noprint" aria-labelledby="district-details-title">
       <DistrictDetails district={d} w={w} report={report}/>

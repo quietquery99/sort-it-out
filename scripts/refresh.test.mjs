@@ -18,6 +18,28 @@ const {DISTRICTS,districtWaste,diversionLabel,collectionPeriod,districtCompariso
 const {filterMap,mapDirectory}=await load('data/mapPlaces')
 const lookup = name=>items.find(i=>i.name===name)
 const data = n=>JSON.parse(readFileSync('src/data/'+n+'.generated.json'))
+test('display labels clarify collection streams without changing the source rules',()=>{
+  const expected = new Map([
+    ['Regular Trash','Trash'], ['MGP Recycling','Metal, glass & plastic recycling'],
+    ['Paper Recycling','Paper & cardboard recycling'], ['Curbside Composting','Organics collection'],
+    ['Compost Drop-Off · Smart Composting Bins','Smart composting bins'],
+    ['Special Waste Drop-Off','DSNY special waste drop-off'],
+  ])
+  const actual = new Map(items.flatMap(i=>guideOptions(i)).filter(o=>expected.has(o.title)).map(o=>[o.title,o.label]))
+  assert.deepEqual(actual,expected)
+})
+test('organics collection and curbside composting select the same method across the site',async()=>{
+  const {sortyMethod,guideMatches}=await load('lib/sortySearch')
+  const rows=mapDirectory([],[])
+  const compost=filterMap(rows,{method:'compost'}).results.map(r=>r.key)
+  assert.ok(compost.length>0)
+  for(const q of ['Organics collection','Curbside composting']){
+    assert.equal(sortyMethod(q),'compost')
+    assert.deepEqual(guideMatches(items,q,lookup('Pizza box')),[lookup('Pizza box')])
+    assert.deepEqual(filterMap(rows,{query:q}).results.map(r=>r.key),compost)
+    assert.deepEqual(searchItems(items,q).map(i=>i.id),items.filter(i=>i.methods.includes('compost')).map(i=>i.id))
+  }
+})
 test('all published items yield exactly one listed, non-prohibited answer among the choices',()=>{
   assert.equal(items.length,349)
   for(const item of items) {

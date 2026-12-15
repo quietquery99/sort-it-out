@@ -18,7 +18,7 @@ export function placeOptions(id, method, ruleId) {
     for (const p of optionPlaces(item, choice)) {
       const s = p.site
       if (!hasCoordinates(s) || s.closed || s.programOnly || !s.name) continue
-      places.push({ ...p, title: choice.title })
+      places.push({ ...p, title: choice.label })
     }
     if (!method && places.length) break
   }

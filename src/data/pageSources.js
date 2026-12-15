@@ -1,3 +1,5 @@
+import { briefing, learnTitles } from './terms.js'
+
 // Link names refer to DATASETS.md. Keep URLs in that inventory only.
 const rules = ['DSNY disposal instructions', 'NYC311 recycling rules', 'shared catalog']
 const directory = ['DSNY donateNYC', 'DCWP business licenses', 'Operator websites', 'Evidence labels']
@@ -17,10 +19,10 @@ export const pageSources = {
       'Film return rules', 'Community programs', 'OpenStreetMap contributors', 'Maps']],
   events: ['Waste & reuse events', 'One-time dates come from organizers. Some food scrap schedules repeat. Confirm times before traveling. ZIP distances use approximate centers.',
     ['DSNY SAFE', 'Lower East Side Ecology Center calendar', 'Brooklyn Repair Café', 'Repair Café El Barrio', 'food scrap drop-off records', '2024 Census ZIP Code Tabulation Area centers']],
-  pickup: ['Pick Up Times', 'NYC Planning finds your address. Sort It matches it to a DSNY area. Regular pickup days can change on holidays or during storms.',
+  pickup: [learnTitles.pickup, 'NYC Planning finds your address. Sort It matches it to a DSNY area. Regular pickup days can change on holidays or during storms.',
     ['DSNY collection frequencies', 'GeoSearch', 'NYC Planning neighborhood labels', 'NYC311 set-out times', 'bulk items', 'refrigerant removal', 'DSNY curbside composting', 'OpenStreetMap contributors']],
-  district: ['Your district in numbers', `The charts show monthly collection totals and diversion rates over 12 months. Open “${districtDetailsLabel}” for 24 months of data and the 311 reporting period.`, waste],
-  boards: ['Community board briefing', 'Each report shows its comparison period. Health measures have individual reference years. 311 counts reflect requests submitted. Service totals exclude license-only listings.',
+  district: [learnTitles.district, `The charts show monthly tons collected and diversion rates over 12 months. Open “${districtDetailsLabel}” for 24 months of data and the 311 reporting period.`, waste],
+  boards: [briefing, 'Each briefing shows its comparison period. Health measures have individual reference years. 311 counts reflect requests assigned to DSNY. Service totals exclude license-only listings.',
     [...waste, 'NYC Community Boards', 'PLUTO residential lots', 'City Council districts', 'NYC Health’s 2026 Community Health Profiles', 'DSNY’s 2025 Waste Equity report', 'District service counts', 'location calculation']],
   quiz: ['Quiz & short guides', 'Questions use options listed in the guide. More than one method may apply to an item.',
     [...rules, 'short guides', 'New York’s Right to Repair guidance']],

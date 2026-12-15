@@ -33,7 +33,7 @@ export function guideMatches(items, question, previous) {
   if (previous && (!q
       || processFollowUp(q)
       || /^[¿¡]?(?:d[oó]nde|d[oó]nde (?:lo|la) (?:llevo|dono|reciclo)|(?:y )?(?:puedo )?(?:donar|reciclar|reparar)(?:lo|la)|où (?:le|la) (?:recycler|donner)|где|куда)[?!. ]*$/i.test(q)
-      || /^(?:where|why|how|near me|nearby|anywhere nearby|what about (?:recycling|donation|repair)|how far|in the (?:trash|blue bin)|is it free|[哪里哪儿附近呢吗？]+)[?.! ]*$/i.test(q)
+      || /^(?:where|why|how|near me|nearby|anywhere nearby|what about (?:recycling|donation|repair)|(?:what about )?(?:organics collection|curbside composting)|how far|in the (?:trash|blue bin)|is it free|[哪里哪儿附近呢吗？]+)[?.! ]*$/i.test(q)
       || /\b(it|them|those|this|that|these|its)\b/i.test(q) && !/\b(instead|another|other)\b/i.test(q)
       || /^(?:有没有|有|请问)?(?:这儿|这里)?附近的?(?:回收点|地点|捐赠点|投放点|地址)?[吗呢？?]*$/.test(q)
       || /^(?:可以|能|怎么|那|它|这个|哪里|去哪|附近|要不要|如何|需要)(?:可以|能|怎么|把它|它|去|能不能|的|做|要|再|不|直接|就近|先){0,3}(?:捐赠|回收|送到哪里|准备|处理|投放|修理|维修|堆肥|去哪|哪里|附近)[吗呢？?]*$/.test(q))) {

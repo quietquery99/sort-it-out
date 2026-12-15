@@ -1,8 +1,9 @@
 import { methods } from './guideCatalog'
+import { specialDropOff } from './terms.js'
 
 // Only methods with physical locations or directory contacts belong on the map.
 export const mapMethods = methods.filter(m => m.id !== 'collection')
-  .map(m => ({ ...m, label: m.id === 'disposal' ? 'DSNY Special Drop-Off' : m.label }))
+  .map(m => ({ ...m, label: m.id === 'disposal' ? specialDropOff : m.label }))
   .concat({ id: 'goods', label: 'Find goods' })
 
 export const sources = {

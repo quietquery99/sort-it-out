@@ -1,4 +1,5 @@
 import { smartBin, venues } from './compostVenues'
+import { specialDropOff } from './terms.js'
 
 // These are the actual datasets behind the combined map. The older source codes
 // (e.g. "shop") still identify import pipelines and are accepted in shared links.
@@ -12,7 +13,7 @@ export const datasets = {
   operator: 'Operator websites',
   wheelchairs: 'Wheelchair repair list',
   electronics: 'NYC electronics drop-offs',
-  special: 'DSNY special waste sites',
+  special: specialDropOff + ' sites',
   paint: 'PaintCare site locator',
   medication: 'DSNY medication returns',
   sharps: 'DSNY sharps drop-offs',
@@ -79,7 +80,7 @@ export const locationTypes = {
   ...givePlaces, ...programPlaces,
   repair: 'Repair shops & services', goods: 'Goods providers',
   electronics: 'Electronics drop-offs', fabrics: 'Textile return sites',
-  special: 'DSNY special waste sites', medication: 'Medication returns',
+  special: datasets.special, medication: 'Medication returns',
   sharps: 'Sharps collection sites', paint: 'Paint drop-offs', film: 'Bag & film returns',
   bin: smartBin.label,
   ...Object.fromEntries(Object.entries(venues).map(([id, venue]) => ['compost-' + id, venue.label])),

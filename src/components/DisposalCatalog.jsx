@@ -44,7 +44,7 @@ function Rule({ item, option, expanded, distance, onMap }) {
   const links = optionLinks(option)
   return (
     <details className="disposal-rule" open={show} onToggle={event => setShow(event.currentTarget.open)}>
-      <summary><b>{option.title}</b> <span className={prohibited || restricted ? 'disposal-warning' : 'muted'}>{rule?.status || (restricted ? 'Restricted' : 'Check acceptance')}</span>
+      <summary><b>{option.label}</b> <span className={prohibited || restricted ? 'disposal-warning' : 'muted'}>{rule?.status || (restricted ? 'Restricted' : 'Check acceptance')}</span>
       </summary>
       {show && <div className="guide-rule-body">
         <p className="journey-step">{optionDescription(option)}</p>

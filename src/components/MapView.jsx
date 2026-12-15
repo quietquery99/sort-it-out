@@ -2,6 +2,7 @@ import { useCondition } from './Condition'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, LayoutGrid, LocateFixed, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { guideItemByDonationSlug, itemsById, matchingFacilities, ruleMethod } from '../data/disposal'
+import { communityCompost } from '../data/terms'
 import { donationByName } from '../data/donate'
 import { donationLocations } from '../data/donationLocations'
 import { boroughs } from '../data/mapOptions'
@@ -102,15 +103,16 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   const compostColor = useMemo(() => compost ? mostCommonPinColor(results) : undefined, [compost, results])
   const programs = method === 'programs'
   const food = (section === 'Food and yard' || family === foodFamily) && !guide
+  const categoryLabel = category === communityDropOffs ? communityCompost : category
   const linked = [family, via && (via === 'donate' ? 'Donation only' : 'Resale only'),
-    material || (!compost && category), category === communityDropOffs && !venue && category].filter(Boolean)
+    material || (!compost && categoryLabel), compost && category === communityDropOffs && !venue && categoryLabel].filter(Boolean)
   const topics = [...scoped.topics].filter(([label]) => label).sort(([a], [b]) => a.localeCompare(b))
   if (topic && !scoped.topics.has(topic)) topics.unshift([topic, 0])
   const places = Object.entries(locationTypes).filter(([id]) => scoped.placeCounts.has(id) || id === place)
   const compostType = category === smartBin.label ? 'bin' : venue || place.replace(/^compost-/, '')
   const allIcon = active => active ? LayoutGrid : Check
   const active = [guide?.name || browseMethods.find(m => m.id === method)?.label, section, topic, family,
-    venue ? venues[venue]?.label : category, locationTypes[place], material,
+    venue ? venues[venue]?.label : categoryLabel, locationTypes[place], material,
     borough, datasets[source] || sources[source], filters.listed && 'Listed items only'].filter(Boolean)
   const narrowed = active.length > 0 || query || distance.position || distance.message
   function reset() {

@@ -1,3 +1,5 @@
+import { smartBins } from './terms.js'
+
 // One primary venue per listing. These are browsing labels, not DSNY material
 // classifications or a promise that the host accepts any additional items.
 export const venues = {
@@ -11,7 +13,7 @@ export const venues = {
   neighborhood: { label: 'Neighborhood drop-offs', color: '#393f51' },
 }
 
-export const smartBin = { label: 'Smart composting bins', color: '#653616' }
+export const smartBin = { label: smartBins, color: '#653616' }
 
 // The city feed has no venue field. Prefer the named drop-off over the name
 // of its operator, neighborhood or nearest street (e.g. Kew Gardens).

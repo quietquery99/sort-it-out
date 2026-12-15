@@ -2,6 +2,7 @@ import { brooklynReview } from './brooklyn'
 import locationEdits from './location-edits.json'
 import { searchIntent, canonicalName } from './itemMatching'
 import { compostVenue, smartBin, venues } from './compostVenues'
+import { donateOrResell } from './terms.js'
 import { SITES } from './sites'
 import { methodDirectory } from './methodPlaces'
 import { mapMethods, communityDropOffs } from './mapOptions'
@@ -17,7 +18,7 @@ export const mapSections = [...categoryGroups.keys()].filter(label => label !== 
 
 export const programMethod = { id: 'programs', label: 'Ongoing events & programs' }
 export const browseMethods = mapMethods.filter(m => m.id !== 'reuse')
-  .map(m => m.id === 'donate' ? { id: 'give', label: 'Donate or resell' } : m)
+  .map(m => m.id === 'donate' ? { id: 'give', label: donateOrResell } : m)
   .concat(programMethod)
 export const foodMethods = browseMethods.map(m => m.id === 'give' ? { ...m, label: 'Donate food' } : m)
 export const methodColors = {
@@ -70,7 +71,7 @@ const categories = {
     'Motor oil & fluids': ['Motor oil', 'Motor oil filter', 'Transmission fluid'],
     'Light bulbs': ['Compact fluorescent light bulb', 'Short fluorescent tube'], Paint: ['Latex paint'],
   },
-  compost: { 'Smart composting bins': ['Food scraps', 'Plant waste', 'Paper plate', 'Pizza box'] },
+  compost: { [smartBin.label]: ['Food scraps', 'Plant waste', 'Paper plate', 'Pizza box'] },
   repair: {
     'Electronics & appliances': ['Electronics & appliances'],
     'Phones & computers': ['Laptop', 'Desktop computer', 'Tablet', 'Mobile phone', 'Computer repair', 'Computer shop', 'Phone repair'],

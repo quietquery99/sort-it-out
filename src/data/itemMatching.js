@@ -48,7 +48,7 @@ const methodPhrases = [
   ['donate', /\b(donat(?:e|ed|ing|ions?)|give away)\b/],
   ['recycle', /\b(recycl(?:e|ed|ing|able)|recycling bin)\b/],
   ['take-back', /\b(take[ -]?back|in[ -]store drop[ -]?off|return (?:it |them )?to (?:the |a )?(?:manufacturer|store|retailer))\b/],
-  ['disposal', /\b(regular trash|household trash|(?:the |in )garbage|in (?:the |my )?trash|special waste drop[ -]?off|safe disposal event)\b/],
+  ['disposal', /\b(regular trash|household trash|(?:the |in )garbage|in (?:the |my )?trash|(?:dsny )?special waste drop[ -]?off|safe disposal event)\b/],
   ['compost', /\bcompost(?:ed|ing|able)?\b/],
   ['collection', /\b(pick[ -]?up|pick (?:it|them) up|picked up|collect(?:ed)?|curbside collection|schedule (?:an? )?(?:appointment|collection))\b/],
   ['repair', /\b(repair(?:ed|ing|able)?|fix(?:ed|ing)?)\b/],
@@ -83,6 +83,7 @@ function recognizedMethod(q) {
 }
 
 const synonyms = [
+  [/\b(?:organics? collection|curbside compost(?:ing)?)\b/gi, 'compost'],
   [/\bPCs?\b/gi,'computer'],
   [/\b(?:old |used )?(computers?|laptops?|sofas?|clothes|clothing)\b/gi, '$1'],
   [/台式电脑|台式電腦/gi, 'desktop computer'],
@@ -101,6 +102,7 @@ export function searchIntent(input) {
     .replace(/^(我的|旧|舊|我的旧)\s*(?=[a-z])/i,'').replace(/怎么处理[？?]?$/,'')
     .trim().replace(/\s+/g, ' ')
   const method = recognizedMethod(text)
+  if (method === 'compost' && /^compost$/i.test(text)) return { text: '', method }
   // Residents often call a take-back request "recycling". Never send these
   // items to a general recycling site or confuse a pharmacy with a sharps bin.
   const medical = /\b(sharps|medication)\b/i.exec(text)?.[1].toLowerCase()

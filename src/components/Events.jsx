@@ -223,7 +223,7 @@ export default function Events() {
               <span className="vbadge"><Clock size={14} aria-hidden="true" />{e.start ? `${ampm(e.start)} – ${ampm(e.end)}` : 'See hours'}</span>
               <button className="report-link" aria-label={'Report an event issue for ' + e.name} aria-haspopup="dialog"
                 onClick={() => setForm({ listing: { id: e.id, name: e.name, address: e.online ? 'Online' : e.address || e.nta, day, start: e.start } })}>
-                <Flag size={14} />Report issue
+                <Flag size={14} />Report an event issue
               </button>
             </div>
             <b>{e.name}</b>

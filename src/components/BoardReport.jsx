@@ -1,4 +1,8 @@
 import { diversionLabel, monthName, WASTE_SOURCE } from '../data/districts'
+import {
+  briefing, collectionStreams, communityCompost, diversionNote, diversionRateLabel, donateOrResell,
+  monthlySummary, recycling, recyclingNote, smartBins, thisDistrict, totalTons,
+} from '../data/terms'
 import profiles from '../data/boards.generated.json'
 import coverage from '../data/coverage.generated.json'
 
@@ -40,22 +44,22 @@ function Population({ p }) {
 
 function Health({ p }) {
   return <section className="board-rule">
-    <h3>Health indicators <span>District compared with NYC</span></h3>
+    <h3>Health indicators <span>{thisDistrict} compared with NYC</span></h3>
     <div className="board-pair board-health">
       {[['life','Life expectancy at birth','Years, 2013–22',100],
         ['asthma','Asthma emergency visits','Per 10,000 children ages 5–17, 2023',500]].map(([id,title,description,max]) =>
         <div key={id}><h4>{title}</h4><small>{description}</small>
-          <Bars rows={[['District',p[id]],['NYC',profiles.city[id]]]} max={Math.max(max,p[id],profiles.city[id])} digits={1}/>
+          <Bars rows={[[thisDistrict,p[id]],['NYC',profiles.city[id]]]} max={Math.max(max,p[id],profiles.city[id])} digits={1}/>
         </div>)}
     </div>
-    <p className="board-note">These figures describe local health. They cannot establish the effects of waste facilities.</p>
+    <p className="board-note">These figures cannot establish the health effects of waste facilities.</p>
   </section>
 }
 
 function Monthly({ rows }) {
   return <div className="board-pair board-months">{[0,6].map(start =>
     <table key={start} aria-label={'Collection from ' + monthName(rows[start].month)}>
-      <thead><tr><th>Month</th><th>Tons</th><th>Diverted</th></tr></thead>
+      <thead><tr><th>Month</th><th>{totalTons}</th><th>{diversionRateLabel}</th></tr></thead>
       <tbody>{rows.slice(start,start+6).map(r =>
         <tr key={r.month}><td>{month(r.month)}</td><td>{fmt(r.total)}</td><td>{diversionLabel(r)}</td></tr>)}</tbody>
     </table>)}</div>
@@ -69,9 +73,9 @@ export default function BoardReport({ district, author, w }) {
   const { code, borough, name } = district
   const p = profiles.districts[code], local = coverage[code]
   const topRequests = w.requests.slice(0,8)
-  const header = page => <div className="board-head"><b>Sort It / Sanitation brief</b><strong>{code}　{page} of 2</strong><span>{period(w)}</span></div>
+  const header = page => <div className="board-head"><b>Sort It / {briefing}</b><strong>{code}　{page} of 2</strong><span>{period(w)}</span></div>
   const footer = links => <footer><div>{links}<a href={sources}>Data notes</a></div><span>Updated {WASTE_SOURCE.updated}</span></footer>
-  return <article aria-label="Community board report">
+  return <article aria-label={briefing}>
     <section className="board-page">
       {header(1)}
       <div aria-live="polite">
@@ -81,8 +85,8 @@ export default function BoardReport({ district, author, w }) {
       <section>
         <h3>Past 12 months</h3>
         <Figures kind="metrics" values={[
-          [fmt(w.current),'tons collected',w.change != null && delta(w.change)+'% year over year'],
-          [w.annualRate == null ? '—' : fmt(w.annualRate,1)+'%','diversion rate',w.rateChange != null && delta(w.rateChange)+' percentage points'],
+          [fmt(w.current),'Tons collected',w.change != null && delta(w.change)+'% vs last year'],
+          [w.annualRate == null ? '—' : fmt(w.annualRate,1)+'%',diversionRateLabel,w.rateChange != null && delta(w.rateChange)+' percentage points vs last year'],
           [fmt(w.calls),'311 requests','assigned to DSNY']
         ]}/>
       </section>
@@ -94,30 +98,30 @@ export default function BoardReport({ district, author, w }) {
       <Population p={p}/>
       <p className="board-office"><b>Board office</b> {p.phone}　<b>City Council</b> {p.council.map((n,i) =>
         <span key={n}>{i > 0 && ', '}<a href={'https://council.nyc.gov/district-'+n+'/'}>{profiles.members[n]} (D{n})</a></span>)}</p>
-      {footer(<><a href={data+'erm2-nwe9'}>NYC 311</a><a href={health}>NYC Health</a><a href={data+'ruf7-3wgc'}>Board contacts</a></>)}
+      {footer(<><a href={data+'erm2-nwe9'}>311 requests</a><a href={health}>NYC Health</a><a href={data+'ruf7-3wgc'}>Board contacts</a></>)}
     </section>
     <section className="board-page">
       {header(2)}
       <div><h2>Collection &amp; local services</h2>
-        <p className="board-sub"><b>{monthName(w.month)}</b>　{fmt(w.total,1)} tons collected / {diversionLabel(w)} diverted</p></div>
-      <Figures kind="streams" values={[[fmt(w.refuse,1),'Refuse'],[fmt(w.paper,1),'Paper'],[fmt(w.mgp,1),'Metal, glass & plastic'],[fmt(w.organics,1),'Organics']]}/>
+        <p className="board-sub"><b>{monthName(w.month)}</b>　{fmt(w.total,1)} tons collected / {diversionLabel(w)} diversion rate</p></div>
+      <Figures kind="streams" values={collectionStreams.map(([key,label])=>[fmt(w[key],1),label])}/>
       <section className="board-rule">
-        <h3>DSNY monthly tonnage &amp; diversion rate</h3>
+        <h3>{monthlySummary}</h3>
         <Monthly rows={w.history.slice(-12)}/>
-        <p className="board-note">Diversion is the share collected for recycling or composting. Final recovery may be lower.</p>
+        <p className="board-note">{diversionNote}</p>
       </section>
       <section className="board-rule">
         <h3>Local service listings</h3>
         <Figures kind="services" values={[
-          [local['Smart bins'],'Smart bins'],[local.Compost-local['Smart bins'],'Compost drop-offs'],
-          [local.Recycling,'Recycling'],[local['Donation or resale'],'Donation or resale'],
+          [local['Smart bins'],smartBins],[local.Compost-local['Smart bins'],communityCompost],
+          [local.Recycling,recycling],[local['Donation or resale'],donateOrResell],
           [local.Repair,'Repair'],[local['Take-back'],'Take-back']
         ]}/>
         <p className="board-note">One site can offer several services. Zero means no matching listing in the directory.</p>
       </section>
       <Health p={p}/>
       <div className="board-permits"><Permits p={p}/></div>
-      {footer(<><a href={data+'ebb7-mvp5'}>DSNY tonnage</a><a href="?map=all">Service map</a><a href={equity}>Waste Equity</a></>)}
+      {footer(<><a href={data+'ebb7-mvp5'}>DSNY Monthly Tonnage</a><a href="?map=all">Map</a><a href={equity}>Waste Equity</a></>)}
     </section>
   </article>
 }
@@ -125,16 +129,16 @@ export default function BoardReport({ district, author, w }) {
 export function BoardDetails({ district, w }) {
   return <>
     <form method="dialog"><h2 id="board-details-title">{district.code} details &amp; sources</h2><button className="btn">Close</button></form>
-    <h3>All 311 requests for DSNY</h3>
+    <h3>All 311 requests assigned to DSNY</h3>
     <p>{period(w)} / {fmt(w.calls)} requests in {district.name}</p>
     <table aria-label="All 311 categories">
       <thead><tr><th>Category</th><th>Requests</th><th>Share</th></tr></thead>
       <tbody>{w.requests.map(([name,n])=><tr key={name}><th scope="row">{name}</th><td>{fmt(n)}</td><td>{fmt(100*n/w.calls,1)}%</td></tr>)}</tbody>
       <tfoot><tr><th>Total</th><td>{fmt(w.calls)}</td><td>100%</td></tr></tfoot>
     </table>
-    <p><a href={data+'erm2-nwe9'}>NYC 311</a> counts distinct service requests assigned to DSNY. Citywide, {fmt(WASTE_SOURCE.unassigned)} without a district match are excluded. Shares may not sum to 100% due to rounding.</p>
-    <h3>Collection and services</h3>
-    <p><a href={data+'ebb7-mvp5'}>DSNY monthly tonnage</a> compares the latest 12 months with the preceding 12. The estimated <a href="https://www.nyc.gov/assets/dsny/downloads/resources/reports/zero-waste-plan/zero-waste-report-2025.pdf#page=3">curbside and containerized diversion rate</a> divides paper, metal, glass, plastic and organics by total tons collected over the period. Figures are rounded for display.</p>
+    <p>The <a href={data+'erm2-nwe9'}>NYC 311 service requests</a> table counts distinct requests assigned to DSNY. Citywide, {fmt(WASTE_SOURCE.unassigned)} without a district match are excluded. Shares may not sum to 100% due to rounding.</p>
+    <h3>Collection &amp; local services</h3>
+    <p><a href={data+'ebb7-mvp5'}>DSNY Monthly Tonnage</a> provides the data for the latest 12 months and the same period last year. To estimate the <a href="https://www.nyc.gov/assets/dsny/downloads/resources/reports/zero-waste-plan/zero-waste-report-2025.pdf#page=3">curbside and containerized diversion rate</a>, we divide the combined weight of recycling and organics collection by total tons collected. {recyclingNote} Figures are rounded for display.</p>
     <p>The <a href="?map=all">Sort It directory</a> uses collection areas to assign districts. Counts exclude duplicate and closed sites, programs without public sites, unmatched addresses, license-only services and reviewed contact-only leads.</p>
     <Permits p={profiles.districts[district.code]}/>
     <a href={equity}>DSNY Waste Equity 2025</a>

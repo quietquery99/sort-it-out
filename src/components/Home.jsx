@@ -4,24 +4,25 @@ import Scene from './Scene'
 import ItemSearch from './ItemSearch'
 import { SortyArt } from './Sorty'
 import { STREAMS } from '../data/streams'
+import { learnTitles, materials } from '../data/terms'
 import guideItems from 'virtual:guide-index'
 
 const IDEAS = ['Old fridge', 'Lithium battery', 'Greasy pizza box', 'Sofa', 'Paint']
 
 const TILES = [
   ['sort',   'Disposal guide',   `Donation and disposal options for ${guideItems.length} items.`, Trash2, '#1E6BD6'],
-  ['map',    'Map',              'Drop-off Locations: compost, e-waste, repair, etc.',    MapPin,       '#7B3FE4'],
-  ['pickup', 'Pick Up Times',    'Find your collection days and set reminders.', CalendarDays, '#23904F'],
+  ['map',    'Map',              'Find drop-off sites, donation centers and repair shops.', MapPin, '#7B3FE4'],
+  ['pickup', learnTitles.pickup, 'Find your pickup days and set reminders.', CalendarDays, '#23904F'],
   ['events', 'Events',           'Find recycling, composting and repair events.', CalendarCheck, '#B26A00'],
-  ['district', 'Your district in numbers', 'How much trash does your neighborhood produce?', ChartColumn, '#0E8F8F'],
-  ['quiz', 'Quiz', 'How well do you know your trash?', CircleHelp, '#C42675'],
+  ['district', learnTitles.district, 'See tons collected and the diversion rate in your district.', ChartColumn, '#0E8F8F'],
+  ['quiz', 'Quiz', learnTitles.quiz, CircleHelp, '#C42675'],
 ]
 // The curbside bins outside NYC residential buildings (colors come from streams.js).
 const BINS = [
   ['org',   'Brown bin',        'Food scraps & yard waste'],
   ['mgp',   'Blue bin',         'Metal, glass, plastic & cartons'],
-  ['pap',   'Green bin',        'Paper & cardboard'],
-  ['trash', 'Black or gray bin', 'Regular trash'],
+  ['pap',   'Green bin',        materials.paper],
+  ['trash', 'Black or gray bin', materials.refuse],
 ]
 
 // A simple wheelie bin drawing, filled with the bin's color.

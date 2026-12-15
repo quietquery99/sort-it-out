@@ -1,5 +1,6 @@
 import manual from './events.json'
 import calendar from './les-events.generated.json'
+import { routeLabel } from './terms.js'
 
 // Expand only the dates published by the organizer. Do not infer repeat dates from weekday patterns.
 export const datedEvents = [...manual, ...calendar.flatMap(({ dates, website, ...venue }, group) =>
@@ -8,6 +9,6 @@ export const datedEvents = [...manual, ...calendar.flatMap(({ dates, website, ..
 
 export const safeEvents = datedEvents.filter(e => e.layer === 'safe')
 export const eventNames = {
-  '': 'All events', safe: 'DSNY SAFE', ecycle: 'Electronics recycling', compost: 'Food scraps',
+  '': 'All events', safe: 'DSNY SAFE', ecycle: routeLabel('Electronics Recycling'), compost: 'Food scraps',
   repair: 'Repair cafés', workshop: 'Workshops & talks',
 }

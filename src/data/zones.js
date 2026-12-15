@@ -1,4 +1,5 @@
 import data from './collection.generated.json'
+import { materials, recycling } from './terms.js'
 
 export const { districts, areas } = data
 export const boroughs = [...new Set(Object.values(districts).map(d => d.borough))].sort()
@@ -6,9 +7,9 @@ export const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday
 export const collectionGuide = 'https://portal.311.nyc.gov/article/?kanumber=KA-01801'
 export const collectionData = 'https://services.arcgis.com/uKN48PkxmWiqJM9q/ArcGIS/rest/services/DSNY_Frequencies_OFFICIAL/FeatureServer/0'
 export const streams = {
-  trash: ['Trash', '#5F6B76', 'Use a lidded bin after 6 PM. Buildings with 1–9 units need an official NYC Bin. Where permitted, loose bags go out after 8 PM.'],
-  recycling: ['Recycling', '#1E6BD6', 'Use a labeled, lidded bin after 6 PM or clear bags after 8 PM. Bundled cardboard can go out from 6 PM.'],
-  compost: ['Curbside compost', '#7A4A27', 'Use a labeled bin with a secure lid after 6 PM. Compost follows recycling day.'],
+  trash: [materials.refuse, '#5F6B76', 'Use a lidded bin after 6 PM. Buildings with 1–9 units need an official NYC Bin. Where permitted, loose bags go out after 8 PM.'],
+  recycling: [recycling, '#1E6BD6', 'Use a labeled, lidded bin after 6 PM or clear bags after 8 PM. Bundled cardboard can go out from 6 PM.'],
+  compost: [materials.organics, '#7A4A27', 'Use a labeled bin with a secure lid after 6 PM. Curbside composting follows recycling day.'],
   bulk: ['Non-recyclable bulk', '#86439b', 'Set out from 6 PM to midnight on the evening before bulk trash collection.'],
   metal: ['Metal or rigid plastic bulk', '#1E6BD6', 'Set out from 6 PM to midnight on the evening before recycling.'],
 }

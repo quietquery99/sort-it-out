@@ -53,17 +53,17 @@ function QuickOption({ item, option, distance, onMap, startOpen }) {
   const action = rule?.collection && rule.status !== 'prohibited' ? [rule.collection[1], rule.collection[0]] : links[0]
   return <details className="disposal-rule" name={'journey-' + item.id} open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary>
-      <b>{option.title}</b> <span className={restricted ? 'disposal-warning' : 'muted'}>{rule?.status || (restricted ? 'Restricted' : 'Check acceptance')}</span>
+      <b>{option.label}</b> <span className={restricted ? 'disposal-warning' : 'muted'}>{rule?.status || (restricted ? 'Restricted' : 'Check acceptance')}</span>
     </summary>
     {expanded && <div className={'journey-body' + (place && hasCoordinates(place.site) ? ' has-place' : '')}>
       <div className="journey-text">
         <p className="journey-step">{description}</p>
-        {condition && condition !== description && !rule?.summary && <p className="journey-step"><b>{guidance ? 'DSNY rule' : 'Applies to'}</b> · {condition}</p>}
-        {restriction && restriction !== condition && <p className="journey-step"><b>Limits</b> · {restriction}</p>}
-        {place?.site.type === 'Smart Composting Bin' && <p className="journey-step">{places.length} city bins · Check availability in the NYC Compost app</p>}
+        {condition && condition !== description && !rule?.summary && <p className="journey-step"><b>{guidance ? 'DSNY rule' : 'When this applies'}</b> · {condition}</p>}
+        {restriction && restriction !== condition && <p className="journey-step"><b>Restrictions</b> · {restriction}</p>}
+        {place?.site.type === 'Smart Composting Bin' && <p className="journey-step">{places.length} smart composting bins · Check availability in the NYC Compost app</p>}
       </div>
       {guidance && rule.details['What to do instead'] && <p className="journey-step"><b>What to do instead</b> · {rule.details['What to do instead']}</p>}
-      {preparation && !restricted && preparation !== condition && preparation !== restriction && <p className="journey-step"><b>Prepare</b> · {preparation}</p>}
+      {preparation && !restricted && preparation !== condition && preparation !== restriction && <p className="journey-step"><b>How to prepare it</b> · {preparation}</p>}
       {rule?.details['Return limits'] && <p className="journey-step">{rule.details['Return limits']}</p>}
       {donation?.eligibility_display_key.startsWith('special_') && <p className="journey-step">{donation.caution}</p>}
       {place && <Place place={place} distance={distance} onMap={onMap} />}

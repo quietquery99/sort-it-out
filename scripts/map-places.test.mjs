@@ -179,7 +179,7 @@ test('DSNY sites and city electronics contacts have distinct map actions and pre
   const special = query({ method: 'disposal' })
   assert.equal(special.length, 5)
   assert.ok(special.every(r => r.site.type === 'Special Waste Drop-Off Site'))
-  assert.equal(map.mapMethods.find(m => m.id === 'disposal').label, 'DSNY Special Drop-Off')
+  assert.equal(map.mapMethods.find(m => m.id === 'disposal').label, 'DSNY special waste drop-off')
   assert.ok(query({ method: 'recycle' }).every(r => !keys(special).has(r.key)))
   const ewaste = query({ method: 'recycle', category: 'Electronics', source:'electronics' })
   assert.equal(query({ method:'recycle', category:'Electronics',source:'operator' }).length,2)
