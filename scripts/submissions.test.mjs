@@ -12,7 +12,10 @@ test('Suggestions and corrections are queued separately with the original place 
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   db.exec(readFileSync(new URL('../schema.sql', import.meta.url),'utf8'))
-  const DB = { prepare: sql => ({bind: (...args) => ({run: () => ({success:true, meta: db.prepare(sql).run(...args)})})}) }
+  const DB = { prepare: sql => ({bind: (...args) => ({run: () => {
+    const result = db.prepare(sql).run(...args)
+    return {success:true, meta: {changes:result.changes,last_row_id:result.lastInsertRowid}}
+  }})}) }
   const messages = [
     {kind:'New drop-off location', name:'Example', address:'Brooklyn', details:'Walk-in visits'},
     {kind:'Place correction', name:'Example', address:'Brooklyn', ref:'branch-21', details:'Closed'},
@@ -21,11 +24,13 @@ test('Suggestions and corrections are queued separately with the original place 
     {kind:'Website issue', name:'Map', details:'Incorrect link'},
     {kind:'Contact the team', name:'Question', details:'Can we partner?', email:'contact@example.org'}
   ]
-  for (const data of messages) assert.deepEqual(await (await post(data, DB)).json(), {ok:true,stored:true})
+  for (const [i,data] of messages.entries()) assert.deepEqual(await (await post(data, DB)).json(), {ok:true,stored:true,ticket:'SI-00000'+(i+1)})
   const rows = db.prepare('SELECT * FROM submissions ORDER BY id').all()
   assert.deepEqual(rows.map(r => r.kind),messages.map(r => r.kind))
   assert.ok(rows.every(r => r.status==='pending'))
-  for (const [i,row] of rows.entries()) for (const v of ['ref','day','time','source','details','email'])
+  assert.equal(rows[5].reply_email, messages[5].email)
+  assert.ok(!rows[5].details.includes(messages[5].email))
+  for (const [i,row] of rows.entries()) for (const v of ['ref','day','time','source','details'])
     if (messages[i][v]) assert.ok(row.details.includes(messages[i][v]),v)
 })
 

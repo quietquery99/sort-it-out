@@ -13,6 +13,7 @@ function TeamForm({ type, listing, onClose }) {
   const [correction, setCorrection] = useState(!!listing)
   const [state, setState] = useState('')
   const [error, setError] = useState('')
+  const [ticket, setTicket] = useState('')
   const busy = state === 'sending'
   const kind = event ? (correction ? 'Event correction' : 'New event') :
     place ? (correction ? 'Place correction' : 'New drop-off location') : bug ? 'Website issue' : 'Contact the team'
@@ -32,6 +33,7 @@ function TeamForm({ type, listing, onClose }) {
         setError(data.error || 'We could not confirm receipt. Please try again.')
         return
       }
+      setTicket(data.ticket)
       setState('saved')
     } catch {
       setState('')
@@ -42,13 +44,14 @@ function TeamForm({ type, listing, onClose }) {
   if (state === 'saved') return <div className="body">
     <div role="status"><CheckCircle2 size={24} color="var(--accent)" />
       <h3>Thank you. Sort It received your message.</h3>
+      {ticket && <p>Keep this reference for follow-up · <b>{ticket}</b></p>}
       {(event || place) && <p>Our team reviews suggestions before updating the {event ? 'calendar' : 'map'}.</p>}
     </div>
     <div><button className="btn primary" onClick={onClose}>Done</button></div>
   </div>
 
   return <form className="body" onSubmit={submit}>
-    <p className="muted small">Sent privately to the Sort It team.{(event || place) && ' Changes are reviewed before publication.'}</p>
+    <p className="muted small">Your message and optional email go to the Sort It team’s private inbox.{(event || place) && ' Changes are reviewed before publication.'}</p>
     {(place || event) && !listing && <label className="field">What would you like to do?
       <select className="input" value={correction ? 'fix' : 'add'} onChange={e => setCorrection(e.target.value === 'fix')}>
         <option value="add">{place ? 'Suggest a new place' : 'Suggest a new event'}</option>

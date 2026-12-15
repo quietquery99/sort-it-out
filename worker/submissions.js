@@ -22,14 +22,15 @@ export async function submissions(request, env) {
     new Date(day).toISOString().slice(0, 10) !== day)) return bad('Enter a valid event date.')
   if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return bad('Check the event time.')
   const message = [get('ref') && 'Listing ID · ' + get('ref'), day && 'Event date · ' + day,
-    time && 'NYC time · ' + time, details, source && 'Source · ' + source, email && 'Reply to · ' + email].filter(Boolean).join('\n')
+    time && 'NYC time · ' + time, details, source && 'Source · ' + source].filter(Boolean).join('\n')
   const unavailable = () => json({ error: 'We could not save your message. Try again later.' }, 503)
   if (!env.DB) return unavailable()
   try {
-    const result = await env.DB.prepare('INSERT INTO submissions (kind, name, address, details) VALUES (?, ?, ?, ?)')
-      .bind(kind, name, address, message).run()
+    const result = await env.DB.prepare('INSERT INTO submissions (kind, name, address, details, reply_email) VALUES (?, ?, ?, ?, ?)')
+      .bind(kind, name, address, message, email || null).run()
     if (!result.success || result.meta?.changes !== 1) return unavailable()
-    return json({ ok: true, stored: true })
+    const id = result.meta.last_row_id
+    return json({ ok: true, stored: true, ticket: id ? 'SI-' + String(id).padStart(6, '0') : undefined })
   } catch {
     return unavailable()
   }

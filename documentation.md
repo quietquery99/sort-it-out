@@ -17,7 +17,13 @@ Use [build-board-profiles.py](scripts/build-board-profiles.py) for the health wo
 
 ## Community reports and suggestions
 
-Open the `submissions` table in Cloudflare D1 for `sortitout-db`. Filter by `status = pending` and sort by `created_at`. The `kind` column separates place and event suggestions, listing corrections, website issues and messages to the team. The `details` field includes any original listing ID, event occurrence, source link and optional reply email. No email notifications are sent.
+Open **Feedback Inbox** in the private team spreadsheet. Filter Status to New, select a teammate under Assigned to, then set the status to In progress. Use Waiting if a response is needed. Record follow-up in Team notes. Select the address in Reply email to draft a message, check the recipient and send it manually. Mark completed work Resolved or use Closed for duplicates and reports that need no action.
+
+The ticket on the visitor’s receipt matches the Ticket column. Keep each row together when sorting. Edit only Status, Assigned to and Team notes. Do not publish this workbook or include the inbox in directory exports. The public API accepts submissions only. There is no public ticket lookup.
+
+The scheduled Codex sync runs [inbox-sync.cjs](scripts/inbox-sync.cjs) using the team's existing Cloudflare and Google Drive connections. It checks the approved file permissions, appends missing tickets and writes team edits back to D1 by ID. The sheet is authoritative for triage. The private configuration stays outside the repository. If the access list or sheet header changes, confirm the team and update the private configuration before resuming. When the grid is near capacity, extend the rows, validation and filter together. Keep Codex available for scheduled runs. Any backlog is imported on the next successful run.
+
+For an older database, inspect the `submissions` columns and apply [the migration](scripts/inbox-migration.sql) once before deploying the new forms. New databases use [schema.sql](schema.sql). The optional reply address is stored separately from the visitor’s description.
 
 Verify a correction with the operator or organizer and make the approved change in the location directory or event calendar. Updating a review status alone never publishes a listing. Keep messages and email addresses private. NYC311 drafts stay in the browser.
 

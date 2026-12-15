@@ -5,6 +5,10 @@ CREATE TABLE IF NOT EXISTS submissions (
   address    TEXT,
   details    TEXT,
   status     TEXT NOT NULL DEFAULT 'pending',
+  reply_email TEXT,
+  assignee TEXT,
+  review_note TEXT,
+  reviewed_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
