@@ -182,6 +182,10 @@ async function check(browser, [width,height,touch]) {
     }
     await go('?learn=district','.district-grid','Your district in numbers')
     if(width >= 768) assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'District below fold')
+    assert.ok(await $('.diversion-summary').evaluate(card=>{
+      const rows=card.querySelectorAll('.district-line')
+      return rows.length===6 && [...rows].every(row=>row.getBoundingClientRect().bottom<=card.getBoundingClientRect().bottom)
+    }),'District and NYC breakdowns must fit inside the diversion card')
     await click('.district-plot button')
     await go('?learn=pickup','.pickup-schedule','Pick Up Times')
     const choose = p.getByRole('button',{name:'Choose on map'})

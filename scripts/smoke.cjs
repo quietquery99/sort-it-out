@@ -62,11 +62,11 @@ assert.equal(await tonsPlot.count(),12)
 assert.equal(await ratePlot.count(),12)
 const summary = $('.district-grid > section').nth(1)
 assert.match(await $('.district-grid > section').first().innerText(), /Collection in tons/)
-assert.deepEqual(await summary.locator('.district-line > span:first-child').allTextContents(),
-  ['This district','Recycling','Organics collection','NYC this period'])
-const parts=summary.getByRole('group',{name:/Breakdown of this district/})
-assert.deepEqual(await parts.locator('.district-line > span:first-child').allTextContents(),['Recycling','Organics collection'])
-assert.ok(await parts.locator('.district-line > span:first-child').evaluateAll(labels=>
+for(const name of ['This district','NYC this period']){
+  const group=summary.getByRole('group',{name,exact:true})
+  assert.deepEqual(await group.locator('.district-line > span:first-child').allTextContents(),[name,'Recycling','Organics collection'])
+}
+assert.ok(await summary.locator('.district-line > span:first-child').evaluateAll(labels=>
   labels.every(label=>getComputedStyle(label,'::before').content==='none')))
 const bars=await summary.locator('.district-line').evaluateAll(rows=>rows.map(row=>({
   start:row.querySelector('.district-track').getBoundingClientRect().left,
@@ -74,9 +74,27 @@ const bars=await summary.locator('.district-line').evaluateAll(rows=>rows.map(ro
   fill:getComputedStyle(row.querySelector('i')).backgroundColor
 })))
 assert.ok(bars.every(b=>b.start===bars[0].start))
-assert.ok(bars[1].indent>bars[0].indent && bars[1].indent===bars[2].indent && bars[3].indent===bars[0].indent)
-assert.equal(bars[1].fill,bars[2].fill)
-assert.notEqual(bars[0].fill,bars[1].fill)
+for(const i of [0,3]){
+  assert.ok(bars[i+1].indent>bars[i].indent && bars[i+1].indent===bars[i+2].indent)
+  assert.equal(bars[i+1].fill,bars[i+2].fill)
+  assert.notEqual(bars[i].fill,bars[i+1].fill)
+}
+assert.notEqual(bars[0].fill,bars[3].fill)
+const districts=require('../src/data/waste.generated.json').districts
+async function checkDiversion(months){
+  const rates=rows=>{
+    const sum=key=>rows.reduce((s,r)=>s+Math.round(r[key]*100),0)
+    const pct=100/sum('total')
+    return [(sum('total')-sum('refuse'))*pct,(sum('paper')+sum('mgp'))*pct,sum('organics')*pct]
+  }
+  const local=rates(months(districts.MN04)), city=rates(Object.values(districts).flatMap(months))
+  const labels=[...local,...city].map((n,i)=>n.toFixed(i%3 ? 2 : 1)+'%')
+  assert.deepEqual(await summary.locator('.district-line b').allTextContents(),labels)
+  const gap=local[0]-city[0]
+  const sign=Math.abs(gap)<.05?'':gap<0?'−':'+'
+  assert.equal(await summary.locator('.district-stat b').textContent(),sign+Math.abs(gap).toFixed(1)+' percentage points vs NYC this period')
+}
+await checkDiversion(d=>d.history.slice(-12))
 assert.ok(await summary.locator('h2 + small').innerText().then(t=>t.startsWith('Diversion measures')))
 const periodLabel = () => $('select[aria-label="Collection period"] option:checked').textContent()
 assert.equal(await summary.locator('h2 small').textContent(),await periodLabel())
@@ -86,6 +104,7 @@ await check()
 const deskHeight=await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight)
 assert.equal(deskHeight,0,'District height '+deskHeight)
 await ratePlot.first().click()
+await checkDiversion(d=>[d.history.at(-12)])
 assert.equal(await tonsPlot.first().getAttribute('aria-pressed'),'true')
 assert.equal(await summary.locator('h2 small').textContent(),await periodLabel())
 assert.equal(await $('.month-rate').innerText(),await $('.district-stat strong').last().innerText())

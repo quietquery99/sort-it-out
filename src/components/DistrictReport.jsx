@@ -36,22 +36,24 @@ function Collection({ current, prior, dates, month, lastYear }) {
   </section>
 }
 
-function Diversion({ current, prior, dates, cityRate }) {
-  const recycling = (current.paper + current.mgp)*100/current.total
-  const organics = current.organics*100/current.total
-  return <section>
+function DiversionGroup({ label, data }) {
+  return <div className="diversion-group" role="group" aria-label={label}>
+    <Bar label={label} value={data.diversion} percentDigits={1}/>
+    <Bar label="Recycling" value={(data.paper + data.mgp)*100/data.total} percentDigits={2}/>
+    <Bar label="Organics collection" value={data.organics*100/data.total} percentDigits={2}/>
+  </div>
+}
+
+function Diversion({ current, nyc, dates }) {
+  return <section className="diversion-summary">
     <h2>How much was diverted? <small>{dates}</small></h2>
     <small>Diversion measures collection for recycling or composting. Final recovery may be lower.</small>
     <div className="district-stat"><strong>{fmt(current.diversion,1)}%</strong>
-      <b>{delta(current.diversion-prior.diversion)} percentage points vs. last year</b></div>
+      <b>{delta(current.diversion-nyc.diversion)} percentage points vs NYC this period</b></div>
     <h3>Share of collected weight <small>0–100%</small></h3>
-    <div className="district-rows diversion-rows">
-      <Bar label="This district" value={current.diversion} percentDigits={1}/>
-      <div className="diversion-parts" role="group" aria-label="Breakdown of this district’s diversion rate">
-        <Bar label="Recycling" value={recycling} percentDigits={2}/>
-        <Bar label="Organics collection" value={organics} percentDigits={2}/>
-      </div>
-      <Bar label="NYC this period" value={cityRate} percentDigits={1}/>
+    <div className="diversion-rows">
+      <DiversionGroup label="This district" data={current}/>
+      <DiversionGroup label="NYC this period" data={nyc}/>
     </div>
   </section>
 }
@@ -96,7 +98,7 @@ function DistrictDetails({ district, w, report }) {
     <h3>What residents reported to 311 · {range(w.start,w.month)}</h3>
     <p>Of {fmt(w.calls)} requests assigned to DSNY in this district, {fmt(count)} ({fmt(count/w.calls*100,1)}%) concerned “{name}”, the most reported category. Multiple people may report the same issue. <a href={report}>All 311 categories in the district report</a></p>
     <h3>24 months of collection by material</h3>
-    <p>All weights are in tons. Rates use total collected weight for each period. NYC combines all 59 districts by weight. The dashed lines show average tons per district and the citywide diversion rate. Recycling includes paper, cardboard, metal, glass and plastic. Recycling and organics are each shown as a share of all tons collected in this district.</p>
+    <p>All weights are in tons. Recycling and organics are shares of total weight collected in the district or city during the selected period. NYC combines all 59 districts by weight. The dashed lines show average tons per district and the citywide diversion rate. Recycling includes paper, cardboard, metal, glass and plastic.</p>
     <div className="district-table"><table><thead><tr>{['Month','Trash','Paper','Metal, glass & plastic','Organics','Total','Diversion rate'].map(t=><th key={t}>{t}</th>)}</tr></thead>
       <tbody>{[...w.history].reverse().map(r=><tr key={r.month}><th scope="row">{short(r.month)}</th>
         {['refuse','paper','mgp','organics','total'].map(k=><td key={k}>{fmt(r[k],2)}</td>)}<td>{diversionLabel(r)}</td></tr>)}</tbody>
@@ -110,7 +112,7 @@ export default function DistrictReport({ onPage }) {
   const [period,setPeriod] = useState('year')
   const details = useRef(null)
   const w = districtWaste(d)
-  const { current,prior,cityRate,trend,month,lastYear } = districtComparison(w.history,period)
+  const { current,prior,nyc,trend,month,lastYear } = districtComparison(w.history,period)
   const dates = period === 'year' ? range(w.start,w.month) : monthName(period)
   const report = '?page=officials&district='+d.code
   return <article className="learn-dashboard district-report">
@@ -129,7 +131,7 @@ export default function DistrictReport({ onPage }) {
     <span className="sr-only" role="status">{d.name} · {dates} · {fmt(current.total)} tons, {fmt(current.diversion,1)}% diverted</span>
     <div className="district-grid">
       <Collection current={current} prior={prior} dates={dates} month={month} lastYear={lastYear}/>
-      <Diversion current={current} prior={prior} dates={dates} cityRate={cityRate}/>
+      <Diversion current={current} nyc={nyc} dates={dates}/>
       <WasteTrend key={d.code} trend={trend} period={period} setPeriod={setPeriod}/>
       <WasteTrend key={d.code+'-rate'} trend={trend} period={period} setPeriod={setPeriod} rate/>
     </div>

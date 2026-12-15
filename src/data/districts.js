@@ -47,7 +47,7 @@ export function districtComparison(history, period) {
   const index = year ? history.length - 1 : history.findIndex(h => h.month === period)
   const slice = end => collectionPeriod(history.slice(end - (year ? 12 : 1), end))
   const current = slice(index + 1), prior = slice(index - 11)
-  return { current, prior, cityRate: city[period].diversion, month: history[index],
+  return { current, prior, nyc: city[period], month: history[index],
     lastYear: history[index - 12], trend: history.slice(-12).map(h => ({
       ...h, average: city[h.month].average, diversion: collectionPeriod([h]).diversion, cityRate: city[h.month].diversion,
     })) }
