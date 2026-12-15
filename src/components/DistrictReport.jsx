@@ -13,24 +13,25 @@ const delta = n => (Math.abs(n)<.05 ? '' : n<0 ? '−' : '+') + fmt(Math.abs(n),
 const short = ym => monthName(ym).slice(0,3) + ' ' + ym.slice(0,4)
 const range = (a,b) => short(a) + ' – ' + short(b)
 
-function Bars({ rows, max = 100 }) {
-  return <div className="district-rows">{rows.map(([label,value,display,color]) =>
-    <div className="district-line" key={label}>{label}
-      <span className="district-track"><i style={{ width:value/max*100+'%', background:color }}/></span>
-      <b>{display}</b>
-    </div>)}</div>
+function Bar({ label, value, max = 100, percentDigits }) {
+  return <div className="district-line">
+    <span>{label}</span>
+    <span className="district-track"><i style={{ width:value/max*100+'%' }}/></span>
+    <b>{percentDigits == null ? fmt(value) : fmt(value,percentDigits)+'%'}</b>
+  </div>
 }
 
 function Collection({ current, prior, dates, month, lastYear }) {
   const diff = current.total - prior.total
+  const max = Math.max(...streams.map(([k])=>month[k]))
   return <section>
     <h2>How much was collected? <small>{dates}</small></h2>
     <small>{diff === 0 ? 'The same weight as last year.' : fmt(Math.abs(diff),1)+(diff < 0 ? ' fewer' : ' more')+' tons collected than in the same period last year.'}</small>
     <div className="district-stat"><strong>{fmt(current.total)} tons</strong>
       <b>{delta(diff / prior.total * 100)}% year over year</b></div>
     <h3>Collection in tons · {monthName(month.month)}</h3>
-    <Bars max={Math.max(...streams.map(([k])=>month[k]))}
-      rows={streams.map(([k,label])=>[label,month[k],fmt(month[k])])}/>
+    <div className="district-rows">{streams.map(([k,label])=>
+      <Bar key={k} label={label} value={month[k]} max={max}/>)}</div>
     <small><b>{fmt(month.total)} tons</b> in total · {fmt(lastYear.total)} in {monthName(lastYear.month)} · <b className="month-rate">{diversionLabel(month)}</b> diverted.</small>
   </section>
 }
@@ -44,12 +45,14 @@ function Diversion({ current, prior, dates, cityRate }) {
     <div className="district-stat"><strong>{fmt(current.diversion,1)}%</strong>
       <b>{delta(current.diversion-prior.diversion)} percentage points vs. last year</b></div>
     <h3>Share of collected weight <small>0–100%</small></h3>
-    <Bars rows={[
-      ['This district',current.diversion,fmt(current.diversion,1)+'%'],
-      ['NYC this period',cityRate,fmt(cityRate,1)+'%','var(--muted)'],
-      ['Recycling',recycling,fmt(recycling,2)+'%','var(--recycling)'],
-      ['Organics collection',organics,fmt(organics,2)+'%','var(--organics)'],
-    ]}/>
+    <div className="district-rows diversion-rows">
+      <Bar label="This district" value={current.diversion} percentDigits={1}/>
+      <div className="diversion-parts" role="group" aria-label="Breakdown of this district’s diversion rate">
+        <Bar label="Recycling" value={recycling} percentDigits={2}/>
+        <Bar label="Organics collection" value={organics} percentDigits={2}/>
+      </div>
+      <Bar label="NYC this period" value={cityRate} percentDigits={1}/>
+    </div>
   </section>
 }
 

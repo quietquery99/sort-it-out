@@ -62,8 +62,21 @@ assert.equal(await tonsPlot.count(),12)
 assert.equal(await ratePlot.count(),12)
 const summary = $('.district-grid > section').nth(1)
 assert.match(await $('.district-grid > section').first().innerText(), /Collection in tons/)
-assert.deepEqual(await summary.locator('.district-line').evaluateAll(rows=>rows.map(row=>row.firstChild.textContent)),
-  ['This district','NYC this period','Recycling','Organics collection'])
+assert.deepEqual(await summary.locator('.district-line > span:first-child').allTextContents(),
+  ['This district','Recycling','Organics collection','NYC this period'])
+const parts=summary.getByRole('group',{name:/Breakdown of this district/})
+assert.deepEqual(await parts.locator('.district-line > span:first-child').allTextContents(),['Recycling','Organics collection'])
+assert.ok(await parts.locator('.district-line > span:first-child').evaluateAll(labels=>
+  labels.every(label=>getComputedStyle(label,'::before').content==='none')))
+const bars=await summary.locator('.district-line').evaluateAll(rows=>rows.map(row=>({
+  start:row.querySelector('.district-track').getBoundingClientRect().left,
+  indent:parseFloat(getComputedStyle(row.firstElementChild).paddingLeft),
+  fill:getComputedStyle(row.querySelector('i')).backgroundColor
+})))
+assert.ok(bars.every(b=>b.start===bars[0].start))
+assert.ok(bars[1].indent>bars[0].indent && bars[1].indent===bars[2].indent && bars[3].indent===bars[0].indent)
+assert.equal(bars[1].fill,bars[2].fill)
+assert.notEqual(bars[0].fill,bars[1].fill)
 assert.ok(await summary.locator('h2 + small').innerText().then(t=>t.startsWith('Diversion measures')))
 const periodLabel = () => $('select[aria-label="Collection period"] option:checked').textContent()
 assert.equal(await summary.locator('h2 small').textContent(),await periodLabel())
