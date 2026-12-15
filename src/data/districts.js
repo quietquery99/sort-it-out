@@ -33,7 +33,7 @@ export function districtWaste(district) {
     calls: requests.reduce((n,[,count]) => n + count,0), start:waste.start, diversion: diversionRate(w) }
 }
 
-// Combine tons across districts before computing NYC's share. The trend compares average tons.
+// Compare average tons per district, but compute NYC diversion from combined tonnage.
 const histories = Object.values(waste.districts).map(d => d.history.slice(-12))
 const city = { year: collectionPeriod(histories.flat()) }
 for (const [i, {month}] of histories[0].entries()) {
@@ -48,7 +48,9 @@ export function districtComparison(history, period) {
   const slice = end => collectionPeriod(history.slice(end - (year ? 12 : 1), end))
   const current = slice(index + 1), prior = slice(index - 11)
   return { current, prior, cityRate: city[period].diversion, month: history[index],
-    lastYear: history[index - 12], trend: history.slice(-12).map(h => ({ ...h, average: city[h.month].average })) }
+    lastYear: history[index - 12], trend: history.slice(-12).map(h => ({
+      ...h, average: city[h.month].average, diversion: collectionPeriod([h]).diversion, cityRate: city[h.month].diversion,
+    })) }
 }
 
 export const WASTE_SOURCE = { label: waste.source, updated: waste.updated, unassigned:waste.unassigned }

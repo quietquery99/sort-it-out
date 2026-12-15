@@ -265,6 +265,11 @@ test('district summaries compare the matching month and weight NYC rates by tons
       assert.equal(current.total,sum(history.slice(start,i+1),'total')/100)
       assert.equal(prior.total,sum(history.slice(start-12,i-11),'total')/100)
       assert.equal(trend[i-12].average,sum(rows.map(d=>d.history[i]),'total')/100/rows.length)
+      if (key !== 'year') {
+        assert.equal(trend[i-12].month,key)
+        assert.equal(trend[i-12].cityRate,cityRate)
+        assert.ok(Math.abs(trend[i-12].diversion-100*(1-month.refuse/month.total))<1e-8)
+      }
     }
   }
 })
