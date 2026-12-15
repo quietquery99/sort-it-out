@@ -68,6 +68,7 @@ function Permits({ p }) {
 export default function BoardReport({ district, author, w }) {
   const { code, borough, name } = district
   const p = profiles.districts[code], local = coverage[code]
+  const topRequests = w.requests.slice(0,8)
   const header = page => <div className="board-head"><b>Sort It / Sanitation brief</b><strong>{code}　{page} of 2</strong><span>{period(w)}</span></div>
   const footer = links => <footer><div>{links}<a href={sources}>Data notes</a></div><span>Updated {WASTE_SOURCE.updated}</span></footer>
   return <article aria-label="Community board report">
@@ -86,14 +87,9 @@ export default function BoardReport({ district, author, w }) {
         ]}/>
       </section>
       <section className="board-rule board-top">
-        <h3>Top three 311 request categories</h3>
-        <Bars rows={w.requests.slice(0,3)} max={w.requests[0][1]}/>
+        <h3>Top {topRequests.length} categories of 311 requests</h3>
+        <Bars rows={topRequests} max={topRequests[0][1]}/>
         <p className="board-note">One problem may prompt multiple requests. Reporting varies by neighborhood.</p>
-      </section>
-      <section className="board-ask">
-        <h3>For the next board meeting</h3>
-        <p><b>Ask DSNY</b> where “{w.requests[0][0]}” requests recurred and what crews did.</p>
-        <p><b>Ask residents</b> which locations still need attention but rarely appear in 311 reports.</p>
       </section>
       <Population p={p}/>
       <p className="board-office"><b>Board office</b> {p.phone}　<b>City Council</b> {p.council.map((n,i) =>
