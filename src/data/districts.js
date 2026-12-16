@@ -33,23 +33,39 @@ export function districtWaste(district) {
     calls: requests.reduce((n,[,count]) => n + count,0), start:waste.start, diversion: diversionRate(w) }
 }
 
-// Compare average tons per district, but compute NYC diversion from combined tonnage.
+export const BOROUGHS = [...new Set(DISTRICTS.map(d => d.borough))].sort()
+
+// Sum every district in the borough month by month, in hundredths to keep source precision.
+export function boroughWaste(borough) {
+  const parts = DISTRICTS.filter(d => d.borough === borough).map(districtWaste).filter(Boolean)
+  const keys = ['refuse', 'paper', 'mgp', 'organics', 'total']
+  const add = rows => Object.fromEntries(keys.map(k => [k, rows.reduce((n, r) => n + Math.round(r[k] * 100), 0) / 100]))
+  const history = parts[0].history.map((h, i) => ({ month: h.month, ...add(parts.map(p => p.history[i])) }))
+  const counts = {}
+  for (const p of parts) for (const [name, n] of p.requests) counts[name] = (counts[name] || 0) + n
+  const requests = Object.entries(counts).sort((a, b) => b[1] - a[1])
+  return { ...history.at(-1), history, requests, districts: parts.length,
+    calls: requests.reduce((n, [, count]) => n + count, 0), start: waste.start }
+}
+
+// Compare average tons per district or borough, but compute NYC diversion from combined tonnage.
 const histories = Object.values(waste.districts).map(d => d.history.slice(-12))
 const city = { year: collectionPeriod(histories.flat()) }
 for (const [i, {month}] of histories[0].entries()) {
   const rows = histories.map(h => h[i])
   city[month] = collectionPeriod(rows)
   city[month].average = city[month].total / rows.length
+  city[month].boroughAverage = city[month].total / BOROUGHS.length
 }
 
-export function districtComparison(history, period) {
+export function districtComparison(history, period, scope = 'district') {
   const year = period === 'year'
   const index = year ? history.length - 1 : history.findIndex(h => h.month === period)
   const slice = end => collectionPeriod(history.slice(end - (year ? 12 : 1), end))
   const current = slice(index + 1), prior = slice(index - 11)
   return { current, prior, nyc: city[period], month: history[index],
     lastYear: history[index - 12], trend: history.slice(-12).map(h => ({
-      ...h, average: city[h.month].average, diversion: collectionPeriod([h]).diversion, cityRate: city[h.month].diversion,
+      ...h, average: city[h.month][scope === 'borough' ? 'boroughAverage' : 'average'], diversion: collectionPeriod([h]).diversion, cityRate: city[h.month].diversion,
     })) }
 }
 

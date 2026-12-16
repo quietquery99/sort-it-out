@@ -19,7 +19,7 @@ export default function Learn({ page = 'district', onPage }) {
     <section className="quiz-page">
       <header className="learn-heading">
       <h1 className="page-h">{learnTitles.quiz}</h1>
-      <p className="muted">Six quick questions. Choose one listed option. Other routes may also apply.</p>
+      <p className="muted">Six quick questions on where things go. Other routes may also apply.</p>
       </header>
       <Suspense fallback="Loading quiz…"><Quiz /></Suspense>
       <div className="learn-more">

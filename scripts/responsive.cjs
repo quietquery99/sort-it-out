@@ -151,6 +151,9 @@ async function check(browser, [width,height,touch]) {
     await go('?learn=quiz','.opt','Quiz & short guides')
     for(let i=0;i<6;i++){
       await click('.opt')
+      // "Select all" questions need a second step.
+      const check=p.getByRole('button',{name:'Check answers'})
+      if(await check.isVisible()) await hit(check)
       await $('.quiz-answer').waitFor()
       await hit($('.quiz-switch button').last())
       await $('.quiz-tips').waitFor()
@@ -180,7 +183,7 @@ async function check(browser, [width,height,touch]) {
       await click('.cal-day')
       await fits()
     }
-    await go('?learn=district','.district-grid','Your district in numbers')
+    await go('?learn=district&generated=1','.district-grid','Your district in numbers')
     if(width >= 768) assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'District below fold')
     assert.ok(await $('.diversion-summary').evaluate(card=>{
       const rows=card.querySelectorAll('.district-line')
@@ -195,7 +198,7 @@ async function check(browser, [width,height,touch]) {
       await $('.leaflet-container:visible').first().waitFor()
       await hit(p.getByRole('button',{name:'Hide map'}))
     }
-    await go('?page=officials','.board-page','Community board briefing')
+    await go('?page=officials&generated=1','.board-page','Community board briefing')
     if (width<=520) assert.ok(await $('.board-income b').evaluateAll(values =>
       values.every(el => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight)+1)))
     if (await $('.board-switch').isVisible()) {

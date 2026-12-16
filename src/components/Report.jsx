@@ -13,7 +13,7 @@ const options = [
 export default function Report({ home = false }) {
   const [type, setType] = useState(null)
   const Title = home ? 'h2' : 'h1'
-  return <section className="reports" aria-label="Reports and suggestions">
+  return <section className={home ? 'reports home-reports' : 'reports'} aria-label="Reports and suggestions">
     <Title className={home ? 'h2' : 'page-h'}>Reports &amp; suggestions</Title>
     <div className="report-options">
       {options.map(([id, Icon, name, note]) =>

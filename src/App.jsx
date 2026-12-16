@@ -156,8 +156,8 @@ export default function App() {
     if (id === 'learn') setLearnPage(page || 'district')
     if (id === 'map') { prepareMap(); updateMapUrl({}, true) }
     else if (id === 'learn' || id === 'events') updateGuideUrl({ ...clearMap, item: null, method: null,
-      ...(district && { district }), learn: id === 'learn' ? page || 'district' : '', events: id === 'events' ? 'calendar' : '' }, null, true)
-    else updateGuideUrl({ ...clearMap, item: null, method: null, page: id === 'boards' ? 'officials' : id === 'report' ? 'report' : '' }, null, true)
+      ...(district && { district }), generated: district ? '1' : null, learn: id === 'learn' ? page || 'district' : '', events: id === 'events' ? 'calendar' : '' }, null, true)
+    else updateGuideUrl({ ...clearMap, item: null, method: null, generated: null, page: id === 'boards' ? 'officials' : id === 'report' ? 'report' : '' }, null, true)
     setQuery('')
     setMapLayer(null)
     setTab(id)

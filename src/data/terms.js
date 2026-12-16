@@ -14,6 +14,7 @@ export const monthlySummary = monthlyTons + ' & diversion rate'
 export const totalTons = 'Total tons'
 export const diversionRateLabel = 'Diversion rate'
 export const thisDistrict = 'This district'
+export const thisBorough = 'This borough'
 export const briefing = 'Community board briefing'
 export const learnTitles = {
   district: 'Your district in numbers',

@@ -78,7 +78,6 @@ export default function Home({ prepareMap, onLookup, onTab, onSorty }) {
       </div>
       </div>
 
-      <Report home />
       <h2 className="h2">Your bins, in color.</h2>
       <section className="bin-legend" aria-label="Bin color legend">
         <p className="bin-legend-note">
@@ -99,6 +98,8 @@ export default function Home({ prepareMap, onLookup, onTab, onSorty }) {
           ))}
         </ul>
       </section>
+
+      <Report home />
 
     </>
   )

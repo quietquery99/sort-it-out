@@ -13,6 +13,7 @@
   "peek": "node scripts/peek.mjs",
   "data": "node scripts/build-sites.mjs",
   "waste": "node scripts/build-waste.mjs",
+    "zips": "node scripts/build-zip-districts.mjs",
   "locations": "node scripts/locations.mjs",
   "medical": "node scripts/import-medical.mjs"
 },

@@ -572,7 +572,7 @@ dl + .pickup-schedule { padding-top: 14px; border-top: 1px solid var(--line); }
 .report-options { display:grid; gap:10px; grid-template-columns:repeat(5,minmax(0,1fr)); }
 .report-options button { display:flex; gap:10px; align-items:center; padding:16px; border-radius:16px; border:1px solid var(--line); background:var(--card); text-align:left; }
 .report-options button:hover { border-color:var(--accent); }
-.report-options button:first-child { background:var(--soft-fill); border-color:color-mix(in srgb,var(--accent) 30%,transparent); }
+.reports:not(.home-reports) .report-options button:first-child { background:var(--soft-fill); border-color:color-mix(in srgb,var(--accent) 30%,transparent); }
 .report-options svg { flex:none; color:var(--accent); }
 .report-options small { display:block; color:var(--muted); margin-top:3px; font-size:14px; }
 .report-link { display:inline-flex; align-items:center; gap:6px; padding:4px 0; min-height:32px; background:transparent; color:var(--accent); font-size:14px; font-weight:600; }

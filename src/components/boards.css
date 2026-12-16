@@ -224,3 +224,37 @@ body:has(.board-details[open]) { overflow:hidden; }
   .board-tools { margin-bottom:4px; }
   main:has(.boards) { padding-block:4px; }
 }
+
+/* Compact district picker in the briefing toolbar */
+.board-tools #pick-borough { width:132px; }
+.board-tools #pick-district { width:clamp(190px,17vw,320px); }
+.board-tools .picker-zip input { width:100px; }
+.board-tools > input { width:170px; }
+@media screen and (max-width:720px) {
+  .board-tools .picker-zip, .board-tools #pick-district { grid-column:1/-1; }
+  .board-tools :is(#pick-borough,#pick-district,.picker-zip input) { width:100%; }
+}
+/* Keep the toolbar on one row on laptop widths: tighter fields and an icon-only Details button. */
+@media screen and (min-width:981px) and (max-width:1439px) {
+  .board-tools h1, .board-tools > .btn { white-space:nowrap; }
+  .board-tools #pick-borough { width:112px; }
+  .board-tools #pick-district { width:190px; }
+  .board-tools .picker-zip input { width:84px; }
+  .board-tools > input { width:140px; }
+  .board-tools .btn-text { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+}
+@media screen and (min-width:981px) and (max-width:1099px) {
+  .board-tools > input { width:126px; }
+  .board-tools :is(#pick-borough,#pick-district) { flex:none; }
+  .boards .board-tools > .btn.primary { padding-inline:8px; }
+}
+/* Tablets: title and buttons on one row, the district fields on the next. */
+@media screen and (min-width:721px) and (max-width:980px) {
+  .board-tools h1 { width:auto; margin-right:auto; }
+  .board-tools > :is(select,.picker-zip,input) { order:1; }
+  .board-tools #pick-borough { flex:1 1 110px; width:auto; }
+  .board-tools #pick-district { flex:2 1 180px; width:auto; }
+  .board-tools .picker-zip { flex:0 0 96px; }
+  .board-tools .picker-zip input { width:100%; }
+  .board-tools > input { flex:1 1 120px; width:auto; }
+}
