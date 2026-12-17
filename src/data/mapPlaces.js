@@ -357,7 +357,8 @@ export function mapDirectory(shops, textiles = [], places = methodDirectory().pl
       continue
     }
     const venue = compostVenue(site.name)
-    const service = serviceFields('compost', 'Food scraps', 'scraps', [site.name, site.address, venues[venue].label], communityDropOffs)
+    const source = site.siteSlug ? 'les-compost' : 'scraps'
+    const service = serviceFields('compost', 'Food scraps', source, [site.name, site.address, venues[venue].label], communityDropOffs)
     rows.push({ key: site.id, site: { ...site, venue, closed: /temporarily closed/i.test(site.name) }, services: [service] })
   }
   const branches = joinShops(rows)

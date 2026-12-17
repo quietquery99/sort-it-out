@@ -70,7 +70,15 @@ test('only eligible guide rules show schedules, real appointments are retained',
 
 test('only published dates appear, with organizer links and no duplicate sessions', async () => {
   const { datedEvents, safeEvents } = await server.ssrLoadModule('/src/data/eventCalendar.js')
-  assert.equal(new Set(datedEvents.map(e => e.id)).size, 425)
+  assert.equal(new Set(datedEvents.map(e => e.id)).size, datedEvents.length)
+  const calendar = JSON.parse(await readFile('src/data/les-events.generated.json', 'utf8'))
+  const hours = calendar.filter(group => group.siteSlug)
+  const events = calendar.filter(group => !group.siteSlug)
+  assert.equal(new Set(hours.map(group => group.siteSlug)).size, 5)
+  assert.ok(hours.every(group => datedEvents.every(event => !event.website.includes('/' + group.siteSlug + '/'))))
+  assert.equal(datedEvents.filter(e => e.layer === 'ecycle').length, 9)
+  assert.equal(datedEvents.filter(e => e.id.startsWith('les-')).length, events.flatMap(group => group.dates).length)
+  assert.ok(datedEvents.some(e => e.layer === 'workshop' && e.name.includes('Composting with Worms')))
   assert.equal(new Set(datedEvents.map(e => e.website + e.date)).size, datedEvents.length)
   assert.equal(new Set(safeEvents.map(e => e.borough)).size, 5)
   assert.ok(safeEvents.every(e => e.date <= '2026-10-24'))

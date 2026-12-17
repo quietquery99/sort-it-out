@@ -4,7 +4,7 @@ import { routeLabel } from './terms.js'
 
 // Expand only the dates published by the organizer. Do not infer repeat dates from weekday patterns.
 export const datedEvents = [...manual, ...calendar.flatMap(({ dates, website, ...venue }, group) =>
-  dates.map(date => ({ ...venue, id: 'les-' + group + '-' + date, date, website: website.replace('{date}', date) }))
+  venue.siteSlug ? [] : dates.map(date => ({ ...venue, id: 'les-' + group + '-' + date, date, website: website.replace('{date}', date) }))
 )].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
 
 export const safeEvents = datedEvents.filter(e => e.layer === 'safe')

@@ -240,6 +240,18 @@ assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHe
 await p.setViewportSize({width:1280,height:720})
 await go('events=calendar','.cal-layout')
 await p.evaluate(()=>document.fonts.ready)
+await p.getByRole('button',{name:/^Electronics recycling$/i}).click()
+assert.match(await $('.vcard b').first().innerText(), /electronics recycling/i)
+assert.equal(await p.locator('.vcard').filter({hasText:/repeats weekly|repeats monthly/}).count(),0)
+await p.getByRole('button',{name:'All events',exact:true}).click()
+const sessions = [...require('../src/data/events.json'), ...require('../src/data/les-events.generated.json')
+  .filter(group=>!group.siteSlug).flatMap(group=>group.dates.map(date=>({date})))]
+const shownMonth = new Date('1 '+await $('.cal-head h2').innerText())
+for (const label of await $('.cal-day').evaluateAll(days=>days.map(day=>day.getAttribute('aria-label')))) {
+  const [when,count] = label.split(': ')
+  const date = new Date(when+' '+shownMonth.getFullYear()).toLocaleDateString('en-CA')
+  assert.equal(parseInt(count,10),sessions.filter(event=>event.date===date).length,when)
+}
 assert.equal(await p.getByRole('button',{name:/^Next event/}).count(),0)
 assert.equal(await $('.cal-layout .filter-panel .cal-grid').count(),1)
 assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),true)

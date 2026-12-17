@@ -7,10 +7,14 @@ import runpy
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-NEIGHBORHOODS = {
-    'Mathews-Palmer Park': 'Hell’s Kitchen', 'Grand and Clinton': 'Lower East Side',
-    'East Broadway': 'Lower East Side', 'Tompkins Square Greenmarket': 'East Village',
-    'Union Square': 'Union Square',
+# Organizer series for regular site hours. A special event at the same venue
+# has its own series and stays on the calendar.
+SITE_HOURS = {
+    'mathews-palmer-park': 'Hell’s Kitchen',
+    'grand-and-clinton-2-2': 'Lower East Side',
+    'compost-drop-off-hours-east-broadway-2018-2018-03-21-2': 'Lower East Side',
+    'compost-drop-off-lower-east-side-ecology-center-community-garden-2020-v2': 'East Village',
+    'union-square-compost-drop-off-2020': 'Union Square',
 }
 ADDRESSES = {
     'Grand and Clinton': 'Grand St & Clinton St',
@@ -25,13 +29,18 @@ def convert(e, locate):
     date = e['start_date'][:10]
     if e['status'] != 'publish' or e['timezone'] != 'America/New_York' or date != e['end_date'][:10]:
         raise ValueError(e['url'])
-    if 'compost' in categories:
-        kind, name, nta = 'compost', 'Food scrap drop-off at ' + title, NEIGHBORHOODS[title]
+    site_hours = (e['slug'] in SITE_HOURS or
+                  any(category.startswith('compost-drop-off-') for category in categories)
+                  and title.casefold() == unescape((e['venue'] or {}).get('venue', '')).strip().casefold())
+    if site_hours:
+        kind, name, nta = 'compost', title, SITE_HOURS.get(e['slug'], '')
     elif 'community-recycling-events' in categories:
         nta = title.split(',')[0].split(' (')[0]
         kind, name = 'ecycle', 'Electronics recycling in ' + nta
     elif 'public-program' in categories or 'mastercomposter' in categories or 'Virtual Panel' in title:
         kind, name, nta = 'workshop', title, 'East Village' if e['venue'] else ''
+    elif 'compost' in categories:
+        kind, name, nta = 'compost', title, ''
     else:
         return None
     if not e['url'].startswith('https://www.lesecologycenter.org/calendar/'):
@@ -44,8 +53,10 @@ def convert(e, locate):
         borough = locate(lng, lat)
         if not borough:
             raise ValueError(title)
-        address = (ADDRESSES.get(title) if kind == 'compost' else None) or v.get('address') or v['venue']
+        address = (ADDRESSES.get(title) if site_hours else None) or v.get('address') or v['venue']
         row.update(nta=nta, address=unescape(address), borough=borough, lat=lat, lng=lng)
+        if site_hours:
+            row['siteSlug'] = e['slug']
     elif 'virtual' in (title + e['description']).lower():
         row.update(online=True)
     else:

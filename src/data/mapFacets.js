@@ -23,6 +23,7 @@ export const datasets = {
   wegmans: 'Wegmans store directory',
   bins: 'DSNY smart composting bins',
   scraps: 'NYC food scrap drop-offs',
+  'les-compost': 'Lower East Side Ecology Center calendar',
 }
 
 const facilityDatasets = {

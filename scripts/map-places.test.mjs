@@ -70,8 +70,8 @@ test('the combined map represents every source ID without duplicating a shared b
   assert.equal(keys(rows).size, rows.length)
   const newElectronics = rows.filter(r => r.key.startsWith('ewaste:'))
   const newTextiles = rows.filter(r => r.key.startsWith('textile:'))
-  const scraps = query({ source: 'scraps' })
-  assert.equal(scraps.length, 136)
+  const scraps = query({ method: 'compost', category: 'Community drop-offs' })
+  assert.equal(scraps.length, 141)
   assert.equal(rows.filter(row => row.scrapId).length, 185)
   const closed = rows.filter(r=>r.shop && r.site.closed && r.site.reviewSource)
   assert.equal(closed.length, 12)
@@ -124,7 +124,7 @@ test('every disposal method retains the guide records and all categories are rea
     assert.deepEqual(covered, keys(selection.results))
   }
   assert.equal(query({ method: 'donate', category: 'Food' }).length, 355)
-  assert.equal(query({ method: 'compost' }).length, 526)
+  assert.equal(query({ method: 'compost' }).length, 531)
   assert.equal(query({ method: 'take-back', category: 'Paint' }).length, 66)
   assert.equal(query({ method: 'take-back', category: 'Medication' }).length, 138)
   assert.equal(query({ method: 'recycle', category: 'Textiles' }).filter(r => r.mapped).length, 219)
@@ -229,12 +229,21 @@ test('compost filters split the map into community sites and smart bins without 
   const all = query({ method: 'compost' })
   assert.deepEqual(map.compostTypes, ['Community drop-offs', 'Smart composting bins'])
   const [community, smart] = map.compostTypes.map(category => query({ method: 'compost', category }))
-  assert.equal(community.length, 136)
+  assert.equal(community.length, 141)
   assert.equal(smart.length, 390)
   assert.equal(community.length + smart.length, all.length)
   assert.deepEqual(keys([...community, ...smart]), keys(all))
-  assert.deepEqual(keys(query({ method: 'compost', source: 'scraps' })), keys(community))
+  const bySource = ['scraps', 'les-compost'].flatMap(source => query({ method: 'compost', source }))
+  assert.deepEqual(keys(bySource), keys(community))
   assert.deepEqual(keys(query({ method: 'compost', source: 'facility' })), keys(smart))
+  const organizerSites = community.filter(row => row.site.siteSlug)
+  assert.equal(organizerSites.length, 5)
+  assert.equal(new Set(organizerSites.map(row => row.site.siteSlug)).size, 5)
+  for (const { site, services, mapped } of organizerSites) {
+    assert.ok(mapped && site.hours && site.address)
+    assert.match(site.website, /^https:\/\/www\.lesecologycenter\.org\/calendar\//)
+    assert.deepEqual(services[0].datasets, ['les-compost'])
+  }
   assert.deepEqual(keys(query({ method: 'compost', query: 'community' })), keys(community))
 })
 
@@ -272,7 +281,7 @@ test('compost locations stay directly selectable with independent counts and pin
 
 test('all smart bin services belong to Food and yard, including older plant waste links', () => {
   const compost = map.filterMap(rows, { method: 'compost' })
-  assert.equal(compost.sections.get('Food and yard'), 526)
+  assert.equal(compost.sections.get('Food and yard'), 531)
   assert.equal(compost.sections.get('Other waste') || 0, 0)
   assert.equal(query({ method: 'compost', section: 'Other waste' }).length, 0)
   const bins = query({ category: smartBin.label })
@@ -282,7 +291,7 @@ test('all smart bin services belong to Food and yard, including older plant wast
   }
   assert.deepEqual(keys(query({ material: 'Plant waste' })), keys(bins))
   assert.deepEqual(keys(query(map.restoreFoodFilter({ section: 'Other waste', topic: 'Plant waste' }))), keys(bins))
-  assert.equal(query(map.restoreFoodFilter({ section: 'Other waste', method: 'compost' })).length, 526)
+  assert.equal(query(map.restoreFoodFilter({ section: 'Other waste', method: 'compost' })).length, 531)
 })
 
 test('Other waste remains in the guide but is absent from the map filters', () => {
@@ -291,7 +300,7 @@ test('Other waste remains in the guide but is absent from the map filters', () =
   assert.ok(!map.mapSections.includes('Other waste'))
   assert.equal(other.length, 0)
   assert.ok(!map.filterMap(rows).sections.has('Other waste'))
-  for (const [method, total] of [['', 908], ['compost', 526], ['give', 374], ['goods', 8]]) {
+  for (const [method, total] of [['', 913], ['compost', 531], ['give', 374], ['goods', 8]]) {
     const filtered = map.filterMap(rows, { section: 'Food and yard', method })
     assert.equal(filtered.sections.get('Other waste') || 0, 0)
     assert.equal(filtered.results.length, total)
@@ -325,7 +334,7 @@ test('former Other waste topics merge into one subcategory per destination witho
   assert.equal(map.restoreMapFilter({ section: 'Other waste', method: 'disposal' }).section, 'Special waste')
 })
 
-test('community venues partition the 136 sites without assigning Smart Bin permissions', () => {
+test('community venues partition the community sites without assigning Smart Bin permissions', () => {
   const filters = { method: 'compost', category: 'Community drop-offs' }
   const { results, venueCounts } = map.filterMap(rows, filters)
   const combined = Object.keys(venues).flatMap(venue => {
@@ -367,7 +376,7 @@ test('two to nine nearby pins stay separate, ten cluster, and zoom reveals indiv
 
 test('all four eligible Smart Bin rules point to the same 390 DSNY bins without repeated pins', () => {
   const bins = query({ method: 'compost', category: 'Smart composting bins' })
-  assert.equal(query({ method: 'compost', material: 'Food scraps' }).length, 526)
+  assert.equal(query({ method: 'compost', material: 'Food scraps' }).length, 531)
   assert.equal(query({ source: 'scraps', material: 'Pizza box' }).length, 0)
   assert.equal(bins.length, 390)
   assert.ok(bins.every(r => r.mapped && r.site.type === 'Smart Composting Bin'))
@@ -480,22 +489,22 @@ test('one food item supports three actions, keeping compost, food donation and p
   assert.deepEqual(map.foodMethods.map(m => m.id), map.browseMethods.map(m => m.id))
   assert.equal(map.foodMethods.find(m => m.id === 'give').label, 'Donate food')
   const yard = map.filterMap(rows, { section: 'Food and yard', method: 'give' })
-  assert.equal(yard.methods.get(''), 908)
+  assert.equal(yard.methods.get(''), 913)
   assert.deepEqual(map.foodMethods.map(m => [m.id, yard.methods.get(m.id) || 0]), [
     ['give', 374], ['recycle', 0], ['take-back', 0], ['disposal', 0],
-    ['compost', 526], ['repair', 0], ['goods', 8], ['programs', 0],
+    ['compost', 531], ['repair', 0], ['goods', 8], ['programs', 0],
   ])
   const food = map.filterMap(rows, { family: 'Food & beverages' })
-  assert.equal(food.methods.get('compost'), 526)
-  assert.equal(food.categories.get('Community drop-offs'), 136)
+  assert.equal(food.methods.get('compost'), 531)
+  assert.equal(food.categories.get('Community drop-offs'), 141)
   assert.equal(food.categories.get('Smart composting bins'), 390)
   assert.deepEqual([...food.topics.keys()], [''])
   assert.equal(food.methods.get('give'), 355)
   assert.equal(food.methods.get('goods'), 8)
-  assert.equal(food.results.length, 889)
-  assert.equal(keys(food.results).size, 889)
+  assert.equal(food.results.length, 894)
+  assert.equal(keys(food.results).size, 894)
   const markets = map.filterMap(rows, { family: 'Food & beverages', method: 'compost', category: 'Community drop-offs', venue: 'market' })
-  assert.equal(markets.results.length, 22)
+  assert.equal(markets.results.length, 24)
   assert.deepEqual(markets.methods, food.methods)
   const pantry = { family: 'Food & beverages', query: 'Mobile Pantry Coney Island' }
   assert.equal(query({ ...pantry, method: 'give' }).length, 0)
@@ -504,10 +513,10 @@ test('one food item supports three actions, keeping compost, food donation and p
 
 test('old food links retain the selected service and community venue', () => {
   const old = filter => query(map.restoreFoodFilter({ family: 'Food & compost', ...filter }))
-  assert.equal(old({ topic: 'Community drop-offs', venue: 'market' }).length, 22)
+  assert.equal(old({ topic: 'Community drop-offs', venue: 'market' }).length, 24)
   assert.equal(old({ topic: 'Smart composting bins' }).length, 390)
-  assert.equal(old({ topic: 'Food & beverages' }).length, 889)
-  assert.equal(query(map.restoreFoodFilter({ family: 'Food scraps & compost' })).length, 526)
+  assert.equal(old({ topic: 'Food & beverages' }).length, 894)
+  assert.equal(query(map.restoreFoodFilter({ family: 'Food scraps & compost' })).length, 531)
   assert.equal(old({ method: 'give' }).length, 355)
   assert.equal(old({ method: 'goods' }).length, 8)
 })

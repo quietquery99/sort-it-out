@@ -1,7 +1,27 @@
 import generated from './sites.generated.json'
 import cityDonations from './donatenyc.generated.json'
 import manual from './manual-sites.json'
-import { COAT_DRIVE_SITES } from './coatDrive'
+import { COAT_DRIVE_SITES, today } from './coatDrive'
+import organizerCalendar from './les-events.generated.json'
+
+// Several published time slots at one venue still produce a single map pin.
+function organizerDropOffs(day) {
+  const sites = new Map()
+  for (const { siteSlug, dates, start, end, website, ...venue } of organizerCalendar) {
+    if (!siteSlug) continue
+    const next = dates.find(date => date >= day)
+    const slot = next ? next + 'T' + start : ''
+    const previous = sites.get(siteSlug)
+    if (previous && (!slot || (previous.slot && previous.slot <= slot))) continue
+    const dateLabel = next && new Date(next + 'T12:00').toLocaleDateString('en-US',
+      { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+    sites.set(siteSlug, { ...venue, siteSlug, slot, id: 'les-compost:' + siteSlug,
+      name: venue.name === 'Union Square' ? 'Union Square Greenmarket' : venue.name,
+      accepts: 'Food scraps', hours: next ? `Next listed drop-off · ${dateLabel}, ${start}–${end}` : 'Check the organizer for new dates.',
+      website: next ? website.replace('{date}', next) : website.replace('{date}/', '') })
+  }
+  return [...sites.values()]
+}
 
 // Sample pins for layers that have no Open Data source yet (ecycleNYC and repair events).
 // Replace these by adding verified entries to manual-sites.json.
@@ -51,6 +71,7 @@ function citySite(city, sheet) {
 // Every site gets a `layers` list (a site can be in several map categories, e.g. food AND textiles).
 // Sites with just one `layer` get a list of one. `layer` stays as the main one, used for its color.
 export const SITES = [
+  ...organizerDropOffs(today()),
   ...generated.map(site => {
     if (site.name === 'FABSCRAP' && site.address.startsWith('140 58th')) {
       return { ...site, hours: 'Tuesday–Saturday 9 AM–5 PM', dsnyGeneralOnly: true,

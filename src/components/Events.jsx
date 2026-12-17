@@ -1,9 +1,7 @@
-import { happensOn, nextOccurrence } from '../lib/calendarDates'
 import { useMemo, useState } from 'react'
 import { eventReminder, saveCalendar } from '../lib/reminders'
 import { SlidersHorizontal, Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check, Flag, Plus } from 'lucide-react'
 import SuggestForm from './SuggestForm'
-import { SITES } from '../data/sites'
 import { LAYERS } from '../data/layers'
 import { datedEvents, safeEvents, eventNames } from '../data/eventCalendar'
 import { nyToday } from '../data/zones'
@@ -23,32 +21,16 @@ const ampm = t => {
   return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-const REPEATING = SITES.filter(s => s.schedule)
-
-// Every event on one date, earliest first.
-function eventsOn(date) {
-  const k = key(date)
-  const repeating = REPEATING.filter(s => happensOn(s.schedule, date)).map(s => ({
-    ...s, id: `${s.id}-${k}`, start: s.schedule.start, end: s.schedule.end, repeats: true,
-  }))
-  const once = datedEvents.filter(e => e.date === k)
-  return [...repeating, ...once].sort((a, b) => (a.start || '99').localeCompare(b.start || '99'))
-}
+const types = Object.entries(eventNames).filter(([id]) => !id || datedEvents.some(e => e.layer === id))
+const boroughs = [...new Set(datedEvents.map(e => e.borough).filter(Boolean))].sort()
 
 function EventReminder({ event, day, today, now }) {
-  let date = day
-  if (day < key(today)) return null
-  if (day === key(today) && (!event.start || event.start <= now)) {
-    if (event.repeats) date = nextOccurrence(today, day, [], [event], key)?.date
-    else if (!event.end || event.end <= now) return null
-  }
-  if (!date) return null
-  const next = date !== day && new Date(date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})
+  if (day < key(today) || (day === key(today) && (!event.end || event.end <= now))) return null
   const description = !event.start ? 'All-day reminder. Confirm hours before going.' :
-    date === key(today) && event.start <= now ? 'Reminder before this event ends.' : 'Download a calendar reminder for this date.'
+    day === key(today) && event.start <= now ? 'Reminder before this event ends.' : 'Download a calendar reminder for this date.'
   return <button className="btn reminder" title={description}
-    onClick={()=>saveCalendar(eventReminder(event,date),'sort-it-'+date+'.ics')}>
-    <Bell aria-hidden="true" size={15}/>Remind me{next && ' · '+next}
+    onClick={()=>saveCalendar(eventReminder(event,day),'sort-it-'+day+'.ics')}>
+    <Bell aria-hidden="true" size={15}/>Remind me
   </button>
 }
 
@@ -58,8 +40,8 @@ export default function Events() {
   const [form, setForm] = useState(null)
   const toggle = id => setPanel(prev => prev === id ? '' : id)
   const [type, setType] = useState('')
-  const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))   // first day of the month shown
-  const [day, setDay] = useState(key(today))   // the date picked
+  const [day, setDay] = useState(() => datedEvents.find(e => e.date >= key(today))?.date || key(today))
+  const [month, setMonth] = useState(() => new Date(day.slice(0, 7) + '-01T12:00'))
   const [borough, setBorough] = useState('')
   const [nta, setNta] = useState('')
   const [zipText, setZipText] = useState('')
@@ -86,7 +68,7 @@ export default function Events() {
     setType(id)
     const matches = e => (!id || e.layer === id) && inArea(e)
     const dated = datedEvents.filter(matches)
-    const next = nextOccurrence(today, '', dated, REPEATING.filter(matches), key)
+    const next = dated.find(e => e.date >= key(today))
     jumpTo(next?.date || dated.at(-1)?.date || key(today))
   }
 
@@ -98,9 +80,7 @@ export default function Events() {
   }
 
   // Dropdown choices come from the events themselves. Neighborhoods only list the chosen borough's.
-  const all = useMemo(() => [...REPEATING, ...datedEvents], [])
-  const boroughs = [...new Set(all.map(e => e.borough).filter(Boolean))].sort()
-  const ntas = [...new Set(all.filter(e => !borough || e.borough === borough).map(e => e.nta).filter(Boolean))].sort()
+  const ntas = [...new Set(datedEvents.filter(e => !borough || e.borough === borough).map(e => e.nta).filter(Boolean))].sort()
 
   // The squares of the month grid: blanks before the 1st, then one per day.
   const cells = useMemo(() => {
@@ -110,13 +90,14 @@ export default function Events() {
       ...Array(first).fill(null),
       ...Array.from({ length: count }, (_, i) => {
         const date = new Date(month.getFullYear(), month.getMonth(), i + 1)
-        return { date, k: key(date), n: eventsOn(date).filter(keep).length }
+        const k = key(date)
+        return { date, k, n: datedEvents.filter(e => e.date === k && keep(e)).length }
       }),
     ]
   }, [month, borough, nta, zip, radius, type])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const picked = new Date(day + 'T00:00')
-  const list = eventsOn(picked).filter(keep).map(e => ({ ...e, miles: miles(e) }))
+  const list = datedEvents.filter(e => e.date === day && keep(e)).map(e => ({ ...e, miles: miles(e) }))
   if (home) list.sort((a, b) => a.miles - b.miles)
   function step(n) {
     const first = key(new Date(month.getFullYear(), month.getMonth() + n, 1))
@@ -144,7 +125,7 @@ export default function Events() {
         <div id="event-filters">
         <div className="filter-caption"><strong>Event type</strong></div>
         <div className="cats filter-toggles" role="group" aria-label="Event type">
-          {Object.entries(eventNames).map(([id, label]) => {
+          {types.map(([id, label]) => {
             const Icon = type === id ? Check : icons[id]
             return <button key={id} className={'chip' + (type === id ? ' on' : '')} aria-pressed={type === id}
               onClick={() => chooseType(id)}><Icon aria-hidden="true" />{label}</button>
@@ -231,7 +212,7 @@ export default function Events() {
             {e.address && <span className="small">{e.address}</span>}
             {!e.start && e.hours && <span className="small">{e.hours}</span>}
             {e.accepts && e.accepts !== eventNames[e.layer] && <span className="small">{e.accepts}</span>}
-            <span className="muted small">{eventNames[e.layer] || LAYERS[e.layer]?.name}{e.repeats ? (e.schedule.nth ? ' · repeats monthly' : ' · repeats weekly') : ''}</span>
+            <span className="muted small">{eventNames[e.layer] || LAYERS[e.layer]?.name}</span>
             <div className="actions">
               {day >= key(today) && (e.lat || e.address) && (
                 <a className="btn" href={e.lat ? directionsUrl(e) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.address)}`} target="_blank" rel="noreferrer">

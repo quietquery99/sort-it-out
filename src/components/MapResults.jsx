@@ -139,7 +139,8 @@ function LocationDetails({ row, group, select, date, onOpenItem, fromGuide, onRe
     const cityRecord = url.includes('data.cityofnewyork.us')
     if (!cityRecord || services.some(s => s.datasets.includes('donatenyc'))) links.set(url, cityRecord ? 'City directory record' : url === site.coordinateSource ? 'Address match' : 'Service information')
   }
-  if (site.layer === 'compost') links.set('https://data.cityofnewyork.us/d/if26-z6xq', 'NYC food scrap drop-offs')
+  if (site.siteSlug) links.set(site.website, 'Organizer’s drop-off calendar')
+  else if (site.layer === 'compost') links.set('https://data.cityofnewyork.us/d/if26-z6xq', 'NYC food scrap drop-offs')
   if (electronics) links.set(electronicsSource, 'NYC electronics drop-off directory')
   if (textileContact) links.set(textilesSource, 'DSNY clothing and textile directory')
   for (const service of rules) {

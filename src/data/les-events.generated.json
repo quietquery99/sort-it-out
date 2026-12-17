@@ -1,7 +1,7 @@
 [
   {
     "layer": "compost",
-    "name": "Food scrap drop-off at East Broadway",
+    "name": "East Broadway",
     "start": "09:00",
     "end": "16:00",
     "website": "https://www.lesecologycenter.org/calendar/compost-drop-off-hours-east-broadway-2018-2018-03-21-2/{date}/",
@@ -10,6 +10,7 @@
     "borough": "Manhattan",
     "lat": 40.7140636,
     "lng": -73.9901951,
+    "siteSlug": "compost-drop-off-hours-east-broadway-2018-2018-03-21-2",
     "dates": [
       "2026-12-16",
       "2026-12-23",
@@ -44,7 +45,7 @@
   },
   {
     "layer": "compost",
-    "name": "Food scrap drop-off at Grand and Clinton",
+    "name": "Grand and Clinton",
     "start": "09:00",
     "end": "16:00",
     "website": "https://www.lesecologycenter.org/calendar/grand-and-clinton-2-2/{date}/",
@@ -53,6 +54,7 @@
     "borough": "Manhattan",
     "lat": 40.715881,
     "lng": -73.986773,
+    "siteSlug": "grand-and-clinton-2-2",
     "dates": [
       "2026-12-14",
       "2026-12-21",
@@ -87,7 +89,7 @@
   },
   {
     "layer": "compost",
-    "name": "Food scrap drop-off at Mathews-Palmer Park",
+    "name": "Mathews-Palmer Park",
     "start": "07:00",
     "end": "18:00",
     "website": "https://www.lesecologycenter.org/calendar/mathews-palmer-park/{date}/",
@@ -96,6 +98,7 @@
     "borough": "Manhattan",
     "lat": 40.7613707,
     "lng": -73.9930419,
+    "siteSlug": "mathews-palmer-park",
     "dates": [
       "2026-12-12",
       "2026-12-13",
@@ -302,7 +305,7 @@
   },
   {
     "layer": "compost",
-    "name": "Food scrap drop-off at Tompkins Square Greenmarket",
+    "name": "Tompkins Square Greenmarket",
     "start": "08:00",
     "end": "17:00",
     "website": "https://www.lesecologycenter.org/calendar/compost-drop-off-lower-east-side-ecology-center-community-garden-2020-v2/{date}/",
@@ -311,6 +314,7 @@
     "borough": "Manhattan",
     "lat": 40.7275043,
     "lng": -73.9800645,
+    "siteSlug": "compost-drop-off-lower-east-side-ecology-center-community-garden-2020-v2",
     "dates": [
       "2026-12-13",
       "2026-12-20",
@@ -345,7 +349,7 @@
   },
   {
     "layer": "compost",
-    "name": "Food scrap drop-off at Union Square",
+    "name": "Union Square",
     "start": "08:00",
     "end": "17:00",
     "website": "https://www.lesecologycenter.org/calendar/union-square-compost-drop-off-2020/{date}/",
@@ -354,6 +358,7 @@
     "borough": "Manhattan",
     "lat": 40.736394,
     "lng": -73.989271,
+    "siteSlug": "union-square-compost-drop-off-2020",
     "dates": [
       "2026-12-12",
       "2026-12-14",

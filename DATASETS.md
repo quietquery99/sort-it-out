@@ -1,6 +1,6 @@
 # Sort It NYC datasets
 
-[Public website](https://sort-it-out.sort-it-out.workers.dev/) on December 14, 2026. The guide covers **349 items**. The map lists **7,182 places and programs**, including **7,159 mapped locations** and **23 contacts or programs without pins**. Officials covers **59 community districts**.
+[Public website](https://sort-it-out.sort-it-out.workers.dev/) on December 17, 2026. The guide covers **349 items**. The map lists **7,187 places and programs**, including **7,164 mapped locations** and **23 contacts or programs without pins**. Officials covers **59 community districts**.
 
 ## Disposal, Sorty and Learn
 
@@ -21,7 +21,7 @@ The [public directory](src/data/mapPlaces.js) combines 1,781 guide listings with
 - [NYC electronics drop-offs](https://data.cityofnewyork.us/d/wshr-5vic) cover 98 branches. [DSNY special waste](https://data.cityofnewyork.us/d/242c-ru4i) covers five sites. [PaintCare](https://www.paintcare.org/drop-off-sites/) covers 66 locations.
 - [NYC pharmaceutical and syringe locations](https://data.cityofnewyork.us/d/edk2-vkjh) supply two [separate directories](src/data/medical.generated.json) with 138 medication returns and 201 sharps drop-offs. Each service has its own eligibility rules.
 - [Target](https://www.target.com/store-locator/store-directory/new-york) has 42 listings, [Lowe’s](https://corporate.lowes.com/newsroom/stories/fresh-thinking/lowes-answers-your-recycling-faqs-so-you-dont-have-ask) has four, [Stop & Shop](https://stores.stopandshop.com/ny) has 21 and [Wegmans](https://www.wegmans.com/stores) has two. [Film return rules](src/data/filmPrograms.js) distinguish [in-store policy](https://www.target.com/help/article/000062024) from [NexTrex partner listings](https://nextrex.com/jsfapp/cdocs/20260116111846_9_jsfwd_493_q2_1.pdf#page=2) that require a call.
-- [DSNY smart composting bins](https://www.nyc.gov/site/dsny/collection/residents/food-scrap-drop-off.page) account for 390 pins. Of 321 [food scrap drop-off records](https://data.cityofnewyork.us/d/if26-z6xq), 185 overlap with bins and 136 identify community sites. The map shows 526 compost locations.
+- [DSNY smart composting bins](https://www.nyc.gov/site/dsny/collection/residents/food-scrap-drop-off.page) account for 390 pins. Of 321 [food scrap drop-off records](https://data.cityofnewyork.us/d/if26-z6xq), 185 overlap with bins and 136 identify community sites. Five additional sites publish hours through the Lower East Side Ecology Center. The map shows 531 compost locations.
 
 ### How to interpret the listings
 
@@ -34,8 +34,8 @@ The [public directory](src/data/mapPlaces.js) combines 1,781 guide listings with
 
 ## Events and pickup schedules
 
-- The [calendar](src/data/eventCalendar.js) contains 425 dated listings. [DSNY SAFE](https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page) contributes five dates. [Brooklyn Repair Café](https://www.repaircafe.nyc/upcoming-events) and [Repair Café El Barrio](https://www.repaircafeelbarrio.org/calendar/) contribute three together.
-- The [Lower East Side Ecology Center calendar](https://www.lesecologycenter.org/calendar/) supplies 417 dates across 19 [event groups](src/data/les-events.generated.json). Separately, 115 [food scrap sites](src/data/sites.generated.json) have recurring schedules. The dated total excludes these repeats.
+- The [calendar](src/data/eventCalendar.js) contains 22 organized events. [DSNY SAFE](https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page) contributes five dates. [Brooklyn Repair Café](https://www.repaircafe.nyc/upcoming-events) and [Repair Café El Barrio](https://www.repaircafeelbarrio.org/calendar/) contribute three together.
+- The [Lower East Side Ecology Center calendar](https://www.lesecologycenter.org/calendar/) supplies nine electronics recycling events, five workshops and 403 published opening times at five [food scrap sites](src/data/les-events.generated.json). Regular site hours appear under Compost on the map.
 - [2024 Census ZIP Code Tabulation Area centers](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html) supply 211 [approximate ZIP locations](src/data/nyc-zips.json) for distance searches.
 - [DSNY collection frequencies](https://services.arcgis.com/uKN48PkxmWiqJM9q/ArcGIS/rest/services/DSNY_Frequencies_OFFICIAL/FeatureServer/0) and [NYC Planning neighborhood labels](https://data.cityofnewyork.us/d/9nt8-h7nd) cover 610 [collection areas](src/data/collection.generated.json). [GeoSearch](https://geosearch.planninglabs.nyc/docs/) locates an address. The browser checks it against [collection boundaries](src/data/collection-boundaries.generated.json).
 - Pickup guidance uses [NYC311 set-out times](https://portal.311.nyc.gov/article/?kanumber=KA-01801), [bulk items](https://portal.311.nyc.gov/article/?kanumber=KA-01969), [refrigerant removal](https://portal.311.nyc.gov/article/?kanumber=KA-01792) and [DSNY curbside composting](https://www.nyc.gov/site/dsny/collection/residents/curbside-composting.page). The schedule shows regular collection days.

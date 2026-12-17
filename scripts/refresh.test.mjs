@@ -5,7 +5,6 @@ import {readFileSync} from 'node:fs'
 import {changes} from './location-edits.mjs'
 import {evidence} from '../src/lib/evidence.js'
 import {eventReminder} from '../src/lib/reminders.js'
-import {nextOccurrence} from '../src/lib/calendarDates.js'
 
 const server = await createServer({configFile:false,optimizeDeps:{noDiscovery:true},mode:'production',server:{middlewareMode:true,ws:false,hmr:false}})
 after(()=>server.close())
@@ -227,13 +226,6 @@ test('a license or import date alone cannot establish intake',()=>{
   assert.equal(evidence({},[{datasets:['osm']}]),'contact')
   assert.equal(evidence({},[{datasets:['sharps']}]),'public')
   assert.equal(evidence({confirmationDate:'2026-12-12',confirmationSource:'https://example.org'}),'confirmed')
-})
-test('the next event includes recurring and seasonal schedules, and advances after selection',()=>{
-  const key=d=>d.toISOString().slice(0,10)
-  const next=day=>nextOccurrence(new Date('2026-12-14T12:00'),day,[{date:'2026-12-18'}],
-    [{schedule:{days:[2],from:4,to:10}},{schedule:{days:[3]}}],key).date
-  assert.equal(next('2026-12-14'),'2026-12-16')
-  assert.equal(next('2026-12-16'),'2026-12-18')
 })
 test('cached map searches preserve independent source, method and rule scope',()=>{
   const rows=mapDirectory([],[])
