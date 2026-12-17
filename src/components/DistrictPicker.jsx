@@ -39,6 +39,14 @@ export default function DistrictPicker({ district, onPick, onBorough, labels = f
     : control
 
   return <>
+    {/* ZIP first: people who don't know their district can start there. */}
+    {field('pick-zip', 'ZIP code',
+      <div className="picker-zip">
+        <input id="pick-zip" aria-label={labels ? undefined : 'ZIP code'} placeholder="ZIP code" inputMode="numeric"
+          autoComplete="postal-code" value={zip} onChange={e => lookUp(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Escape') setFound(null) }}/>
+        <ZipResult found={found} onPick={pick} onClose={() => setFound(null)}/>
+      </div>)}
     {field('pick-borough', 'Borough',
       <select id="pick-borough" aria-label={labels ? undefined : 'Borough'} value={borough} onChange={e => setBorough(e.target.value)}>
         <option value="">All boroughs</option>
@@ -51,13 +59,6 @@ export default function DistrictPicker({ district, onPick, onBorough, labels = f
         {shown.map(b => <optgroup key={b} label={b}>{DISTRICTS.filter(d => d.borough === b).map(d =>
           <option key={d.code} value={d.code}>{d.name}</option>)}</optgroup>)}
       </select>)}
-    {field('pick-zip', 'ZIP code',
-      <div className="picker-zip">
-        <input id="pick-zip" aria-label={labels ? undefined : 'ZIP code'} placeholder="ZIP code" inputMode="numeric"
-          autoComplete="postal-code" value={zip} onChange={e => lookUp(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Escape') setFound(null) }}/>
-        <ZipResult found={found} onPick={pick} onClose={() => setFound(null)}/>
-      </div>)}
   </>
 }
 

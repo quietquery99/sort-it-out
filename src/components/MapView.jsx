@@ -27,6 +27,26 @@ function FoodHint({ method }) {
   return 'Share food that’s still good to eat, find food for pickup, or compost scraps like fruit peels.'
 }
 
+// A few of the map's categories, explained above the search. Labels and pin colors come from the filters.
+const introCategories = [
+  ['give', 'Thrift stores, donation centers and resale shops'],
+  ['recycle', 'Electronics, textiles and items your bin won’t take'],
+  ['compost', 'Food scrap drop-offs and smart composting bins'],
+  ['repair', 'Repair shops and repair cafés'],
+  ['disposal', 'Paint, motor oil, batteries and other harmful products'],
+]
+// Each chip filters the map to that category; choosing it again shows everything.
+function MapIntro({ method, onChoose }) {
+  return <div className="map-intro">
+    <p>Find places across NYC to donate, recycle, compost, repair or safely drop off what you no longer need.</p>
+    <div className="map-intro-chips" role="group" aria-label="Popular categories">{introCategories.map(([id, text]) =>
+      <button key={id} type="button" title={text} aria-description={text} aria-pressed={method === id}
+        onClick={() => onChoose(method === id ? '' : id)}>
+        <i style={{ background: methodColors[id] }} aria-hidden="true"/>{browseMethods.find(m => m.id === id).label}
+      </button>)}</div>
+  </div>
+}
+
 function guideSelection(disposal, donation) {
   if (disposal) {
     const item = itemsById.get(disposal.itemId)
@@ -145,6 +165,7 @@ function FacilityBrowser({ data, theme, initial, selection, onOpenItem, onFilter
   }
   const toolbar = <div className="map-controls">
     <h1 className="page-h">Find a place</h1>
+    <MapIntro method={method} onChoose={chooseMethod}/>
     <div className={'bar2 search-tools map-search' + (expanded ? ' expanded' : '')}>
       <label className="dsearch"><Search size={20} aria-hidden="true" />
         <input type="search" value={query} onChange={e => change({ query: e.target.value })} placeholder="Search places, items or ZIP" aria-label="Search places" />

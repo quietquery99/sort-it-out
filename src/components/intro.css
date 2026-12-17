@@ -10,8 +10,8 @@
 .tool-intro-note { color:var(--muted); font-size:15px; }
 .tool-intro-pick { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 12px; }
 .tool-intro-pick > div { display:grid; gap:6px; flex:1 1 220px; max-width:380px; min-width:0; }
-.tool-intro-pick > div:first-child { flex:0 1 200px; }
-.tool-intro-pick > div:nth-child(3) { flex:0 1 170px; }
+.tool-intro-pick > div:has(#pick-borough) { flex:0 1 200px; }
+.tool-intro-pick > div:has(#pick-zip) { flex:0 1 150px; }
 .tool-intro-pick label { font-weight:600; }
 .tool-intro-pick :is(select,input) {
   font:inherit; font-size:16px; min-height:44px; padding:8px 12px; border-radius:10px; width:100%;
@@ -24,7 +24,7 @@
 .picker-zip { position:relative; }
 .picker-zip input { display:block; width:100%; }
 .picker-zip-result {
-  position:absolute; z-index:20; top:calc(100% + 6px); right:0; width:min(340px,calc(100vw - 32px));
+  position:absolute; z-index:20; top:calc(100% + 6px); left:0; width:min(340px,calc(100vw - 32px));
   padding:14px 38px 14px 14px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink);
   box-shadow:0 10px 30px rgb(0 0 0 / .18); font-size:15px; line-height:1.4;
 }
@@ -42,7 +42,6 @@
   position:absolute; top:8px; right:8px; display:grid; place-items:center; width:26px; height:26px;
   border:0; border-radius:50%; background:transparent; color:var(--muted); cursor:pointer;
 }
-.tool-intro .picker-zip-result { left:0; right:auto; }
 
 @media screen and (max-width:720px) {
   .tool-intro-pages { grid-template-columns:1fr; }

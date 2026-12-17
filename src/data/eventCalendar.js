@@ -15,5 +15,5 @@ export const calendarEvents = [...datedEvents, drive]
 export const onDate = (event, day) => event.date <= day && day <= (event.through || event.date)
 export const eventNames = {
   '': 'All events', coat: 'Coat Drive', safe: 'DSNY SAFE', ecycle: routeLabel('Electronics Recycling'), compost: 'Food scraps',
-  repair: 'Repair cafés', workshop: 'Workshops & talks',
+  repair: 'Repair cafés', workshop: 'Workshops & panels',
 }
