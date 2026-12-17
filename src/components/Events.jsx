@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
 import { eventReminder, saveCalendar } from '../lib/reminders'
-import { SlidersHorizontal, Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check, Flag, Plus } from 'lucide-react'
+import { SlidersHorizontal, Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check, Shirt, Flag, Plus } from 'lucide-react'
 import SuggestForm from './SuggestForm'
 import { LAYERS } from '../data/layers'
-import { datedEvents, safeEvents, eventNames } from '../data/eventCalendar'
+import { calendarEvents, safeEvents, eventNames, onDate } from '../data/eventCalendar'
+import coatSites from '../data/coat-drive.json'
 import { nyToday } from '../data/zones'
 import { directionsUrl, distMiles } from '../lib/geo'
 import ZIPS from '../data/nyc-zips.json'   // center point of each NYC ZIP code (US Census 2024)
 
-const icons = { '': CalendarDays, safe: ShieldCheck, ecycle: Monitor, compost: Leaf, repair: Wrench, workshop: GraduationCap }
+const icons = { coat: Shirt, safe: ShieldCheck, ecycle: Monitor, compost: Leaf, repair: Wrench, workshop: GraduationCap }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -21,12 +22,14 @@ const ampm = t => {
   return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-const types = Object.entries(eventNames).filter(([id]) => !id || datedEvents.some(e => e.layer === id))
-const boroughs = [...new Set(datedEvents.map(e => e.borough).filter(Boolean))].sort()
+const types = Object.entries(eventNames).filter(([id]) => calendarEvents.some(e => e.layer === id))
+const venues = [...calendarEvents, ...coatSites]
+const boroughs = [...new Set(venues.map(e => e.borough).filter(Boolean))].sort()
+const dateLabel = day => new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 function EventReminder({ event, day, today, now }) {
   if (day < key(today) || (day === key(today) && (!event.end || event.end <= now))) return null
-  const description = !event.start ? 'All-day reminder. Confirm hours before going.' :
+  const description = event.through ? 'Download a reminder for the last day of the drive.' : !event.start ? 'All-day reminder. Confirm hours before going.' :
     day === key(today) && event.start <= now ? 'Reminder before this event ends.' : 'Download a calendar reminder for this date.'
   return <button className="btn reminder" title={description}
     onClick={()=>saveCalendar(eventReminder(event,day),'sort-it-'+day+'.ics')}>
@@ -40,8 +43,9 @@ export default function Events() {
   const [form, setForm] = useState(null)
   const toggle = id => setPanel(prev => prev === id ? '' : id)
   const [type, setType] = useState('')
-  const [day, setDay] = useState(() => datedEvents.find(e => e.date >= key(today))?.date || key(today))
-  const [month, setMonth] = useState(() => new Date(day.slice(0, 7) + '-01T12:00'))
+  const todayKey = key(today)
+  const [day, setDay] = useState('')
+  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
   const [borough, setBorough] = useState('')
   const [nta, setNta] = useState('')
   const [zipText, setZipText] = useState('')
@@ -55,7 +59,11 @@ export default function Events() {
     ? e.lat != null && miles(e) <= radius
     : (!borough || e.borough === borough) && (!nta || e.nta === nta)
 
-  const keep = e => (!type || type === e.layer) && inArea(e)
+  const localSites = coatSites.filter(inArea)
+  const sitesOn = date => date ? localSites.filter(s => (!s.start || s.start <= date) && (!s.end || s.end >= date)) : localSites
+  const matchesArea = (e, date) => e.layer !== 'coat' ? inArea(e) :
+    !(home || borough || nta) || sitesOn(date).length > 0
+  const keep = (e, date) => (!type || type === e.layer) && matchesArea(e, date)
   const now = new Date().toLocaleTimeString('en-GB', {timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'})
 
   function jumpTo(date) {
@@ -65,11 +73,13 @@ export default function Events() {
   }
 
   function chooseType(id) {
+    if (type === id) { setType(''); return }
     setType(id)
-    const matches = e => (!id || e.layer === id) && inArea(e)
-    const dated = datedEvents.filter(matches)
-    const next = dated.find(e => e.date >= key(today))
-    jumpTo(next?.date || dated.at(-1)?.date || key(today))
+    if (day) return
+    const matches = calendarEvents.filter(e => e.layer === id && matchesArea(e, ''))
+    const next = matches.find(e => (e.through || e.date) >= todayKey)
+    const focus = next ? (next.date < todayKey ? todayKey : next.date) : matches.at(-1)?.date
+    if (focus) setMonth(new Date(focus.slice(0, 7) + '-01T12:00'))
   }
 
   function enterZip(value) {
@@ -80,7 +90,7 @@ export default function Events() {
   }
 
   // Dropdown choices come from the events themselves. Neighborhoods only list the chosen borough's.
-  const ntas = [...new Set(datedEvents.filter(e => !borough || e.borough === borough).map(e => e.nta).filter(Boolean))].sort()
+  const ntas = [...new Set(venues.filter(e => !borough || e.borough === borough).map(e => e.nta).filter(Boolean))].sort()
 
   // The squares of the month grid: blanks before the 1st, then one per day.
   const cells = useMemo(() => {
@@ -91,17 +101,25 @@ export default function Events() {
       ...Array.from({ length: count }, (_, i) => {
         const date = new Date(month.getFullYear(), month.getMonth(), i + 1)
         const k = key(date)
-        return { date, k, n: datedEvents.filter(e => e.date === k && keep(e)).length }
+        const events = calendarEvents.filter(e => onDate(e, k) && keep(e, k))
+        return { date, k, n: events.length, seasonalOnly: events.length > 0 && events.every(e => e.through) }
       }),
     ]
   }, [month, borough, nta, zip, radius, type])   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const picked = new Date(day + 'T00:00')
-  const list = datedEvents.filter(e => e.date === day && keep(e)).map(e => ({ ...e, miles: miles(e) }))
-  if (home) list.sort((a, b) => a.miles - b.miles)
+  const picked = day && new Date(day + 'T12:00')
+  const list = calendarEvents.filter(e => (!day || onDate(e, day)) && keep(e, day))
+    .map(e => ({ ...e, miles: e.layer === 'coat' && home
+      ? Math.min(...sitesOn(day).map(miles)) : miles(e) }))
+  list.sort((a, b) => {
+    if (home) return a.miles - b.miles
+    const pastA = (a.through || a.date) < todayKey, pastB = (b.through || b.date) < todayKey
+    if (pastA !== pastB) return pastA ? 1 : -1
+    return pastA ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
+  })
   function step(n) {
-    const first = key(new Date(month.getFullYear(), month.getMonth() + n, 1))
-    jumpTo(datedEvents.find(e => e.date.startsWith(first.slice(0, 7)) && keep(e))?.date || first)
+    setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
+    setDay('')
   }
 
   return (
@@ -169,23 +187,23 @@ export default function Events() {
         <div className="cal-grid">
           {WEEKDAYS.map(w => <span key={w} className="cal-wd">{w}</span>)}
           {cells.map((c, i) => !c ? <span key={i} /> : (
-            <button key={c.k} onClick={() => { setDay(c.k); setPanel('') }} aria-pressed={day === c.k}
+            <button key={c.k} onClick={() => { setDay(day === c.k ? '' : c.k); setPanel('') }} aria-pressed={day === c.k}
               className={'cal-day' + (c.k === day ? ' on' : '') + (c.k === key(today) ? ' today' : '') + (c.k < key(today) ? ' past' : '')}
               aria-label={`${c.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}: ${c.n} event${c.n === 1 ? '' : 's'}`}>
               <span>{c.date.getDate()}</span>
-              <span className={'cal-dot' + (c.n > 0 ? ' has' : '')} aria-hidden="true" />
+              <span className={'cal-dot' + (c.seasonalOnly ? ' seasonal' : c.n ? ' has' : '')} aria-hidden="true" />
             </button>
           ))}
         </div>
       </div>
 
       </div>
-      <div className="cal-list" key={[day,type,borough,nta,zip,radius].join('/')} aria-live="polite" aria-label="Events on the selected day" role="region" tabIndex={0}>
-      {(type || borough || nta || zip) && <div className="event-recap">
-        <span>{[type && eventNames[type], zip ? zip+' · '+radius+' mi' : nta || borough].filter(Boolean).join(' · ')}</span>
-        <button className="linkish" onClick={() => { setType(''); setBorough(''); setNta(''); enterZip('') }}>Clear filters</button>
+      <div className="cal-list" key={[day,type,borough,nta,zip,radius].join('/')} aria-live="polite" aria-label="Event results" role="region" tabIndex={0}>
+      {(type || borough || nta || zip || day) && <div className="event-recap">
+        <span>{[type && eventNames[type], zip ? zip+' · '+radius+' mi' : nta || borough, day && dateLabel(day)].filter(Boolean).join(' · ')}</span>
+        <button className="linkish" onClick={() => { setType(''); setBorough(''); setNta(''); enterZip(''); setDay('') }}>Clear filters</button>
       </div>}
-      <h2 className="cal-title">{picked.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}{day < key(today) && ' · Past'}<span>{list.length} {list.length === 1 ? 'event' : 'events'}</span></h2>
+      <h2 className="cal-title">{picked ? picked.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : type ? eventNames[type] : 'All events'}{day && day < todayKey && ' · Past'}<span>{list.length} {list.length === 1 ? 'event' : 'events'}</span></h2>
         {type === 'safe' && <div className="safe-dates">
           <p role="status">No upcoming DSNY SAFE dates have been announced. <a href={safeEvents[0].website} target="_blank" rel="noreferrer">Check DSNY for 2027 updates</a>.</p>
           <b>Past events · Fall 2026</b>
@@ -196,32 +214,33 @@ export default function Events() {
             </button>)}
           </div>
         </div>}
-      {!list.length && <p className="muted">Nothing on this day{home ? ` within ${radius} ${radius === 1 ? 'mile' : 'miles'}. Try a bigger distance or another day.` : borough || nta ? ' here. Try another neighborhood or day.' : '.'}</p>}
+      {!list.length && <p className="muted">No matching events{day ? ' on this day' : ''}{home ? ` within ${radius} ${radius === 1 ? 'mile' : 'miles'}` : ''}.</p>}
       <div className="cal-cards">
         {list.map(e => (
           <div key={e.id} className="vcard" style={{ '--c': LAYERS[e.layer]?.color || 'var(--accent)' }}>
             <div className="event-headline">
-              <span className="vbadge"><Clock size={14} aria-hidden="true" />{e.start ? `${ampm(e.start)} – ${ampm(e.end)}` : 'See hours'}</span>
+              <span className="vbadge"><Clock size={14} aria-hidden="true" />{e.through ? dateLabel(e.date) + ' – ' + dateLabel(e.through) : [!day && dateLabel(e.date), e.start ? `${ampm(e.start)} – ${ampm(e.end)}` : 'See hours'].filter(Boolean).join(' · ')}</span>
               <button className="report-link" aria-label={'Report an event issue for ' + e.name} aria-haspopup="dialog"
-                onClick={() => setForm({ listing: { id: e.id, name: e.name, address: e.online ? 'Online' : e.address || e.nta, day, start: e.start } })}>
+                onClick={() => setForm({ listing: { id: e.id, name: e.name, address: e.online ? 'Online' : e.address || e.nta, day: day || e.date, start: e.start } })}>
                 <Flag size={14} />Report an event issue
               </button>
             </div>
             <b>{e.name}</b>
-            <span className="muted small"><MapPin size={13} aria-hidden="true" /> {e.online ? 'Online' : e.nta ? `${e.nta}, ${e.borough}` : e.borough}{e.miles != null && ` · ${e.miles.toFixed(1)} mi away`}</span>
+            <span className="muted small"><MapPin size={13} aria-hidden="true" /> {e.layer === 'coat' ? 'New York City' : e.online ? 'Online' : e.nta ? `${e.nta}, ${e.borough}` : e.borough}{e.miles != null && ` · ${e.layer === 'coat' ? 'nearest listed drop-off ' : ''}${e.miles.toFixed(1)} mi away`}</span>
             {e.address && <span className="small">{e.address}</span>}
             {!e.start && e.hours && <span className="small">{e.hours}</span>}
             {e.accepts && e.accepts !== eventNames[e.layer] && <span className="small">{e.accepts}</span>}
             <span className="muted small">{eventNames[e.layer] || LAYERS[e.layer]?.name}</span>
             <div className="actions">
-              {day >= key(today) && (e.lat || e.address) && (
+              {e.layer === 'coat' && <a className="btn" href="?map=programs&source=coats"><MapPin size={14} />Brooklyn drop-off map</a>}
+              {e.date >= todayKey && (e.lat || e.address) && (
                 <a className="btn" href={e.lat ? directionsUrl(e) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.address)}`} target="_blank" rel="noreferrer">
                   <Navigation size={14} aria-hidden="true" />Directions
                 </a>
               )}
               {e.website && <a className="btn" href={e.website} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden="true" />Website</a>}
-              {day >= key(today) && e.intakeUrl && <a className="btn" href={e.intakeUrl} target="_blank" rel="noreferrer">Ask about your repair</a>}
-              <EventReminder event={e} day={day} today={today} now={now}/>
+              {e.date >= todayKey && e.intakeUrl && <a className="btn" href={e.intakeUrl} target="_blank" rel="noreferrer">Ask about your repair</a>}
+              <EventReminder event={e} day={e.through || e.date} today={today} now={now}/>
             </div>
           </div>
         ))}

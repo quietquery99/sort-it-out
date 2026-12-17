@@ -18,7 +18,7 @@ export const pageSources = {
       'DSNY textile drop-offs', 'DSNY smart composting bins', 'food scrap drop-off records', 'Lower East Side Ecology Center calendar', 'New York Cares Coat Drive',
       'Film return rules', 'Community programs', 'OpenStreetMap contributors', 'Maps']],
   events: ['Waste & reuse events', 'Dates come from event organizers. Find regular food scrap drop-offs under Compost on the map. ZIP distances use approximate centers.',
-    ['DSNY SAFE', 'Lower East Side Ecology Center calendar', 'Brooklyn Repair Café', 'Repair Café El Barrio', '2024 Census ZIP Code Tabulation Area centers']],
+    ['New York Cares Coat Drive', 'DSNY SAFE', 'Lower East Side Ecology Center calendar', 'Brooklyn Repair Café', 'Repair Café El Barrio', '2024 Census ZIP Code Tabulation Area centers']],
   pickup: [learnTitles.pickup, 'NYC Planning finds your address. Sort It matches it to a DSNY area. Regular pickup days can change on holidays or during storms.',
     ['DSNY collection frequencies', 'GeoSearch', 'NYC Planning neighborhood labels', 'NYC311 set-out times', 'bulk items', 'refrigerant removal', 'DSNY curbside composting', 'OpenStreetMap contributors']],
   district: [learnTitles.district, `The charts show monthly tons collected and diversion rates over 12 months. Open “${districtDetailsLabel}” for 24 months of data and the 311 reporting period.`, waste],

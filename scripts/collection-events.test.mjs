@@ -91,3 +91,14 @@ test('only published dates appear, with organizer links and no duplicate session
   assert.deepEqual(Object.keys(waste.districts), Object.keys(zones.districts))
   for (const district of Object.values(waste.districts)) assert.equal(district.history.length, 24)
 })
+
+test('one coat drive spans the dates in the home announcement', async () => {
+  const { calendarEvents, onDate } = await server.ssrLoadModule('/src/data/eventCalendar.js')
+  const { COAT_DRIVE } = await server.ssrLoadModule('/src/data/coatDrive.js')
+  const drives = calendarEvents.filter(e => e.layer === 'coat')
+  assert.equal(drives.length, 1)
+  const [drive] = drives
+  assert.equal(drive.website, COAT_DRIVE.url)
+  for (const day of [COAT_DRIVE.start, '2026-12-17', COAT_DRIVE.end]) assert.ok(onDate(drive, day))
+  for (const day of ['2026-09-30', '2027-03-01']) assert.equal(onDate(drive, day), false)
+})

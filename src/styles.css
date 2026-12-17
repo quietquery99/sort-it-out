@@ -838,6 +838,7 @@ main .event-area select:last-child { flex-basis:40%; }
 }
 .cal-dot { width: 7px; height: 7px; border-radius: 50%; }   /* empty space on days with no events, so numbers line up */
 .cal-dot.has { background: #2E8B57; }
+.cal-dot.seasonal { border: 1px solid currentColor; opacity: .65; }
 .cal-day.on .cal-dot.has { background: var(--on-accent); }
 
 .journey-body { margin-top: 12px; }
