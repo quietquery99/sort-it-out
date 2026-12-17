@@ -839,7 +839,7 @@ main .event-area select:last-child { flex-basis:40%; }
 .events-page [data-event-type='coat'] { --event-color: light-dark(#be246e, #ff92c7); }
 .events-page [data-event-type='workshop'] { --event-color: light-dark(#195fb9, #83b9ff); }
 .events-page [data-event-type='repair'] { --event-color: light-dark(#14753c, #71df96); }
-.events-page [data-event-type='safe'] { --event-color: light-dark(#b64445, #ff9691); }
+.events-page [data-event-type='safe'] { --event-color: light-dark(#997b00, #ffdc57); }
 .events-page [data-event-type='ecycle'] { --event-color: light-dark(#743dc3, #c5a1ff); }
 .events-page [data-event-type='compost'] { --event-color: light-dark(#815125, #edb179); }
 #event-filters .chip[data-event-type] svg { color: var(--event-color); }
