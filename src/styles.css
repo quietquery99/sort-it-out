@@ -785,7 +785,7 @@ main .event-area select:last-child { flex-basis:40%; }
 .cal-title span { font:500 15px var(--font-body); color:var(--muted); white-space:nowrap; }
 .cal-cards { display:grid; gap:12px; }
 .cal-list .vbadge { color:var(--ink); }
-.cal-list .vcard { gap:7px; }
+.cal-list .vcard { gap:7px; --c:var(--event-color, var(--accent)); }
 .cal-list .actions { width:100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:3px; }
 .cal-list .reminder { margin-left:auto; color:var(--accent); }
 .safe-dates { margin-bottom:16px; }
@@ -836,10 +836,21 @@ main .event-area select:last-child { flex-basis:40%; }
   .cal-head .btn { padding-inline:10px; }
   .cal-day { min-height:36px; }
 }
-.cal-dot { width: 7px; height: 7px; border-radius: 50%; }   /* empty space on days with no events, so numbers line up */
-.cal-dot.has { background: #2E8B57; }
-.cal-dot.seasonal { border: 1px solid currentColor; opacity: .65; }
-.cal-day.on .cal-dot.has { background: var(--on-accent); }
+.events-page [data-event-type='coat'] { --event-color: light-dark(#be246e, #ff92c7); }
+.events-page [data-event-type='workshop'] { --event-color: light-dark(#195fb9, #83b9ff); }
+.events-page [data-event-type='repair'] { --event-color: light-dark(#14753c, #71df96); }
+.events-page [data-event-type='safe'] { --event-color: light-dark(#b64445, #ff9691); }
+.events-page [data-event-type='ecycle'] { --event-color: light-dark(#743dc3, #c5a1ff); }
+.events-page [data-event-type='compost'] { --event-color: light-dark(#815125, #edb179); }
+#event-filters .chip[data-event-type] svg { color: var(--event-color); }
+#event-filters .chip[data-event-type].on {
+  background: color-mix(in srgb, var(--event-color) 14%, var(--card));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--event-color);
+}
+.cal-dots { display:flex; justify-content:center; flex-wrap:wrap; gap:3px; width:100%; min-height:7px; }
+.cal-dot { width:7px; height:7px; border-radius:50%; background:var(--event-color); }
+.cal-day.on .cal-dot { box-shadow:0 0 0 1px var(--on-accent); }
 
 .journey-body { margin-top: 12px; }
 .journey-body.has-place { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 34%); gap: 8px 24px; }

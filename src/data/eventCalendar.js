@@ -14,6 +14,6 @@ const drive = { id: 'new-york-cares-coat-drive-' + COAT_DRIVE.start, layer: 'coa
 export const calendarEvents = [...datedEvents, drive]
 export const onDate = (event, day) => event.date <= day && day <= (event.through || event.date)
 export const eventNames = {
-  coat: 'Coat Drive', safe: 'DSNY SAFE', ecycle: routeLabel('Electronics Recycling'), compost: 'Food scraps',
+  '': 'All events', coat: 'Coat Drive', safe: 'DSNY SAFE', ecycle: routeLabel('Electronics Recycling'), compost: 'Food scraps',
   repair: 'Repair cafés', workshop: 'Workshops & talks',
 }

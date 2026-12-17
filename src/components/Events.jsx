@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { eventReminder, saveCalendar } from '../lib/reminders'
-import { SlidersHorizontal, Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Check, Shirt, Flag, Plus } from 'lucide-react'
+import { SlidersHorizontal, Bell, ChevronLeft, ChevronRight, Navigation, ExternalLink, Clock, MapPin, CalendarDays, ShieldCheck, Monitor, Leaf, Wrench, GraduationCap, Shirt, Flag, Plus } from 'lucide-react'
 import SuggestForm from './SuggestForm'
 import { LAYERS } from '../data/layers'
 import { calendarEvents, safeEvents, eventNames, onDate } from '../data/eventCalendar'
@@ -9,7 +9,7 @@ import { nyToday } from '../data/zones'
 import { directionsUrl, distMiles } from '../lib/geo'
 import ZIPS from '../data/nyc-zips.json'   // center point of each NYC ZIP code (US Census 2024)
 
-const icons = { coat: Shirt, safe: ShieldCheck, ecycle: Monitor, compost: Leaf, repair: Wrench, workshop: GraduationCap }
+const icons = { '': CalendarDays, coat: Shirt, safe: ShieldCheck, ecycle: Monitor, compost: Leaf, repair: Wrench, workshop: GraduationCap }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -22,7 +22,7 @@ const ampm = t => {
   return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-const types = Object.entries(eventNames).filter(([id]) => calendarEvents.some(e => e.layer === id))
+const types = Object.entries(eventNames).filter(([id]) => !id || calendarEvents.some(e => e.layer === id))
 const venues = [...calendarEvents, ...coatSites]
 const boroughs = [...new Set(venues.map(e => e.borough).filter(Boolean))].sort()
 const dateLabel = day => new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -73,9 +73,8 @@ export default function Events() {
   }
 
   function chooseType(id) {
-    if (type === id) { setType(''); return }
-    setType(id)
-    if (day) return
+    setType(type === id ? '' : id)
+    if (!id || type === id || day) return
     const matches = calendarEvents.filter(e => e.layer === id && matchesArea(e, ''))
     const next = matches.find(e => (e.through || e.date) >= todayKey)
     const focus = next ? (next.date < todayKey ? todayKey : next.date) : matches.at(-1)?.date
@@ -102,7 +101,11 @@ export default function Events() {
         const date = new Date(month.getFullYear(), month.getMonth(), i + 1)
         const k = key(date)
         const events = calendarEvents.filter(e => onDate(e, k) && keep(e, k))
-        return { date, k, n: events.length, seasonalOnly: events.length > 0 && events.every(e => e.through) }
+        const dayTypes = types.filter(([id]) => events.some(e => e.layer === id))
+        const dateText = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+        const names = dayTypes.map(([, name]) => name).join(', ')
+        const label = `${dateText}: ${events.length} event${events.length === 1 ? '' : 's'}${names ? ' · ' + names : ''}`
+        return { date, k, dayTypes, label }
       }),
     ]
   }, [month, borough, nta, zip, radius, type])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -144,8 +147,8 @@ export default function Events() {
         <div className="filter-caption"><strong>Event type</strong></div>
         <div className="cats filter-toggles" role="group" aria-label="Event type">
           {types.map(([id, label]) => {
-            const Icon = type === id ? Check : icons[id]
-            return <button key={id} className={'chip' + (type === id ? ' on' : '')} aria-pressed={type === id}
+            const Icon = icons[id]
+            return <button key={id} data-event-type={id || undefined} className={'chip' + (type === id ? ' on' : '')} aria-pressed={type === id}
               onClick={() => chooseType(id)}><Icon aria-hidden="true" />{label}</button>
           })}
         </div>
@@ -189,9 +192,11 @@ export default function Events() {
           {cells.map((c, i) => !c ? <span key={i} /> : (
             <button key={c.k} onClick={() => { setDay(day === c.k ? '' : c.k); setPanel('') }} aria-pressed={day === c.k}
               className={'cal-day' + (c.k === day ? ' on' : '') + (c.k === key(today) ? ' today' : '') + (c.k < key(today) ? ' past' : '')}
-              aria-label={`${c.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}: ${c.n} event${c.n === 1 ? '' : 's'}`}>
+              aria-label={c.label} title={c.label}>
               <span>{c.date.getDate()}</span>
-              <span className={'cal-dot' + (c.seasonalOnly ? ' seasonal' : c.n ? ' has' : '')} aria-hidden="true" />
+              <span className="cal-dots" aria-hidden="true">
+                {c.dayTypes.map(([id]) => <span key={id} className="cal-dot" data-event-type={id} />)}
+              </span>
             </button>
           ))}
         </div>
@@ -217,7 +222,7 @@ export default function Events() {
       {!list.length && <p className="muted">No matching events{day ? ' on this day' : ''}{home ? ` within ${radius} ${radius === 1 ? 'mile' : 'miles'}` : ''}.</p>}
       <div className="cal-cards">
         {list.map(e => (
-          <div key={e.id} className="vcard" style={{ '--c': LAYERS[e.layer]?.color || 'var(--accent)' }}>
+          <div key={e.id} className="vcard" data-event-type={e.layer}>
             <div className="event-headline">
               <span className="vbadge"><Clock size={14} aria-hidden="true" />{e.through ? dateLabel(e.date) + ' – ' + dateLabel(e.through) : [!day && dateLabel(e.date), e.start ? `${ampm(e.start)} – ${ampm(e.end)}` : 'See hours'].filter(Boolean).join(' · ')}</span>
               <button className="report-link" aria-label={'Report an event issue for ' + e.name} aria-haspopup="dialog"

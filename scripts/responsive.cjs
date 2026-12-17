@@ -169,7 +169,7 @@ async function check(browser, [width,height,touch]) {
     await closeReport()
     if (!await $('.event-headline').count()) {
       if (await $('.event-toggles').isVisible()) await click('.event-toggles button:last-child')
-      await hit($('.cal-day:has(.has)').first())
+      await hit($('.cal-day:has(.cal-dot)').first())
     }
     const eventTitle = await $('.vcard b').first().innerText()
     await click('.event-headline .report-link')
