@@ -29,6 +29,9 @@
 /* District overview and monthly charts */
 .district-report { font-variant-numeric:tabular-nums; --part-fill:#35947f; --tonnage:#814723; --bar-height:clamp(8px,1vh,13px); }
 :root[data-theme=dark] .district-report { --part-fill:#a2d9ce; --tonnage:#f5b078; }
+/* NYC comparison: one violet for the dashed chart lines, their key and the NYC bars. */
+.district-report { --benchmark:#6a4bd1; }
+:root[data-theme=dark] .district-report { --benchmark:#b9a7ff; }
 .district-grid { flex:1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto minmax(auto,.83fr); gap:var(--space); }
 .district-grid section {
   display:flex; flex-direction:column; min-width:0; gap:clamp(6px,1vh,13px);
@@ -51,8 +54,8 @@
 .diversion-rows { flex:1 0 calc(4lh + 13px); min-height:0; gap:clamp(4px,.6vh,8px); }
 .diversion-group { line-height:1.2; }
 .diversion-group + .diversion-group {
-  border-top:1px solid var(--line); --accent-fill:var(--muted);
-  --part-fill:color-mix(in srgb,var(--muted) 80%,white);
+  border-top:1px solid var(--line); --accent-fill:var(--benchmark);
+  --part-fill:color-mix(in srgb,var(--benchmark) 62%,var(--card));
 }
 .diversion-group .district-line:first-child { font-weight:600; }
 .diversion-group .district-line + .district-line > span:first-child { padding-left:1.55em; font-size:.95em; }
@@ -66,7 +69,7 @@
 .district-grid h2 small { display:inline-block; margin-left:6px; }
 .district-key { display:flex; flex-wrap:wrap; gap:3px 16px; font-size:var(--fine); color:var(--muted); }
 .district-key span::before { content:''; display:inline-block; width:20px; margin:0 6px 4px 0; border-top:3px solid var(--series); }
-.district-key span + span::before { border-top:2px dashed currentColor; }
+.district-key span + span::before { border-top:3px dashed var(--benchmark); }
 .district-plot { position:relative; margin:10px 17px 28px 3.5em; flex:1; min-height:96px; font-size:var(--fine); }
 .district-plot > span { position:absolute; left:0; right:0; color:var(--muted); text-indent:-3.5em; line-height:0; border-top:1px solid var(--line); }
 .district-plot svg { width:100%; height:100%; position:absolute; overflow:visible; }

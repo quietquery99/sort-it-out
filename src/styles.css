@@ -292,6 +292,10 @@ main .search-tools .dsearch input:focus-visible { outline: none; }
 .disposal-row-text b { font-size: 1.125rem; line-height: 1.35; }
 .disposal-row-text .small, .disposal-row-count { font-size: .9875rem; line-height: 1.45; }
 .disposal-row-count { text-align:right; text-wrap:balance; }
+/* Row arrow in the accent color so it reads as "open". It nudges right on hover. */
+.disposal-row-arrow { color: var(--accent); transition: transform .15s ease; }
+.disposal-row:is(:hover, :focus-visible, .on) .disposal-row-arrow { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .disposal-row-arrow { transition: none; } }
 @container (max-width: 660px) {
   .disposal-row { grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 3px 10px; padding: 12px; }
   .disposal-row > svg { grid-column: 3; grid-row: 1 / span 2; }

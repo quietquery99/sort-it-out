@@ -110,7 +110,7 @@ function WasteTrend({ trend, period, setPeriod, rate = false, here, averageLabel
     <div className="district-plot" onMouseLeave={()=>setHover(null)}>
       {[top,top/2,0].map(n=><span key={n} style={{top:y(n)+'%'}}>{rate ? n+'%' : n ? n/1000+'k' : 0}</span>)}
       <svg viewBox="0 0 11 100" preserveAspectRatio="none" aria-hidden="true">
-        <polyline points={points(benchmark)} stroke="var(--muted)" strokeDasharray="6 5"/>
+        <polyline points={points(benchmark)} stroke="var(--benchmark)" strokeDasharray="6 5"/>
         <polyline points={points(local)} stroke="var(--series)"/>
       </svg>
       {trend.map((r,i) => <button key={r.month} type="button" style={{left:i*100/11+'%'}}

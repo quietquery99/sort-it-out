@@ -307,7 +307,7 @@ export default function DisposalCatalog({ onBackToMap, saved, initialId, initial
                   <span className="disposal-card-icon"><Icon size={17} aria-hidden="true" /></span>
                   <span className="disposal-row-text"><b>{item.name}</b><span className="muted small">{item.subcategory}</span></span>
                   <span className="muted small disposal-row-count">{itemSummary(item, method)}</span>
-                  <ChevronRight size={18} aria-hidden="true" className="muted" />
+                  <ChevronRight size={20} strokeWidth={2.6} aria-hidden="true" className="disposal-row-arrow" />
                 </button>
               </li>
             )
