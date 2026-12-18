@@ -83,9 +83,9 @@ function supplement(item) {
   }
   if (item.id === 'ITEM_ad2a542c84c7' || item.id === 'ITEM_12d264de09a5') {
     const fabric = item.id === 'ITEM_ad2a542c84c7'
-    return { ...item, aliases: fabric ? [...item.aliases, 'fabric scraps', 'fabric remnants', 'sewing scraps', 'yardage'] : item.aliases,
+    return { ...item, aliases: fabric ? [...item.aliases, 'fabric scraps', 'fabric remnants', 'sewing scraps', 'yardage', 'fabric bolts', 'bolts of fabric', 'leftover fabric'] : item.aliases,
       rules: item.rules.map(rule => rule.method === 'Textile Recycling' ? { ...rule, summary: fabric
-        ? 'Use textile bins for loose fabric and clean rags. For unused sewing scraps, see FABSCRAP below.'
+        ? 'Use textile bins for loose fabric and clean rags. For unused fabric, including whole bolts, see FABSCRAP below.'
         : 'Donate wearable garments first. Clean, damaged clothes can still go to a DSNY textile bin.' } : rule) }
   }
   return item

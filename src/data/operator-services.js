@@ -68,7 +68,7 @@ const recordBranch = {
   website: academy, sources: [academy],
 }
 
-const scrapPolicy = 'https://fabscrap.org/resources'
+const scrapPolicy = 'https://fabscrap.org/recycling-for-individuals'
 const scrapBranch = 'https://fabscrap.org/contact'
 const bigReuse = 'https://bigreuse.org/pages/donate-materials'
 // Remote services have an application link, never a fictitious walk-in pin.
@@ -111,12 +111,13 @@ const offerings = [
     sources: [[bigReuse, 'Big Reuse furniture guidelines']],
   },
   {
-    id: 'fabscrap-fabric', itemIds: ['ITEM_ad2a542c84c7'], method: 'Textile Recycling', title: 'Recycle unused fabric scraps',
-    summary: 'FABSCRAP in Brooklyn processes unused sewing scraps and yardage. Individual recycling costs $2 per pound.',
+    id: 'fabscrap-fabric', itemIds: ['ITEM_ad2a542c84c7'], method: 'Textile Recycling', title: 'Drop off unused fabric, including bolts',
+    summary: 'FABSCRAP in Brooklyn takes unused fabric, from sewing scraps to whole bolts and long yardage. Drop-offs cost $2 per pound.',
     details: {
-      Conditions: 'Unused fabric only. Staff may waive the fee for material they can reuse directly.',
-      Preparation: 'Bring fabric to Brooklyn Army Terminal, Building B, Unit 5H-3. Confirm intake before visiting.',
-      Restrictions: 'No used clothing, bedding or linens.',
+      Conditions: 'Unused fabric, trims, leather hides and yarn cones that are clean, unstained and odor-free. Staff may waive the fee for fabric they can reuse, such as pieces of 2 yards or more.',
+      Preparation: 'Book a drop-off appointment online, then bring fabric to Brooklyn Army Terminal, Building B, Unit 5H-3.',
+      Limits: 'Up to 50 lb per visit. For more, email service@fabscrap.org. There is no pickup for individuals.',
+      Restrictions: 'No used clothing, shoes, bedding, curtains, towels or table linens.',
     },
     sites: [{ id: 'fabscrap-brooklyn', name: 'FABSCRAP', address: '140 58th Street, Brooklyn NY 11220', borough: 'Brooklyn',
       hours: 'Tuesday–Saturday 9 AM–5 PM', phone: '929-441-6484', website: scrapBranch, sources: [scrapPolicy, scrapBranch] }],

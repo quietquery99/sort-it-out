@@ -12,6 +12,7 @@ import { withDsnyGuidance } from './dsnyGuidance.js'
 const DSNY_MGP = ['https://www.nyc.gov/site/dsny/collection/get-rid-of/metal-glass-plastic-cartons.page', 'Plastic']
 const DSNY_TRASH = ['https://www.nyc.gov/site/dsny/collection/residents/trash.page', 'What is Trash']
 const DSNY_SAFE = ['https://www.nyc.gov/site/dsny/what-we-do/programs/safe-disposal-events.page', 'SAFE Disposal Events']
+const NYC311_TRASH = ['https://portal.311.nyc.gov/article/?kanumber=KA-02086', 'Residential trash rules']
 const reviewed = '2026-12-02'
 
 const rule = (id, method, status, details, sources) => ({ id, method, status, details, sources, reviewed })
@@ -44,6 +45,27 @@ export const MANUAL_ITEMS = [
       sources: [['https://www.nyc.gov/site/dsny/collection/get-rid-of/pharmaceutical-sharps-drop-off.page', 'DSNY household sharps']],
     }],
   },
+  // ---- From NYC311 "Residential Trash Rules" (KA-02086)
+  {
+    id: 'manual-covid-test', name: 'COVID-19 test kit', aliases: ['covid test', 'rapid test', 'at-home test', 'antigen test', 'test kit'],
+    category: 'Special waste', subcategory: 'Medication and sharps',
+    rules: [rule('manual-covid-test-trash', 'Regular Trash', 'permitted',
+      { Conditions: 'Used or expired at-home COVID-19 test kits', Restrictions: 'Not considered medical waste' }, [NYC311_TRASH])],
+  },
+  {
+    id: 'manual-waste-bin', name: 'Trash, recycling or compost bin', aliases: ['trash can', 'garbage can', 'recycling bin', 'compost bin', 'brown bin', 'old bin', 'broken bin', 'pail'],
+    category: 'Household goods', subcategory: 'Other household items',
+    rules: [
+      rule('manual-waste-bin-mgp', 'MGP Recycling', 'conditional', {
+        Conditions: 'Bins made mostly of plastic or metal',
+        Preparation: 'Set the bin out with your recycling, upside down, with a note saying it should be collected with recycling.',
+      }, [NYC311_TRASH]),
+      rule('manual-waste-bin-trash', 'Regular Trash', 'conditional',
+        { Conditions: 'Other cans, pails and containers that are not recyclable' }, [NYC311_TRASH]),
+    ],
+  },
+  { ...trash('manual-american-flag', 'American flag', ['flag', 'US flag', 'United States flag'],
+    'NYC has no specific sanitation rules for American flags.'), category: 'Household goods' },
   // ---- Plastic items that can't be recycled
   trash('manual-binder', '3-ring binder', ['binder', 'ring binder', 'three ring binder'],
     'If you can separate them, the metal rings can go in the blue recycling bin. The plastic binder goes in the trash.'),

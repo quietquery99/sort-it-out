@@ -42,7 +42,10 @@ export default function Events() {
   const [panel, setPanel] = useState('')
   const [form, setForm] = useState(null)
   const toggle = id => setPanel(prev => prev === id ? '' : id)
-  const [type, setType] = useState('')
+  const [type, setType] = useState(() => {
+    const t = new URLSearchParams(location.search).get('type')
+    return t && t in eventNames ? t : ''
+  })
   const todayKey = key(today)
   const [day, setDay] = useState('')
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))

@@ -238,3 +238,8 @@
   .district-report .learn-heading .input { width:100%; min-width:0; flex:1 1 100%; }
   .district-report .learn-heading { gap:8px; }
 }
+
+/* Residential trash rules in the pickup "Rules & reminders" dialog */
+.pickup-rule { border-top:1px solid var(--line); padding-top:10px; margin-top:12px; }
+.pickup-rule h3 { margin:0 0 6px; font-size:1.05em; }
+.pickup-rule ul { margin:0 0 6px; padding-left:1.2em; display:grid; gap:4px; }

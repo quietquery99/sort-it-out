@@ -1,3 +1,4 @@
+import { setOutRules, trashRulesSource } from '../data/setOutRules'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { learnTitles } from '../data/terms'
 import { CircleHelp, ChartColumn, Info, Bell, CalendarDays, ExternalLink, MapPin, Search, Trash2, Recycle, Leaf, Armchair, Refrigerator } from 'lucide-react'
@@ -197,6 +198,11 @@ function AreaSelector({ compact, children, onPage }) {
           <p>Next pickup shows the next scheduled day after today. Set out materials by midnight the evening before. Truck arrival times vary. Check for holiday and storm changes.</p>
           {Object.entries(streams).map(([key,[title,,instructions]])=><p key={key}><b>{title}</b> · {instructions}</p>)}
           <p>Remind me downloads a weekly calendar file with an alert the evening before. Holiday changes are not included.</p>
+          {setOutRules.map(([heading, lines, link]) => <section key={heading} className="pickup-rule">
+            <h3>{heading}</h3>
+            <ul>{lines.map(line => <li key={line}>{line}</li>)}</ul>
+            {link && <a href={link[0]} target="_blank" rel="noreferrer">{link[1]}</a>}
+          </section>)}
           <PickupSources/>
         </dialog>
       </>}
@@ -230,6 +236,7 @@ function PickupSources() {
   return <div className="pickup-sources small">
     <a href={collectionData} target="_blank" rel="noreferrer">DSNY area data</a>
     <a href={collectionGuide} target="_blank" rel="noreferrer">NYC311 rules and holidays</a>
+    <a href={trashRulesSource[0]} target="_blank" rel="noreferrer">{trashRulesSource[1]}</a>
   </div>
 }
 

@@ -74,9 +74,11 @@ export const SITES = [
   ...organizerDropOffs(today()),
   ...generated.map(site => {
     if (site.name === 'FABSCRAP' && site.address.startsWith('140 58th')) {
-      return { ...site, hours: 'Tuesday–Saturday 9 AM–5 PM', dsnyGeneralOnly: true,
-        description: 'Unused fabric only. No used garments, linens or bedding. Recycling fees may apply.',
-        sources: ['https://fabscrap.org/resources', 'https://fabscrap.org/contact'] }
+      return { ...site, hours: 'By appointment, Tuesday–Saturday 9 AM–5 PM', dsnyGeneralOnly: true,
+        accepts: 'Unused fabric, Bolts & yardage, Trims, Leather hides, Yarn cones',
+        description: 'Unused fabric in any amount up to 50 lb a visit, including whole bolts. $2 per pound, which may be waived for reusable pieces of 2+ yards. No used clothing, shoes, bedding, curtains or linens.',
+        website: 'https://fabscrap.org/recycling-for-individuals',
+        sources: ['https://fabscrap.org/recycling-for-individuals', 'https://fabscrap.org/contact'] }
     }
     const city = site.source === 'Donation sites sheet' && cityBySheet.get(branchKey(site.name, site.address))
     return city ? citySite(city, site) : site

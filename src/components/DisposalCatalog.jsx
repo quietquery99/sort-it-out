@@ -1,7 +1,7 @@
 import DataSources from './DataSources'
 import { useCondition } from './Condition'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ExternalLink, MapPin, Search, X, SlidersHorizontal, Check, LayoutGrid, List, ChevronRight } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ExternalLink, MapPin, Search, X, SlidersHorizontal, Check, LayoutGrid, List, ChevronRight } from 'lucide-react'
 import { categoryStyles, methodIcons } from './methodIcons'
 import { STREAMS } from '../data/streams'
 import { GUIDES } from '../data/guides'
@@ -30,6 +30,8 @@ function itemSummary(item, method) {
 }
 
 function OfficialLink({ url, children }) {
+  // Links within Sort It (e.g. "?events=…") stay in this tab.
+  if (url.startsWith('?')) return <a className="btn" href={url}><CalendarDays size={16} aria-hidden="true" />{children}</a>
   return <a className="btn" href={url} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" />{children}</a>
 }
 

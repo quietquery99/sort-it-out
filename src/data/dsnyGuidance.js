@@ -17,10 +17,17 @@ const ebike = 'ITEM_8c33357e19a3'
 const isolate = 'Place each battery in its own bag or cover the terminals with clear tape.'
 const noBins = 'Keep out of household trash and curbside recycling.'
 const glass = ['Only glass bottles and jars go in NYC glass recycling. Drinking glasses are excluded.', 'Put drinking glasses in the trash. Double-bag broken pieces to protect collection workers.']
+const brokenGlass = 'ITEM_2ca3cadfdf53'
+const detectors = new Set(['ITEM_ccd4f2882b4f', 'ITEM_1c5a595d312f'])
+// Internal link: the Events page opens on DSNY SAFE dates, with its own ZIP search for nearby events.
+const safeEvents = ['?events=calendar&type=safe', 'Find SAFE Disposal events near you']
+const trashRules = ['https://portal.311.nyc.gov/article/?kanumber=KA-02086', 'Residential trash rules']
+// Display names that differ from the generated guide. The old name stays searchable as an alias.
+const renamed = { [brokenGlass]: 'Broken glass' }
 
 // Each prohibition explains the specific exclusion and gives a safe next step.
 const exclusions = {
-  ITEM_2ca3cadfdf53: glass,
+  [brokenGlass]: ['Only glass bottles and jars go in NYC glass recycling. Broken glass is excluded.', 'Put broken glass in the trash, packed in a sealed cardboard box labeled “broken glass” to protect collection workers.'],
   ITEM_f49c0276940a: glass,
   'manual-binder': ['NYC excludes three-ring binders from mixed recycling.', 'Recycle separated metal rings and put the rest of the binder in the trash.'],
   'manual-shower-curtain': ['Plastic shower curtains and liners count as flexible film, which the blue bin excludes.', 'Put worn-out curtains and liners in the trash.'],
@@ -96,6 +103,14 @@ function enhance(id, rule) {
     const sources = id.startsWith('manual-') ? [recycling, ...rule.sources] : rule.sources
     return { ...rule, sources, reviewed, details: { 'DSNY rule': advice[0], 'What to do instead': advice[1] } }
   }
+  if (detectors.has(id) && method === 'Regular Trash') return update({
+    'Ionization detectors': 'Some smoke and carbon monoxide detectors contain small amounts of radioactive material. Check the label or look for the manufacturer’s instructions. While you can put these ionization detectors in the trash, many manufacturers offer take-back programs. You can also bring them to a DSNY SAFE Disposal Event.',
+  }, { action: safeEvents, sources: [...rule.sources, trashRules] })
+  if (id === brokenGlass && method === 'Regular Trash') return update({
+    Preparation: 'When throwing out broken glass, place it in a cardboard box labeled “broken glass” to avoid bag punctures. Seal the box with tape and place it in a trash can or securely closed trash bag. Small containers of broken glass may be placed directly into a trash can or bag.',
+    'Larger boxes': 'Larger cardboard boxes with broken glass inside that are properly sealed and labeled can be placed out for collection next to regular trash containers and bags.',
+    'Single pieces': 'The broken ends of smaller single pieces of broken glass can sometimes be protected with several pages of newspaper taped around the broken end before being placed into a trash can or bag.',
+  }, { sources: [...rule.sources, trashRules] })
   if (rechargeable.has(id) && method === store) return update({
     Conditions: 'New York stores selling covered rechargeable batteries or products containing them must take them back. Try a hardware, electronics or office supply store, or a pharmacy.',
     Preparation: isolate,
@@ -157,5 +172,6 @@ export function withDsnyGuidance(item) {
   const rules = [...item.rules, ...additions].map(rule => enhance(item.id, rule))
   // Lead with usable routes, keeping every warning available alongside them.
   rules.sort((a, b) => Number(a.status === 'prohibited') - Number(b.status === 'prohibited'))
-  return { ...item, rules }
+  const name = renamed[item.id]
+  return name ? { ...item, name, aliases: [...(item.aliases || []), item.name], rules } : { ...item, rules }
 }

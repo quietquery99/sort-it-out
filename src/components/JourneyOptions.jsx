@@ -73,7 +73,7 @@ function QuickOption({ item, option, distance, onMap, startOpen }) {
       </div>}
       {!place && !option.directory && !restricted && !rule?.action && (donation || rule?.facilityType) && <p className="muted small">No item-specific location is listed for this option.</p>}
       {action && <div className="actions">
-        <a className="btn" href={action[0]} target="_blank" rel="noreferrer">{action[1]}</a>
+        <a className="btn" href={action[0]} {...(action[0].startsWith('?') ? {} : { target: '_blank', rel: 'noreferrer' })}>{action[1]}</a>
         {rule?.action && links[1] && <a className="btn" href={links[1][0]} target="_blank" rel="noreferrer">{links[1][1]}</a>}
       </div>}
     </div>}
